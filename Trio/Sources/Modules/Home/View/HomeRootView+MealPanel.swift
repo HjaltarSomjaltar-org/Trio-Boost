@@ -100,16 +100,18 @@ extension Home.RootView {
                 symbol: "syringe.fill",
                 color: .insulin
             )
-            fireMetricCard(
-                title: "COB",
-                value: (Formatter.decimalFormatterWithTwoFractionDigits.string(from: NSNumber(value: state.enactedAndNonEnactedDeterminations.first?.cob ?? 0)) ?? "0") + " g",
-                symbol: "fork.knife",
-                color: .carbs
-            )
+            Rectangle()
+                .fill(Color.red.opacity(0.35))
+                .frame(width: 1, height: 34)
             fireBasalCard
-            alarmsPill
         }
-        .padding(.horizontal, 12)
+        .background(
+            Capsule()
+                .fill(colorScheme == .dark ? Color(red: 0.075, green: 0.018, blue: 0.012) : Color.white)
+                .overlay(Capsule().strokeBorder(Color.red.opacity(0.55), lineWidth: 1))
+                .shadow(color: Color.red.opacity(0.25), radius: 6)
+        )
+        .padding(.horizontal, 28)
     }
 
     private func fireMetricCard(title: String, value: String, symbol: String, color: Color) -> some View {
@@ -128,7 +130,6 @@ extension Home.RootView {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 60)
-        .glassPanel(tint: color)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(title == "IOB" ? "Insulin on board" : title == "COB" ? "Carbs on board" : title))
         .accessibilityValue(Text(value))

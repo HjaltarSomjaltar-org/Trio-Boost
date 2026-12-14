@@ -113,8 +113,11 @@ enum MainChartHelper {
         return Double(minValue) ... Double(maxValue)
     }
 
-    static func iobOnlyYDomain(minIob: Decimal, maxIob: Decimal) -> ClosedRange<Double> {
-        Double(min(minIob, 0)) ... Double(max(maxIob, 0.1))
+    static func iobOnlyYDomain(minIob: Decimal, maxIob: Decimal, projected: [Double] = []) -> ClosedRange<Double> {
+        let values = projected.filter { $0.isFinite }
+        let lower = min(Double(min(minIob, 0)), values.min() ?? 0)
+        let upper = max(Double(max(maxIob, 0.1)), values.max() ?? 0)
+        return lower...upper
     }
 
     static func bolusOffset(units: GlucoseUnits) -> Decimal {

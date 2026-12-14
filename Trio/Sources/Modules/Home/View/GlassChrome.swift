@@ -52,8 +52,8 @@ struct GlassPanelBackground: ViewModifier {
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color(red: 0.22, green: 0.035, blue: 0.025),
-                                    Color(red: 0.065, green: 0.012, blue: 0.010)
+                                    Color(red: 0.095, green: 0.024, blue: 0.018),
+                                    Color(red: 0.035, green: 0.010, blue: 0.008)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -61,7 +61,7 @@ struct GlassPanelBackground: ViewModifier {
                         )
                         .overlay(
                             GlassChrome.panelShape.strokeBorder(
-                                (tint ?? Color(red: 1.0, green: 0.24, blue: 0.08)).opacity(tint == nil ? 0.65 : strokeOpacity),
+                                (tint ?? Color(red: 1.0, green: 0.24, blue: 0.08)).opacity(tint == nil ? 0.40 : strokeOpacity),
                                 lineWidth: strokeWidth
                             )
                         )

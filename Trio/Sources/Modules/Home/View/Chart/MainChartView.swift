@@ -168,10 +168,10 @@ struct MainChartView: View {
         .contentShape(Rectangle())
         .onPreferenceChange(CobIobPlotFrameKey.self) { cobIobPlotFrame = $0 }
         .background(Color.chart)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
         .overlay {
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(Color(red: 1.0, green: 0.24, blue: 0.08).opacity(0.65), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 20)
+                .strokeBorder(Color(red: 1.0, green: 0.18, blue: 0.08).opacity(0.40), lineWidth: 1)
                 .allowsHitTesting(false)
         }
         .simultaneousGesture(panAndInspectGesture)
@@ -354,7 +354,7 @@ extension MainChartView {
     }
 
     private func cobIobYPosition(forChartValue value: Double) -> CGFloat {
-        let domain = MainChartHelper.iobOnlyYDomain(minIob: state.minValueIobChart, maxIob: state.maxValueIobChart)
+        let domain = MainChartHelper.iobOnlyYDomain(minIob: state.minValueIobChart, maxIob: state.maxValueIobChart, projected: state.iobProjection.map { $0.value })
         let span = domain.upperBound - domain.lowerBound
         let fraction = span == 0 ? 0.5 : (value - domain.lowerBound) / span
         // the pane's hour labels reserve space inside the pane frame, so the

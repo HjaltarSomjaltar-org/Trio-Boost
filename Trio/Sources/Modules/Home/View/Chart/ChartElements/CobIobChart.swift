@@ -34,7 +34,7 @@ extension MainChartCanvas {
     }
 
     func combinedYDomain() -> ClosedRange<Double> {
-        MainChartHelper.iobOnlyYDomain(minIob: state.minValueIobChart, maxIob: state.maxValueIobChart)
+        MainChartHelper.iobOnlyYDomain(minIob: state.minValueIobChart, maxIob: state.maxValueIobChart, projected: state.iobProjection.map { $0.value })
     }
 
     func drawCOBIOBChart() -> some ChartContent {

@@ -86,37 +86,68 @@ struct CurrentGlucoseView: View {
     }
 
     @ViewBuilder private func bobbleAndTag(triangleColor: Color) -> some View {
-        ZStack {
-            Circle()
-                .fill(triangleColor)
-                .frame(width: 166, height: 166)
-                .blur(radius: 20)
-                .opacity(colorScheme == .dark ? 0.45 : 0.20)
-
-            if let progress = cgmProgress, shouldShowArc {
-                SensorLifecycleArcView(
-                    progress: progress.percentComplete,
-                    progressState: progress.progressState
-                )
-            }
-
-            TrendShape(gradient: angularGradient, color: triangleColor, showArrow: true, cutouts: trendCutouts)
-                .rotationEffect(.degrees(rotationDegrees))
-
-            VStack(alignment: .center) {
+        HStack(spacing: 12) {
+            VStack(spacing: 0) {
                 bobbleContent()
             }
+            .frame(maxWidth: .infinity)
+
+            if isReadingFresh || shouldShowArc {
+                ZStack {
+                    if let progress = cgmProgress, shouldShowArc {
+                        SensorLifecycleArcView(
+                            progress: progress.percentComplete,
+                            progressState: progress.progressState
+                        )
+                        .scaleEffect(0.38)
+                        .frame(width: 70, height: 70)
+                    }
+                    Circle()
+                        .fill(Color.primary.opacity(0.06))
+                        .frame(width: 56, height: 56)
+                    Circle()
+                        .strokeBorder(triangleColor.opacity(0.8), lineWidth: 2)
+                        .frame(width: 56, height: 56)
+                    if isReadingFresh, trendDescription != nil {
+                    VStack(spacing: 1) {
+                        ForEach(0..<(trendCutouts + 1), id: \.self) { _ in
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: trendCutouts == 0 ? 28 : 15, weight: .semibold))
+                        }
+                    }
+                    .foregroundStyle(triangleColor)
+                    .rotationEffect(.degrees(rotationDegrees))
+                    }
+                }
+                .frame(width: 70, height: 70)
+            }
+        }
+        .padding(.horizontal, 22)
+        .frame(height: 126)
+        .background {
+            Capsule()
+                .fill(colorScheme == .dark ? Color(red: 0.045, green: 0.012, blue: 0.008) : Color.white)
+                .overlay {
+                    Capsule()
+                        .strokeBorder(LinearGradient(colors: [.orange, Color(red: 1, green: 0.28, blue: 0.02), .red], startPoint: .leading, endPoint: .trailing), lineWidth: 7)
+                        .blur(radius: 8)
+                }
+                .overlay {
+                    Capsule()
+                        .strokeBorder(LinearGradient(colors: [.orange, .red], startPoint: .leading, endPoint: .trailing), lineWidth: 2.5)
+                }
+                .shadow(color: .red.opacity(0.45), radius: 10)
         }
         .overlay(alignment: .bottom) {
             // Overlay (not VStack) so the tag doesn't push siblings down;
             // hidden when the trend arrow rotates toward 6 o'clock.
             if let tag = tagLabel {
                 SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
-                    .offset(y: trendIsDownward ? 38 : 14)
+                    .offset(y: 14)
                     .zIndex(1)
             }
         }
-        .onChange(of: glucose.last?.directionEnum) {
+        .onChange(of: glucose.last?.directionEnum, initial: true) {
             withAnimation {
                 switch glucose.last?.directionEnum {
                 case .doubleUp,
@@ -211,7 +242,7 @@ struct CurrentGlucoseView: View {
         parts.append(date.formattedSpokenTimeAgo())
         // Fold in the sensor-lifecycle tag (warmup countdown, "expired", "stabilizing") so
         // it is spoken; the visual tag is a child that the ignore above would otherwise drop.
-        if let tag = tagLabel, !trendIsDownward, !tag.text.isEmpty {
+        if let tag = tagLabel, !tag.text.isEmpty {
             parts.append(tag.spoken)
         }
         return parts.joined(separator: ", ")
@@ -222,14 +253,18 @@ struct CurrentGlucoseView: View {
             if let glucoseValue = glucose.last?.glucose, isReadingFresh {
                 let displayGlucose = Decimal(glucoseValue).formatted(for: units)
                 Text(glucoseValue == 400 ? "HIGH" : displayGlucose)
-                    .font(.system(size: 54, weight: .bold, design: .rounded))
+                    .font(.system(size: 64, weight: .bold, design: .rounded))
                     .foregroundStyle(glucoseColor(for: glucoseValue))
             } else {
                 Text("– –")
-                    .font(.system(size: 54, weight: .bold, design: .rounded))
+                    .font(.system(size: 64, weight: .bold, design: .rounded))
                     .foregroundStyle(.secondary)
             }
         }
+        Text(units.rawValue)
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(Color.primary.opacity(0.85))
+
         if let date = glucose.last?.date, isReadingFresh {
             HStack {
                 Group {
