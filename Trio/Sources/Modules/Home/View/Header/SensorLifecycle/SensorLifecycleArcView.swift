@@ -11,8 +11,8 @@ struct SensorLifecycleArcView: View {
     let progress: Double
     let progressState: DeviceLifecycleProgressState
 
-    /// Outer diameter — bobble is ~130pt; arc sits 10pt outside the ring stroke.
-    static let diameter: CGFloat = 146
+    /// Outer diameter — bobble is ~166pt; arc sits 10pt outside the ring stroke.
+    static let diameter: CGFloat = 182
     static let strokeWidth: CGFloat = 4
 
     private var arcColor: Color {

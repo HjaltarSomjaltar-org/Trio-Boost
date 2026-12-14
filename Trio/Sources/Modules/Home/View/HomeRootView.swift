@@ -75,7 +75,7 @@ extension Home {
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
             // the chart is the only flexible zone: it takes what the fixed slots leave over
             let chartHeight = max(
-                geo.size.height - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - HomeLayout.bottomZoneHeight,
+                geo.size.height - 32 - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - HomeLayout.bottomZoneHeight,
                 HomeLayout.chartMinHeight
             )
             ZStack {
@@ -239,6 +239,18 @@ extension Home {
 
         @ViewBuilder private func dashboardContent(_ geo: GeometryProxy) -> some View {
             VStack(spacing: 0) {
+                HStack(spacing: 5) {
+                    Text("TRIO")
+                        .tracking(2)
+                        .foregroundStyle(Color.primary)
+                    Text("BOOST")
+                        .tracking(2)
+                        .foregroundStyle(Color.tabBar)
+                }
+                .font(.system(size: 23, weight: .heavy, design: .default))
+                .frame(maxWidth: .infinity)
+                .frame(height: 32)
+                .accessibilityElement(children: .combine)
                 ZStack {
                     if let apsManager = state.apsManager, let bluetoothManager = apsManager.bluetoothManager,
                        bluetoothManager.bluetoothAuthorization != .authorized
@@ -250,7 +262,7 @@ extension Home {
                                 .frame(maxWidth: .infinity, alignment: .leading)
 
                             glucoseView
-                                .frame(width: 130)
+                                .frame(width: 166)
 
                             rightHeaderPanel()
                                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -486,8 +498,9 @@ extension Home {
 
         private var treatmentButton: some View {
             Image(systemName: "plus.circle.fill")
-                .font(.system(size: 40))
+                .font(.system(size: 46))
                 .foregroundStyle(Color.tabBar)
+                .shadow(color: Color.tabBar.opacity(0.65), radius: 8)
                 .padding(.vertical, 2)
                 .padding(.horizontal, 24)
                 .contentShape(Rectangle())

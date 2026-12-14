@@ -200,16 +200,7 @@ struct ChartLegendView: View {
                                 definition: Text(
                                     "Shows the IOB value calculated by the algorithm at a specific time in the past. These values are snapshots and won’t change if insulin is added or removed after the fact."
                                 ),
-                                color: Color.darkerBlue.opacity(0.8),
-                                iconString: "line.diagonal"
-                            )
-
-                            DefinitionRow(
-                                term: String(localized: "Past Carbs-on-Board (COB)"),
-                                definition: Text(
-                                    "Shows the COB value calculated by the algorithm at a specific time in the past. These values are snapshots and won’t change if carbs are added or removed after the fact."
-                                ),
-                                color: Color.carbs.opacity(0.8),
+                                color: Color.insulin.opacity(0.8),
                                 iconString: "line.diagonal"
                             )
                         }.listRowBackground(Color.gray.opacity(0.1))

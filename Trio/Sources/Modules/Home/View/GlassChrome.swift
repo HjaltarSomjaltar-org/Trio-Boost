@@ -4,7 +4,7 @@ import SwiftUI
 /// material approximation below.
 enum GlassChrome {
     /// system-glass panel rounding (not the design patch's 17pt)
-    static let panelCornerRadius: CGFloat = 26
+    static let panelCornerRadius: CGFloat = 17
 
     static var panelShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: panelCornerRadius, style: .continuous)
@@ -45,6 +45,28 @@ struct GlassPanelBackground: ViewModifier {
         // for a fully opaque panel; the glass path in particular cannot be made opaque.
         if prefersOpaque {
             content.background(opaquePanel)
+        } else if colorScheme == .dark {
+            content
+                .background(
+                    GlassChrome.panelShape
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.22, green: 0.035, blue: 0.025),
+                                    Color(red: 0.065, green: 0.012, blue: 0.010)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .overlay(
+                            GlassChrome.panelShape.strokeBorder(
+                                (tint ?? Color(red: 1.0, green: 0.24, blue: 0.08)).opacity(tint == nil ? 0.65 : strokeOpacity),
+                                lineWidth: strokeWidth
+                            )
+                        )
+                        .shadow(color: Color.red.opacity(0.18), radius: 5)
+                )
         } else if #available(iOS 26.0, *) {
             content
                 .glassEffect(

@@ -19,6 +19,8 @@ extension Home.RootView {
         ZStack {
             liveMealPanel
                 .opacity(isChartReadoutVisible ? 0 : 1)
+                .allowsHitTesting(!isChartReadoutVisible)
+                .accessibilityHidden(isChartReadoutVisible)
 
             // Renders from the last resolved selection, which is deliberately not cleared on
             // decay: the row has to keep its values to fade out with, and it is invisible
@@ -91,49 +93,58 @@ extension Home.RootView {
     }
 
     @ViewBuilder private var liveMealPanel: some View {
-        ZStack {
-            // the carb value itself sits on the panel's midline; the icon hangs off it
-            Text(
-                (
-                    Formatter.decimalFormatterWithTwoFractionDigits.string(
-                        from: NSNumber(value: state.enactedAndNonEnactedDeterminations.first?.cob ?? 0)
-                    ) ?? "0"
-                ) +
-                    String(localized: " g", comment: "gram of carbs")
+        HStack(spacing: 6) {
+            fireMetricCard(
+                title: "IOB",
+                value: state.currentIOB.formattedIOB() + " U",
+                symbol: "syringe.fill",
+                color: .insulin
             )
-            .font(.callout).fontWeight(.bold).fontDesign(.rounded)
-            .overlay(alignment: .leading) {
-                Image(systemName: "fork.knife")
-                    .font(.callout)
-                    .foregroundColor(.loopYellow)
-                    .alignmentGuide(.leading) { $0.width + 5 }
-                    .accessibilityHidden(true)
+            fireMetricCard(
+                title: "COB",
+                value: (Formatter.decimalFormatterWithTwoFractionDigits.string(from: NSNumber(value: state.enactedAndNonEnactedDeterminations.first?.cob ?? 0)) ?? "0") + " g",
+                symbol: "fork.knife",
+                color: .carbs
+            )
+            fireBasalCard
+            alarmsPill
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private func fireMetricCard(title: String, value: String, symbol: String, color: Color) -> some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol)
+                Text(title)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Carbs on board"))
-            .accessibilityValue(Text(
-                (Formatter.decimalFormatterWithTwoFractionDigits.string(
-                    from: NSNumber(value: state.enactedAndNonEnactedDeterminations.first?.cob ?? 0)
-                ) ?? "0") + String(localized: " g", comment: "gram of carbs")
-            ))
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(color)
+            Text(value)
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 60)
+        .glassPanel(tint: color)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(title == "IOB" ? "Insulin on board" : title == "COB" ? "Carbs on board" : title))
+        .accessibilityValue(Text(value))
+    }
 
-            HStack {
-                HStack {
-                    Image(systemName: "syringe.fill")
-                        .font(.callout)
-                        .foregroundColor(Color.insulin)
-                    Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
-                        .font(.callout).fontWeight(.bold).fontDesign(.rounded)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Insulin on board"))
-                .accessibilityValue(Text(state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U")))
-
-                Spacer()
-
-                alarmsPill
-            }
-        }.padding(.horizontal)
+    @ViewBuilder private var fireBasalCard: some View {
+        switch state.activeBasalDelivery {
+        case .none:
+            fireMetricCard(title: "Basal", value: "--", symbol: "waveform.path", color: .secondary)
+        case .suspended:
+            fireMetricCard(title: "Basal", value: "Suspended", symbol: "pause.circle", color: .loopRed)
+        case let .temp(rate):
+            fireMetricCard(title: state.manualTempBasal ? "Manual" : "TBR", value: rate.formatted(.insulin) + " U/h", symbol: "waveform.path", color: state.manualTempBasal ? .loopManualTemp : .insulin)
+        case let .scheduled(rate):
+            fireMetricCard(title: "Basal", value: rate.formatted(.insulin) + " U/h", symbol: "waveform.path", color: .insulin)
+        }
     }
 
     /// Bell pill matching the header pills; countdown replaces the label while snoozed.

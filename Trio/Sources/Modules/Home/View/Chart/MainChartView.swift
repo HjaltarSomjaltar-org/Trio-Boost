@@ -167,6 +167,13 @@ struct MainChartView: View {
         .clipped()
         .contentShape(Rectangle())
         .onPreferenceChange(CobIobPlotFrameKey.self) { cobIobPlotFrame = $0 }
+        .background(Color.chart)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(Color(red: 1.0, green: 0.24, blue: 0.08).opacity(0.65), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
         .simultaneousGesture(panAndInspectGesture)
         .simultaneousGesture(magnifyGesture)
         .simultaneousGesture(TapGesture(count: 2).onEnded { cycleZoomPreset() })
@@ -244,8 +251,8 @@ extension MainChartView {
     // of the previous screen-height fractions (0.05 / 0.33 / 0.12 = 10% /
     // 66% / 24% of the 50% chart block).
     var basalHeight: CGFloat { chartHeight * 0.10 }
-    var mainHeight: CGFloat { chartHeight * 0.66 }
-    var cobIobHeight: CGFloat { chartHeight * 0.24 }
+    var mainHeight: CGFloat { chartHeight * 0.70 }
+    var cobIobHeight: CGFloat { chartHeight * 0.20 }
 
     private var windowSeconds: TimeInterval {
         max(renderWindowEnd.timeIntervalSince(renderWindowStart), 1)
@@ -347,12 +354,7 @@ extension MainChartView {
     }
 
     private func cobIobYPosition(forChartValue value: Double) -> CGFloat {
-        let domain = MainChartHelper.cobIobYDomain(
-            minCob: state.minValueCobChart,
-            maxCob: state.maxValueCobChart,
-            minIob: state.minValueIobChart,
-            maxIob: state.maxValueIobChart
-        )
+        let domain = MainChartHelper.iobOnlyYDomain(minIob: state.minValueIobChart, maxIob: state.maxValueIobChart)
         let span = domain.upperBound - domain.lowerBound
         let fraction = span == 0 ? 0.5 : (value - domain.lowerBound) / span
         // the pane's hour labels reserve space inside the pane frame, so the
@@ -416,21 +418,11 @@ extension MainChartView {
                 // determination's own timestamp: the lookup picks the newest
                 // determination within ±150 s of the scrub point, so drawing its
                 // value at the rule's x floats the dot off the stepped line.
-                if let selectedCOBValue {
-                    let dotX = xPosition(for: selectedCOBValue.deliverAt ?? selectionDate)
-                    let y = cobIobYPosition(forChartValue: Double(selectedCOBValue.cob))
-                    Circle().fill(Color.carbs.opacity(0.8))
-                        .frame(width: 15, height: 15)
-                        .position(x: dotX, y: y)
-                    Circle().fill(Color.primary)
-                        .frame(width: 6, height: 6)
-                        .position(x: dotX, y: y)
-                }
                 if let selectedIOBValue {
                     let dotX = xPosition(for: selectedIOBValue.deliverAt ?? selectionDate)
-                    let scaled = MainChartHelper.scaledIobAmount(selectedIOBValue.iob?.doubleValue ?? 0)
+                    let scaled = (selectedIOBValue.iob?.doubleValue ?? 0)
                     let y = cobIobYPosition(forChartValue: scaled)
-                    Circle().fill(Color.darkerBlue.opacity(0.8))
+                    Circle().fill(Color.insulin.opacity(0.8))
                         .frame(width: 15, height: 15)
                         .position(x: dotX, y: y)
                     Circle().fill(Color.primary)

@@ -63,7 +63,7 @@ struct CurrentGlucoseView: View {
                 // panel + pump view siblings; the compact and empty-state
                 // branches above and below already fit at 1.0.
                 bobbleAndTag(triangleColor: triangleColor)
-                    .scaleEffect(0.9)
+                    .scaleEffect(1.0)
             }
         } else {
             VStack(alignment: .center, spacing: 12) {
@@ -89,9 +89,9 @@ struct CurrentGlucoseView: View {
         ZStack {
             Circle()
                 .fill(triangleColor)
-                .frame(width: 124, height: 124)
-                .blur(radius: 24)
-                .opacity(colorScheme == .dark ? 0.32 : 0.20)
+                .frame(width: 166, height: 166)
+                .blur(radius: 20)
+                .opacity(colorScheme == .dark ? 0.45 : 0.20)
 
             if let progress = cgmProgress, shouldShowArc {
                 SensorLifecycleArcView(
@@ -110,9 +110,9 @@ struct CurrentGlucoseView: View {
         .overlay(alignment: .bottom) {
             // Overlay (not VStack) so the tag doesn't push siblings down;
             // hidden when the trend arrow rotates toward 6 o'clock.
-            if let tag = tagLabel, !trendIsDownward {
+            if let tag = tagLabel {
                 SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
-                    .offset(y: 14)
+                    .offset(y: trendIsDownward ? 38 : 14)
                     .zIndex(1)
             }
         }
@@ -222,11 +222,11 @@ struct CurrentGlucoseView: View {
             if let glucoseValue = glucose.last?.glucose, isReadingFresh {
                 let displayGlucose = Decimal(glucoseValue).formatted(for: units)
                 Text(glucoseValue == 400 ? "HIGH" : displayGlucose)
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .font(.system(size: 54, weight: .bold, design: .rounded))
                     .foregroundStyle(glucoseColor(for: glucoseValue))
             } else {
                 Text("– –")
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .font(.system(size: 54, weight: .bold, design: .rounded))
                     .foregroundStyle(.secondary)
             }
         }
@@ -441,7 +441,7 @@ struct CircleShape: View {
         Circle()
             .stroke(gradient, lineWidth: 8)
             .background(Circle().fill(Color.chart))
-            .frame(width: 130, height: 130)
+            .frame(width: 166, height: 166)
     }
 }
 
@@ -453,10 +453,10 @@ struct TriangleShape: View {
 
     var body: some View {
         Triangle().fill(color)
-            .overlay { CutArrow(cutouts: cutouts).fill(colorScheme == .dark ? Color.bgDarkBlue : Color(.systemGray6)) }
+            .overlay { CutArrow(cutouts: cutouts).fill(colorScheme == .dark ? Color.chart : Color(.systemGray6)) }
             .frame(width: 35, height: 35)
             .rotationEffect(.degrees(90))
-            .offset(x: 85)
+            .offset(x: 94)
     }
 }
 
