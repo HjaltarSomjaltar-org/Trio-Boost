@@ -54,7 +54,7 @@ struct GlucoseChartView: ChartContent {
                     y: .value("Value", glucoseToDisplay)
                 )
                 .foregroundStyle(pointColor(for: item))
-                .symbolSize(20)
+                .symbolSize(40)
                 .symbol(.circle)
             }
 

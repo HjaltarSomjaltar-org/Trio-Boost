@@ -23,19 +23,21 @@ struct CurrentGlucoseView: View {
     var cgmWarmupEndsAt: Date?
 
     @State private var rotationDegrees: Double = 0.0
-    @State private var angularGradient = AngularGradient(colors: [
-        Color(red: 0.7215686275, green: 0.3411764706, blue: 1),
-        Color(red: 0.6235294118, green: 0.4235294118, blue: 0.9803921569),
-        Color(red: 0.4862745098, green: 0.5450980392, blue: 0.9529411765),
-        Color(red: 0.3411764706, green: 0.6666666667, blue: 0.9254901961),
-        Color(red: 0.262745098, green: 0.7333333333, blue: 0.9137254902),
-        Color(red: 0.7215686275, green: 0.3411764706, blue: 1)
-    ], center: .center, startAngle: .degrees(270), endAngle: .degrees(-90))
+    private var ringColor: Color {
+        guard isReadingFresh, let value = glucose.last?.glucose else { return .gray }
+        if Decimal(value) <= lowGlucose { return Color(red: 1, green: 0.32, blue: 0.32) }
+        if Decimal(value) >= highGlucose { return Color(red: 0.74, green: 0.40, blue: 1) }
+        return Color(red: 0, green: 1, blue: 0.333)
+    }
+
+    private var angularGradient: AngularGradient {
+        AngularGradient(colors: [ringColor, ringColor], center: .center)
+    }
 
     @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
-        let triangleColor = Color(red: 0.262745098, green: 0.7333333333, blue: 0.9137254902)
+        let triangleColor = ringColor
 
         if cgmAvailable {
             if let stale = stalenessState {
@@ -220,11 +222,11 @@ struct CurrentGlucoseView: View {
             if let glucoseValue = glucose.last?.glucose, isReadingFresh {
                 let displayGlucose = Decimal(glucoseValue).formatted(for: units)
                 Text(glucoseValue == 400 ? "HIGH" : displayGlucose)
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
                     .foregroundStyle(glucoseColor(for: glucoseValue))
             } else {
                 Text("– –")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
                     .foregroundStyle(.secondary)
             }
         }
@@ -437,7 +439,7 @@ struct CircleShape: View {
 
     var body: some View {
         Circle()
-            .stroke(gradient, lineWidth: 6)
+            .stroke(gradient, lineWidth: 8)
             .background(Circle().fill(Color.chart))
             .frame(width: 130, height: 130)
     }

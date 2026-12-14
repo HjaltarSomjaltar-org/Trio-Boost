@@ -71,14 +71,14 @@ extension MainChartCanvas {
             // Fixed styles + explicit series identity replace foregroundStyle(by:)/
             // position(by:), which dragged every mark through scale resolution.
             LineMark(x: .value("Time", date), y: .value("Value", amountCOB), series: .value("Series", "COB"))
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(Color.carbs)
             AreaMark(
                 x: .value("Time", date),
                 y: .value("Value", amountCOB),
                 series: .value("Series", "COB"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.orange)
+            .foregroundStyle(Color.carbs)
             .opacity(0.2)
 
             // MARK: - IOB line and area mark
@@ -159,14 +159,14 @@ extension MainChartCanvas {
                 series: .value("Series", "COBProjection"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.orange)
+            .foregroundStyle(Color.carbs)
             .opacity(0.1)
             LineMark(
                 x: .value("Time", point.date),
                 y: .value("Value", point.value),
                 series: .value("Series", "COBProjection")
             )
-            .foregroundStyle(Color.orange.opacity(0.8))
+            .foregroundStyle(Color.carbs.opacity(0.8))
             .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
         }
     }

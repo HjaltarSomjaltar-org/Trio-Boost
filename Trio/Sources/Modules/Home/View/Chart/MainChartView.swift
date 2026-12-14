@@ -419,7 +419,7 @@ extension MainChartView {
                 if let selectedCOBValue {
                     let dotX = xPosition(for: selectedCOBValue.deliverAt ?? selectionDate)
                     let y = cobIobYPosition(forChartValue: Double(selectedCOBValue.cob))
-                    Circle().fill(Color.orange.opacity(0.8))
+                    Circle().fill(Color.carbs.opacity(0.8))
                         .frame(width: 15, height: 15)
                         .position(x: dotX, y: y)
                     Circle().fill(Color.primary)
@@ -787,7 +787,7 @@ struct StaticYAxisChart: View {
     private var mainChartYAxis: some AxisContent {
         AxisMarks(position: .trailing) { value in
             if displayYgridLines {
-                AxisGridLine(stroke: .init(lineWidth: 0.5, dash: [2, 3]))
+                AxisGridLine(stroke: .init(lineWidth: 0.5, dash: [2, 4])).foregroundStyle(Color.primary.opacity(0.15))
             } else {
                 AxisGridLine(stroke: .init(lineWidth: 0, dash: [2, 3]))
             }
@@ -989,7 +989,7 @@ extension MainChartCanvas {
             "iob": Color.insulin,
             "uam": Color.uam,
             "zt": Color.zt,
-            "cob": Color.orange
+            "cob": Color.carbs
         ])
     }
 }

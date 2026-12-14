@@ -2,18 +2,13 @@ import SwiftUI
 import UIKit
 
 extension Color {
-    static let carbs = Color("carbs")
+    static let carbs = Color(red: 1.0, green: 0.761, blue: 0.302)
 
     static let fresh = Color("fresh")
 
     static let glucose = Color("glucose")
 
-    static let insulin =
-        // workaround for 'No color named 'Insulin' found in asset catalog' error which is most likely a bug
-        Color(
-            UIColor(named: "Insulin") ??
-                UIColor(red: 0.118, green: 0.588, blue: 0.988, alpha: 1.0) // these are RGB of our insulin color
-        )
+    static let insulin = Color(red: 0.216, green: 0.812, blue: 1.0)
 
     // The loopAccent color is intended to be use as the app accent color.
     public static let loopAccent = Color("accent")
@@ -63,8 +58,8 @@ extension Color {
     static let chart = Color("Chart")
     static let tabBar = Color("TabBar")
     //   static let insulin = Color("Insulin")
-    static let uam = Color("UAM")
-    static let zt = Color("ZT")
+    static let uam = Color(red: 1.0, green: 0.2, blue: 0.6)
+    static let zt = Color(red: 0.831, green: 1.0, blue: 0.0)
     static let tempBasal = Color("TempBasal")
     static let basal = Color("Basal")
     static let darkerBlue = Color("DarkerBlue")

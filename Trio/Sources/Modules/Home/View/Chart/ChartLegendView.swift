@@ -158,7 +158,7 @@ struct ChartLegendView: View {
                             DefinitionRow(
                                 term: String(localized: "Carb Entry"),
                                 definition: Text("Tracks the carbohydrates you eat, entered to guide insulin dosing."),
-                                color: Color.orange,
+                                color: Color.carbs,
                                 iconString: "arrowtriangle.down.fill",
                                 shouldRotateIcon: true
                             )
@@ -209,7 +209,7 @@ struct ChartLegendView: View {
                                 definition: Text(
                                     "Shows the COB value calculated by the algorithm at a specific time in the past. These values are snapshots and won’t change if carbs are added or removed after the fact."
                                 ),
-                                color: Color.orange.opacity(0.8),
+                                color: Color.carbs.opacity(0.8),
                                 iconString: "line.diagonal"
                             )
                         }.listRowBackground(Color.gray.opacity(0.1))

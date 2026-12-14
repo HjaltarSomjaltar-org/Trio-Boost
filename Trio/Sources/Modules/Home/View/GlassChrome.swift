@@ -32,6 +32,10 @@ struct GlassPanelBackground: ViewModifier {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     /// True when the user has asked for reduced transparency or increased contrast.
+    private var panelTint: Color? {
+        tint ?? (colorScheme == .dark ? Color(red: 0.65, green: 0.20, blue: 0.08) : nil)
+    }
+
     private var prefersOpaque: Bool {
         reduceTransparency || colorSchemeContrast == .increased
     }
@@ -44,7 +48,7 @@ struct GlassPanelBackground: ViewModifier {
         } else if #available(iOS 26.0, *) {
             content
                 .glassEffect(
-                    tint.map { Glass.regular.tint($0.opacity(tintOpacity)) } ?? .regular,
+                    panelTint.map { Glass.regular.tint($0.opacity(tintOpacity)) } ?? .regular,
                     in: .rect(cornerRadius: GlassChrome.panelCornerRadius, style: .continuous)
                 )
                 // faint rim keeps tinted panels legible on busy backgrounds
@@ -57,7 +61,7 @@ struct GlassPanelBackground: ViewModifier {
                 .background(
                     GlassChrome.panelShape
                         .fill(.ultraThinMaterial)
-                        .overlay(GlassChrome.panelShape.fill((tint ?? .clear).opacity(tintOpacity)))
+                        .overlay(GlassChrome.panelShape.fill((panelTint ?? .clear).opacity(tintOpacity)))
                         .overlay(GlassChrome.panelShape.strokeBorder(
                             (tint ?? Color.primary).opacity(strokeOpacity),
                             lineWidth: strokeWidth

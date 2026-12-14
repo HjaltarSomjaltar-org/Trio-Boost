@@ -61,19 +61,19 @@ public func calculateHueBasedGlucoseColor(
         hue = greenHue + ratio * (purpleHue - greenHue)
     }
     // Return the color with full saturation and brightness
-    let color = Color(hue: hue, saturation: 0.6, brightness: 0.9)
+    let color = Color(hue: hue, saturation: 0.9, brightness: 1.0)
     return color
 }
 
 // Discrete band colors sampled from the dynamic gradient above
 public extension Color {
-    static let dynamicRed = Color(hue: 0.0 / 360.0, saturation: 0.6, brightness: 0.9)
-    static let dynamicOrange = Color(hue: 30.0 / 360.0, saturation: 0.6, brightness: 0.9)
-    static let dynamicGreen = Color(hue: 120.0 / 360.0, saturation: 0.6, brightness: 0.9)
-    static let dynamicTeal = Color(hue: 165.0 / 360.0, saturation: 0.6, brightness: 0.9)
-    static let dynamicBlue = Color(hue: 200.0 / 360.0, saturation: 0.6, brightness: 0.9)
-    static let dynamicIndigo = Color(hue: 235.0 / 360.0, saturation: 0.6, brightness: 0.9)
-    static let dynamicPurple = Color(hue: 270.0 / 360.0, saturation: 0.6, brightness: 0.9)
+    static let dynamicRed = Color(hue: 0.0 / 360.0, saturation: 0.9, brightness: 1.0)
+    static let dynamicOrange = Color(hue: 30.0 / 360.0, saturation: 0.9, brightness: 1.0)
+    static let dynamicGreen = Color(hue: 120.0 / 360.0, saturation: 0.9, brightness: 1.0)
+    static let dynamicTeal = Color(hue: 165.0 / 360.0, saturation: 0.9, brightness: 1.0)
+    static let dynamicBlue = Color(hue: 200.0 / 360.0, saturation: 0.9, brightness: 1.0)
+    static let dynamicIndigo = Color(hue: 235.0 / 360.0, saturation: 0.9, brightness: 1.0)
+    static let dynamicPurple = Color(hue: 270.0 / 360.0, saturation: 0.9, brightness: 1.0)
 
     // Colors used when the Static Glucose Color Scheme is selected
     static let staticLow = Color.dynamicRed
