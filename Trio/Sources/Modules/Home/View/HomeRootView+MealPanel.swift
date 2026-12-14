@@ -98,18 +98,19 @@ extension Home.RootView {
                 title: "IOB",
                 value: state.currentIOB.formattedIOB() + " U",
                 symbol: "syringe.fill",
-                color: .insulin
+                color: Color(red: 1.0, green: 0.30, blue: 0.12)
             )
             Rectangle()
-                .fill(Color.red.opacity(0.35))
-                .frame(width: 1, height: 34)
+                .fill(Color.orange.opacity(0.85))
+                .frame(width: 1.5, height: 42)
             fireBasalCard
         }
         .background(
             Capsule()
                 .fill(colorScheme == .dark ? Color(red: 0.075, green: 0.018, blue: 0.012) : Color.white)
-                .overlay(Capsule().strokeBorder(Color.red.opacity(0.55), lineWidth: 1))
-                .shadow(color: Color.red.opacity(0.25), radius: 6)
+                .overlay(Capsule().strokeBorder(LinearGradient(colors: [.orange, .red], startPoint: .leading, endPoint: .trailing), lineWidth: 5).blur(radius: 5))
+                .overlay(Capsule().strokeBorder(LinearGradient(colors: [.orange, .red], startPoint: .leading, endPoint: .trailing), lineWidth: 1.8))
+                .shadow(color: Color.red.opacity(0.5), radius: 8)
         )
         .padding(.horizontal, 28)
     }
@@ -120,16 +121,16 @@ extension Home.RootView {
                 Image(systemName: symbol)
                 Text(title)
             }
-            .font(.system(size: 12, weight: .semibold))
+            .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(color)
             Text(value)
-                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .font(.system(size: 23, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 60)
+        .frame(height: 68)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(title == "IOB" ? "Insulin on board" : title == "COB" ? "Carbs on board" : title))
         .accessibilityValue(Text(value))
@@ -142,9 +143,9 @@ extension Home.RootView {
         case .suspended:
             fireMetricCard(title: "Basal", value: "Suspended", symbol: "pause.circle", color: .loopRed)
         case let .temp(rate):
-            fireMetricCard(title: state.manualTempBasal ? "Manual" : "TBR", value: rate.formatted(.insulin) + " U/h", symbol: "waveform.path", color: state.manualTempBasal ? .loopManualTemp : .insulin)
+            fireMetricCard(title: state.manualTempBasal ? "Manual" : "TBR", value: rate.formatted(.insulin) + " U/h", symbol: "waveform.path", color: state.manualTempBasal ? .loopManualTemp : .orange)
         case let .scheduled(rate):
-            fireMetricCard(title: "Basal", value: rate.formatted(.insulin) + " U/h", symbol: "waveform.path", color: .insulin)
+            fireMetricCard(title: "Basal", value: rate.formatted(.insulin) + " U/h", symbol: "waveform.path", color: .orange)
         }
     }
 
@@ -177,13 +178,18 @@ extension Home.RootView {
                     )
                 } else {
                     Image(systemName: "bell.fill")
-                        .font(.callout)
-                        .foregroundStyle(.primary)
-                        .frame(width: 32, height: 32)
-                        .overlay(
-                            Circle()
-                                .stroke(Color.primary.opacity(0.4), lineWidth: 2)
-                        )
+                        .font(.system(size: 21, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 44, height: 44)
+                        .background {
+                            RoundedRectangle(cornerRadius: 13)
+                                .fill(Color(red: 0.09, green: 0.025, blue: 0.018))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 13)
+                                        .strokeBorder(LinearGradient(colors: [.orange, .red], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+                                }
+                                .shadow(color: .red.opacity(0.5), radius: 5)
+                        }
                 }
             }
         }

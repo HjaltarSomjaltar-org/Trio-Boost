@@ -86,7 +86,7 @@ struct ForecastView: ChartContent {
                     y: .value("Value", displayValue)
                 )
                 .foregroundStyle(by: .value("Predictions", forecast.type ?? ""))
-                .lineStyle(StrokeStyle(lineWidth: 2.5))
+                .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, dash: [1, 6]))
             }
         }
     }

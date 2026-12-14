@@ -32,13 +32,44 @@ struct PumpView: View {
     }
 
     var body: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 8) {
+                Image(systemName: "rectangle.roundedtop.fill")
+                    .font(.system(size: 23, weight: .semibold))
+                Text("Pump")
+                    .font(.system(size: 18, weight: .bold))
+            }
+            .foregroundStyle(Color.primary)
+            .accessibilityHidden(true)
+            pumpDetails
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .frame(minHeight: 100)
+        .background {
+            RoundedRectangle(cornerRadius: 18)
+                .fill(colorScheme == .dark ? Color(red: 0.065, green: 0.018, blue: 0.012) : Color.white)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(LinearGradient(colors: [.orange, .red], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 3)
+                        .blur(radius: 4)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(LinearGradient(colors: [.orange, .red], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+                }
+                .shadow(color: .red.opacity(0.35), radius: 6)
+        }
+    }
+
+    @ViewBuilder private var pumpDetails: some View {
         if let pumpStatusHighlightMessage = pumpStatusHighlightMessage { // display message instead pump info
             VStack(alignment: .center) {
                 Text(pumpStatusHighlightMessage).font(.footnote).fontWeight(.bold)
                     .multilineTextAlignment(.center).frame(maxWidth: /*@START_MENU_TOKEN@*/ .infinity/*@END_MENU_TOKEN@*/)
             }.frame(width: 100)
         } else {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .center, spacing: 4) {
                 if reservoir == nil && battery.isEmpty {
                     VStack(alignment: .center, spacing: 12) {
                         HStack {
@@ -77,7 +108,7 @@ struct PumpView: View {
                             .fontDesign(.rounded)
                         }
                     }
-                    .padding(.vertical, 5)
+                    .padding(.vertical, 2)
                     .padding(.horizontal, 10)
                     .foregroundStyle(reservoirColor)
                     .overlay(

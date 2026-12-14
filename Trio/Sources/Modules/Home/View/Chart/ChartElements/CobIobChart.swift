@@ -69,11 +69,11 @@ extension MainChartCanvas {
                 series: .value("Series", "IOB"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.insulin)
-            .opacity(0.30)
+            .foregroundStyle(Color(red: 0.12, green: 0.48, blue: 1.0))
+            .opacity(0.35)
             LineMark(x: .value("Time", date), y: .value("Amount", amountIOB), series: .value("Series", "IOB"))
-                .foregroundStyle(Color.insulin)
-                .lineStyle(StrokeStyle(lineWidth: 2.5))
+                .foregroundStyle(Color(red: 0.12, green: 0.48, blue: 1.0))
+                .lineStyle(StrokeStyle(lineWidth: 3))
         }
     }
 
@@ -110,15 +110,15 @@ extension MainChartCanvas {
                 series: .value("Series", "IOBProjection"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.insulin)
+            .foregroundStyle(Color(red: 0.12, green: 0.48, blue: 1.0))
             .opacity(0.1)
             LineMark(
                 x: .value("Time", point.date),
                 y: .value("Amount", amount),
                 series: .value("Series", "IOBProjection")
             )
-            .foregroundStyle(Color.insulin.opacity(0.8))
-            .lineStyle(StrokeStyle(lineWidth: 2.0, dash: [4, 3]))
+            .foregroundStyle(Color(red: 0.12, green: 0.48, blue: 1.0).opacity(0.9))
+            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 5]))
         }
     }
 
@@ -145,7 +145,7 @@ extension MainChartCanvas {
                 series: .value("Series", "COBProjection")
             )
             .foregroundStyle(Color.carbs.opacity(0.8))
-            .lineStyle(StrokeStyle(lineWidth: 2.0, dash: [4, 3]))
+            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 5]))
         }
     }
 }

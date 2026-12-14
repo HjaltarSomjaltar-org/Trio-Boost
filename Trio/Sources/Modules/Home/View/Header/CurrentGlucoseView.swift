@@ -9,6 +9,7 @@ struct CurrentGlucoseView: View {
     let lowGlucose: Decimal
     let highGlucose: Decimal
     let cgmAvailable: Bool
+    var cgmName: String = "CGM"
     var currentGlucoseTarget: Decimal
     let glucoseColorScheme: GlucoseColorScheme
     let glucose: [GlucoseStored] // This contains the last two glucose values, no matter if its manual or a cgm reading
@@ -102,12 +103,6 @@ struct CurrentGlucoseView: View {
                         .scaleEffect(0.38)
                         .frame(width: 70, height: 70)
                     }
-                    Circle()
-                        .fill(Color.primary.opacity(0.06))
-                        .frame(width: 56, height: 56)
-                    Circle()
-                        .strokeBorder(triangleColor.opacity(0.8), lineWidth: 2)
-                        .frame(width: 56, height: 56)
                     if isReadingFresh, trendDescription != nil {
                     VStack(spacing: 1) {
                         ForEach(0..<(trendCutouts + 1), id: \.self) { _ in
@@ -115,7 +110,7 @@ struct CurrentGlucoseView: View {
                                 .font(.system(size: trendCutouts == 0 ? 28 : 15, weight: .semibold))
                         }
                     }
-                    .foregroundStyle(triangleColor)
+                    .foregroundStyle(Color.primary)
                     .rotationEffect(.degrees(rotationDegrees))
                     }
                 }
@@ -129,14 +124,34 @@ struct CurrentGlucoseView: View {
                 .fill(colorScheme == .dark ? Color(red: 0.045, green: 0.012, blue: 0.008) : Color.white)
                 .overlay {
                     Capsule()
-                        .strokeBorder(LinearGradient(colors: [.orange, Color(red: 1, green: 0.28, blue: 0.02), .red], startPoint: .leading, endPoint: .trailing), lineWidth: 7)
-                        .blur(radius: 8)
+                        .strokeBorder(LinearGradient(colors: [.yellow, .orange, .red], startPoint: .leading, endPoint: .trailing), lineWidth: 10)
+                        .blur(radius: 9)
                 }
                 .overlay {
                     Capsule()
-                        .strokeBorder(LinearGradient(colors: [.orange, .red], startPoint: .leading, endPoint: .trailing), lineWidth: 2.5)
+                        .strokeBorder(LinearGradient(colors: [.yellow, .orange, .red], startPoint: .leading, endPoint: .trailing), lineWidth: 3.5)
                 }
-                .shadow(color: .red.opacity(0.45), radius: 10)
+                .shadow(color: .red.opacity(0.7), radius: 12)
+        }
+        .overlay(alignment: .top) {
+            if let date = glucose.last?.date, isReadingFresh {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(glucose.last?.isManual == true || isInWarmup || cgmStatus != nil ? Color.secondary : Color.green)
+                        .frame(width: 8, height: 8)
+                    Text(glucose.last?.isManual == true ? "Manual BG" : cgmName)
+                    Text("•")
+                    Text(date.formattedTimeAgo())
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.primary)
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(colorScheme == .dark ? Color(red: 0.12, green: 0.07, blue: 0.05) : Color.white))
+                .overlay(Capsule().strokeBorder(Color.orange.opacity(0.35), lineWidth: 1))
+                .offset(y: -14)
+            }
         }
         .overlay(alignment: .bottom) {
             // Overlay (not VStack) so the tag doesn't push siblings down;
@@ -249,7 +264,7 @@ struct CurrentGlucoseView: View {
     }
 
     @ViewBuilder private func bobbleContent() -> some View {
-        HStack {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
             if let glucoseValue = glucose.last?.glucose, isReadingFresh {
                 let displayGlucose = Decimal(glucoseValue).formatted(for: units)
                 Text(glucoseValue == 400 ? "HIGH" : displayGlucose)
@@ -260,15 +275,14 @@ struct CurrentGlucoseView: View {
                     .font(.system(size: 64, weight: .bold, design: .rounded))
                     .foregroundStyle(.secondary)
             }
+            Text(units.rawValue)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(Color.primary.opacity(0.85))
         }
-        Text(units.rawValue)
-            .font(.system(size: 16, weight: .medium))
-            .foregroundStyle(Color.primary.opacity(0.85))
 
-        if let date = glucose.last?.date, isReadingFresh {
+        if isReadingFresh {
             HStack {
                 Group {
-                    Text(date.formattedTimeAgo())
                     Text(delta)
                 }
                 .font(.callout).fontWeight(.bold)

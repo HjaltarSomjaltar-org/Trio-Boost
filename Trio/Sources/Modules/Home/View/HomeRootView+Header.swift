@@ -76,6 +76,7 @@ extension Home.RootView {
             lowGlucose: state.lowGlucose,
             highGlucose: state.highGlucose,
             cgmAvailable: state.cgmAvailable,
+            cgmName: state.cgmCurrent.displayName,
             currentGlucoseTarget: state.currentGlucoseTarget,
             glucoseColorScheme: state.glucoseColorScheme,
             glucose: state.latestTwoGlucoseValues,
@@ -145,7 +146,7 @@ extension Home.RootView {
     }
 
     @ViewBuilder func rightHeaderPanel() -> some View {
-        HStack(alignment: .center, spacing: 12) {
+        VStack(spacing: 4) {
             /// Loop view at bottomLeading
             LoopView(
                 dosingMode: state.dosingMode,

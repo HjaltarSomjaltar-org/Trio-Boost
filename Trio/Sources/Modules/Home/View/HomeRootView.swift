@@ -244,9 +244,9 @@ extension Home {
                         .font(.system(size: 30, weight: .bold))
                         .foregroundStyle(LinearGradient(colors: [.yellow, .orange, .red], startPoint: .bottom, endPoint: .top))
                         .shadow(color: .orange.opacity(0.7), radius: 5)
-                    Text("Trio")
+                    Text("Trio").italic()
                         .foregroundStyle(Color.primary)
-                    Text("Boost")
+                    Text("Boost").italic()
                         .foregroundStyle(Color(red: 1.0, green: 0.18, blue: 0.12))
                     Spacer()
                     alarmsPill
@@ -260,11 +260,12 @@ extension Home {
                     {
                         BluetoothRequiredView()
                     } else {
-                        VStack(spacing: 8) {
-                            HStack(alignment: .center) {
+                        VStack(spacing: 22) {
+                            HStack(alignment: .top, spacing: 12) {
                                 pumpView
-                                Spacer()
+                                    .frame(maxWidth: .infinity)
                                 rightHeaderPanel()
+                                    .frame(maxWidth: .infinity)
                             }
                             .padding(.horizontal, 22)
 
@@ -418,11 +419,11 @@ extension Home {
                     let carbsRequiredBadge: String? = carbsRequiredBadgeValue
 
                     NavigationStack { mainView() }
-                        .tabItem { Label("", systemImage: "chart.xyaxis.line").accessibilityLabel(Text("Main")) }
+                        .tabItem { Label("Home", systemImage: "house.fill").accessibilityLabel(Text("Main")) }
                         .badge(carbsRequiredBadge).tag(0)
 
                     NavigationStack { History.RootView(resolver: resolver) }
-                        .tabItem { Label("", systemImage: historySFSymbol).accessibilityLabel(Text("History")) }.tag(1)
+                        .tabItem { Label("History", systemImage: historySFSymbol).accessibilityLabel(Text("History")) }.tag(1)
 
                     Spacer()
                         // nbsp title + empty image: invisible item that still
@@ -437,7 +438,7 @@ extension Home {
                     NavigationStack { Adjustments.RootView(resolver: resolver) }
                         .tabItem {
                             Label(
-                                "",
+                                "Adjust",
                                 systemImage: "slider.horizontal.2.gobackward"
                             ).accessibilityLabel(Text("Adjustments")) }.tag(2)
 
@@ -445,7 +446,7 @@ extension Home {
                         Settings.RootView(resolver: resolver) }
                         .environment(settingsSearchHighlight)
                         .tabItem { Label(
-                            "",
+                            "Settings",
                             systemImage: "gear"
                         ).accessibilityLabel(Text("Settings")) }.tag(3)
                 }
@@ -501,10 +502,16 @@ extension Home {
         }
 
         private var treatmentButton: some View {
-            Image(systemName: "plus.circle.fill")
-                .font(.system(size: 46))
-                .foregroundStyle(Color.tabBar)
-                .shadow(color: Color.tabBar.opacity(0.85), radius: 10)
+            Image(systemName: "plus")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(Color.white)
+                .frame(width: 56, height: 56)
+                .background {
+                    Circle()
+                        .fill(LinearGradient(colors: [.orange, Color(red: 1.0, green: 0.25, blue: 0.04), .red], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .overlay(Circle().strokeBorder(Color.orange.opacity(0.9), lineWidth: 2))
+                        .shadow(color: Color.red.opacity(0.85), radius: 10)
+                }
                 .padding(.vertical, 2)
                 .padding(.horizontal, 24)
                 .contentShape(Rectangle())
@@ -575,7 +582,7 @@ extension Home {
                     }()
 
                     NavigationStack { mainView() }
-                        .tabItem { Label("Main", systemImage: "chart.xyaxis.line") }
+                        .tabItem { Label("Home", systemImage: "house.fill") }
                         .badge(carbsRequiredBadge).tag(0)
 
                     NavigationStack { History.RootView(resolver: resolver) }

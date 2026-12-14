@@ -197,6 +197,12 @@ extension MainChartCanvas {
                 glucoseColorScheme: glucoseColorScheme
             )
 
+            RectangleMark(
+                yStart: .value("Low", units == .mgdL ? lowGlucose : lowGlucose.asMmolL),
+                yEnd: .value("High", units == .mgdL ? highGlucose : highGlucose.asMmolL)
+            )
+            .foregroundStyle(Color.gray.opacity(0.13))
+
             RuleMark(y: .value("High", units == .mgdL ? highGlucose : highGlucose.asMmolL))
                 .foregroundStyle(highColor)
                 .lineStyle(.init(lineWidth: 1, dash: [5]))

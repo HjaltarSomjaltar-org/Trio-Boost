@@ -171,7 +171,13 @@ struct MainChartView: View {
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .overlay {
             RoundedRectangle(cornerRadius: 20)
-                .strokeBorder(Color(red: 1.0, green: 0.18, blue: 0.08).opacity(0.40), lineWidth: 1)
+                .strokeBorder(LinearGradient(colors: [.orange, .red], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 5)
+                .blur(radius: 5)
+                .allowsHitTesting(false)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 20)
+                .strokeBorder(LinearGradient(colors: [.orange, .red], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
                 .allowsHitTesting(false)
         }
         .simultaneousGesture(panAndInspectGesture)
