@@ -363,8 +363,11 @@ enum BoostV5Adapter {
     /// base target; `activeTempTargetMgdl` is the active temp-target value (clamped to
     /// AAPS `LIMIT_TEMP_TARGET_BG` = 72–200 mg/dL) or nil when no TT is active.
     /// Returns whether to suppress and a short reason tag.
+    /// `bg` and `cob` are the cycle's glucose and carbs on board as the engine is given them, unrounded: AAPS
+    /// lifts night mode at any carbs on board above 0.
     static func nightMode(
-        determination: Determination,
+        bg: Double,
+        cob: Double,
         preferences: Preferences,
         baseProfileTargetMgdl: Double,
         activeTempTargetMgdl: Double?,
@@ -379,8 +382,8 @@ enum BoostV5Adapter {
             .map { $0.isFresh(at: clock) && ($0.sleepState?.state ?? .awake) != .awake } ?? false
         let config = NightModeConfig(
             enabled: true,
-            startMinute: Int((dbl(preferences.boostNightModeStartHour) ?? 22) * 60),
-            endMinute: Int((dbl(preferences.boostNightModeEndHour) ?? 7) * 60),
+            startMinute: preferences.boostNightStartMinute,
+            endMinute: preferences.boostNightEndMinute,
             bgOffsetMgdl: dbl(preferences.boostNightModeBgOffset) ?? 27,
             disableWithCob: preferences.boostNightModeDisableWithCob,
             disableWithLowTt: preferences.boostNightModeDisableWithLowTt,
@@ -390,9 +393,9 @@ enum BoostV5Adapter {
             + Calendar.current.component(.minute, from: clock)
         let result = NightMode.evaluate(NightModeInputs(
             nowMinuteOfDay: nowMin,
-            bg: dbl(determination.bg) ?? 0,
+            bg: bg,
             profileTargetMgdl: baseProfileTargetMgdl,
-            cob: dbl(determination.cob) ?? 0,
+            cob: cob,
             activeTempTargetMgdl: activeTempTargetMgdl,
             sleepActive: sleepActive,
             sleepInActive: sleepInActive,
@@ -441,15 +444,13 @@ enum BoostV5Adapter {
 
     /// The configured night window in minutes of the day, defaulting to 22:00 to 07:00 as AAPS does.
     static func nightWindowMinutes(_ preferences: Preferences) -> (start: Int, end: Int) {
-        (
-            Int((dbl(preferences.boostNightModeStartHour) ?? 22) * 60),
-            Int((dbl(preferences.boostNightModeEndHour) ?? 7) * 60)
-        )
+        (preferences.boostNightStartMinute, preferences.boostNightEndMinute)
     }
 
-    /// Hold applied after a boundary exit: the detector's sleep hysteresis (10 min, as the monitor
-    /// configures it) plus one cycle.
-    static let sleepBoundaryHoldMin = BoostGate.boundaryExitHoldMin(sleepHysteresisMin: 10)
+    /// Hold applied after a boundary exit: the detector's sleep hysteresis, from the setting, plus one cycle.
+    static func sleepBoundaryHoldMin(_ preferences: Preferences) -> Int {
+        BoostGate.boundaryExitHoldMin(sleepHysteresisMin: Int(dbl(preferences.boostSleepHysteresisMin) ?? 10))
+    }
 
     /// The Boost gate before the lie-in check (AAPS 47a815aedf `boostGateOpen`, with the a33752c9aa
     /// #18 boundary-exit hold). Closed inside the configured night window whatever the night-mode
@@ -475,7 +476,7 @@ enum BoostV5Adapter {
             autoBySleep: preferences.boostNightModeAutoBySleep,
             nowMs: clock.timeIntervalSince1970 * 1000.0,
             lastBoundaryExitMs: sleep.lastBoundaryExitMs,
-            holdMin: sleepBoundaryHoldMin
+            holdMin: sleepBoundaryHoldMin(preferences)
         )
         return gateClosedReason(
             nightSleepPeriod: signals.nightSleepPeriod,
@@ -514,7 +515,7 @@ enum BoostV5Adapter {
               let steps60 = snap.steps60min,
               // Unread steps are not a person in bed (AAPS StepFeed.sleepInActive).
               snap.stepsAvailable ?? true else { return false }
-        let configuredEnd = Int((dbl(preferences.boostNightModeEndHour) ?? 7) * 60)
+        let configuredEnd = preferences.boostNightEndMinute
         let nightEnd = snap.effectiveNightEndMin ?? configuredEnd
         return LieIn.active(
             stepsAvailable: true, nowMs: clock.timeIntervalSince1970 * 1000, nowMinuteOfDay: minuteOfDay(clock),
@@ -522,6 +523,22 @@ enum BoostV5Adapter {
             learnedEnd: nightEnd, steps60: Double(steps60), sleepInSteps: dbl(preferences.boostSleepInSteps) ?? 250,
             lastWakeMs: BoostActivityStore.lastGenuineWakeMs
         )
+    }
+
+    /// The temp target the loop applies at `now`, chosen as `Targets.lookup` chooses it from the same file:
+    /// newest first, past an expired or not yet started entry to the next older one, stopping at a cancel or a
+    /// malformed entry. `TempTargetsStorage.current()` looks at the newest entry only. A target set by remote
+    /// command, a Shortcut or the watch (all through `AdjustmentManager`), or downloaded from Nightscout,
+    /// replaces a running one without writing a cancel, so once the newer one expired `current()` reported none
+    /// while the loop applied the older one again. The activity monitor reads this, so it sees what the loop sees.
+    static func loopTempTarget(_ tempTargets: [TempTarget], now: Date) -> TempTarget? {
+        for target in tempTargets.sorted(by: { $0.createdAt > $1.createdAt }) {
+            let start = target.createdAt
+            if now >= start, target.duration == 0 { return nil }
+            guard target.targetBottom != nil, target.targetTop != nil else { return nil }
+            if now >= start, now < start.addingTimeInterval(Double(target.duration) * 60) { return target }
+        }
+        return nil
     }
 
     /// Compact telemetry string appended to the determination reason (shadow + active).

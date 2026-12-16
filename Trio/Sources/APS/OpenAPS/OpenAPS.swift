@@ -740,8 +740,8 @@ final class OpenAPS {
             // the active dose. Run a second, Boost-flavoured determination (boostMode forced
             // active) purely as the engine input so shadow predicts active faithfully. The real
             // `det` returned to the pump stays the STOCK determination — shadow never changes
-            // dosing. `generate` only READS the Boost stores, so the extra call has no side
-            // effects; on any failure we fall back to the stock det. Active already has a
+            // dosing. `generate` reads the Boost stores and, as the Active pass does, leaves the meal
+            // score and glucose cadence for the sleep detector; on any failure we fall back to the stock det. Active already has a
             // Boost-flavoured det; off never reaches this block.
             var engineDet = det
             if boostMode == .shadow {
@@ -774,7 +774,10 @@ final class OpenAPS {
                 roundSmbTo: preferences.bolusIncrement > 0
                     ? (preferences.bolusIncrement as NSDecimalNumber).doubleValue
                     : 0.05,
-                microBolusAllowed: microBolusAllowed,
+                // AAPS gives V6 the same permission V1 had (enable_smb_pre_checks): off with SMBs switched
+                // off, in night mode and inside the calibration block, so its dose, floors and primer are
+                // zero then. Until 16 December 2026 Trio always passed true and removed the dose at the seam.
+                microBolusAllowed: engineDet.boostV1?.smbPermission ?? microBolusAllowed,
                 mode: boostMode,
                 knobs: BoostV5Adapter.V5Knobs(
                     aggression: (preferences.boostV5Aggression as NSDecimalNumber).doubleValue,
@@ -853,7 +856,8 @@ final class OpenAPS {
                 recGateOpen = boostActive
                 recLieIn = sleepInActive
                 recClosedBy = v1Gate.2
-                if microBolusAllowed, !asleep, boostActive, !v1LowSuspend {
+                let smbPermission = det.boostV1?.smbPermission ?? microBolusAllowed
+                if smbPermission, !asleep, boostActive, !v1LowSuspend {
                     recDoser = "v6"
                     // Anti-stacking hard gate — faithful port of OpenAPSBoostPlugin.kt:1262. The
                     // rolling-60-min cumulative-SMB cap bounds dose FREQUENCY (per-shot caps don't);
@@ -1064,7 +1068,9 @@ final class OpenAPS {
 
                     // 2026-07-20 early-primer delivery. Skipped once the rolling cumulative cap is
                     // reached, matching the Kotlin, which excludes the whole block in that case.
-                    if !cumulativeCapReached, result.decision.primerBolusU > 0 {
+                    // Not under the SMB-off levers either: the high temp target lever is Trio's own and is
+                    // not part of the permission the engine was given, so the seam holds the primer back.
+                    if !cumulativeCapReached, !smbUserDisabled, result.decision.primerBolusU > 0 {
                         let primerU = result.decision.primerBolusU
                         if result.decision.primerUseTempBasal {
                             // Retractable temp basal: deliver roughly the primer over a short window
@@ -1073,7 +1079,12 @@ final class OpenAPS {
                             // temp always wins; it never lowers what the base engine planned, and
                             // never shortens its duration. If the meal fades it simply expires.
                             let durationMin: Decimal = 30
-                            let currentBasal = profile.currentBasal ?? 0
+                            // The basal V1 was given, override and activity profile applied (AAPS
+                            // current_basal), so a neutral V1 temp does not read as protective or raised.
+                            // Six places on both sides drops the noise of the Double to Decimal conversion,
+                            // so a V1 temp equal to the basal compares equal, as AAPS's doubles do.
+                            let currentBasal = det.boostV1.map { Decimal($0.currentBasal).rounded(toPlaces: 6) }
+                                ?? profile.currentBasal ?? 0
                             let extraRate = Decimal(primerU) * (60 / durationMin)
                             let primerRate = currentBasal + extraRate
                             // 2026-10-08 (AAPS a33752c9aa, audit item 10): when the base engine
@@ -1082,7 +1093,7 @@ final class OpenAPS {
                             // only the returned rate, so the primer cannot replace it.
                             let baseRate = PrimerTempBasal.effectiveBaseTempRate(
                                 det.rate, runningRate: currentTemp.rate, runningDurationMin: currentTemp.duration
-                            )
+                            )?.rounded(toPlaces: 6) // V1's rate is a converted Double too
                             let running = det.rate == nil && baseRate != nil ? ",running" : ""
                             let base = (baseRate ?? 0) as NSDecimalNumber
                             switch PrimerTempBasal.action(
@@ -1142,7 +1153,7 @@ final class OpenAPS {
                         ? " V6 override skipped (Boost inactive: morning lie-in) — base SMB stands;"
                         : " V6 override skipped (Boost inactive: night/sleep period) — base SMB stands;"
                 } else {
-                    recLimit = .smbOff // the only case left: no microbolus allowed
+                    recLimit = .smbOff // the only case left: no microbolus allowed (named below)
                 }
                 // A tranche hold survives only on cycles where V6 drove the SMB with the tranche on.
                 // Any other cycle (asleep, Boost inactive, no SMB allowed, the cumulative cap, or the
@@ -1160,16 +1171,28 @@ final class OpenAPS {
                 let activeTt: Double? = (profile.temptargetSet ?? false)
                     ? (profile.minBg as NSDecimalNumber?).map { min(200, max(72, $0.doubleValue)) }
                     : nil
-                let night = BoostV5Adapter.nightMode(
-                    determination: det,
+                // Night mode removed the SMB permission before V1 ran (BoostV1Determination); the same
+                // evaluation is read here so the two cannot disagree. AAPS's record names night mode whenever
+                // it took the permission away with the SMB setting on, unless V1 suspended for a low.
+                let nightSuppress = det.boostV1?.nightModeSuppressed ?? BoostV5Adapter.nightMode(
+                    bg: (glucoseStatus.glucose as NSDecimalNumber).doubleValue,
+                    cob: (meal.mealCOB as NSDecimalNumber).doubleValue,
                     preferences: preferences,
                     baseProfileTargetMgdl: baseTarget,
                     activeTempTargetMgdl: activeTt,
                     sleepInActive: sleepInActive,
                     clock: clock
-                )
-                if night.suppress {
-                    if (det.units ?? 0) > 0 { recLimit = .nightMode }
+                ).suppress
+                // With the permission removed AAPS's record names night mode or SMB off ahead of the gate's
+                // reason (BoostDoseTrace.v1), a low suspend excepted.
+                if !smbPermission, recLimit != .lowSuspend, recLimit != .lgsThreshold {
+                    let switchedOff = (try? DosingEngine.smbSwitchedOff(
+                        trioCustomOrefVariables: trioCustomOrefVariables, clock: clock
+                    )) ?? false
+                    recLimit = nightSuppress && !switchedOff ? .nightMode : .smbOff
+                }
+                if det.boostV1?.calibrationBlocked == true { det.reason += " calibration(SMB blocked 15m);" }
+                if nightSuppress {
                     det.units = 0
                     det.reason += " nightMode(SMB suppressed)"
                 }

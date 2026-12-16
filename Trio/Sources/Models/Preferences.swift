@@ -109,7 +109,7 @@ struct Preferences: JSON, Equatable {
     var boostV5PrimerCapU: Decimal = 0
     /// Route the primer as a retractable temp basal rather than a bolus (AAPS
     /// `ApsBoostV5PrimerTbrFallback`). Auto-config sets it for anyone not clearly well-controlled.
-    var boostV5PrimerTbrFallback: Bool = true
+    var boostV5PrimerTbrFallback: Bool = false
     /// User override forcing the bolus route even when the fallback above is set (AAPS
     /// `ApsBoostV5PrimerBolusMode`). Honoured always, and recorded in the reason when it overrides.
     var boostV5PrimerBolusMode: Bool = false
@@ -146,8 +146,14 @@ struct Preferences: JSON, Equatable {
     var boostV5AutoConfigSchemaVersion: Int = 0
     // Night mode (suppresses SMB overnight). Defaults match AAPS.
     var boostNightModeEnabled: Bool = false
+    /// Night window start and end as hours of the day; a fraction carries the minutes (22.5 is 22:30), which
+    /// AAPS holds as HH:mm. Read through `boostNightStartMinute` and `boostNightEndMinute`.
     var boostNightModeStartHour: Decimal = 22
     var boostNightModeEndHour: Decimal = 7
+    /// Sleep detector timings (AAPS ApsBoostPreSleepLeadMin, ApsBoostSleepHysteresisMin, ApsBoostWakeHrHysteresisMin).
+    var boostPreSleepLeadMin: Decimal = 60 // 0…180
+    var boostSleepHysteresisMin: Decimal = 10 // 5…30
+    var boostWakeHrHysteresisMin: Decimal = 5 // 2…15
     var boostNightModeBgOffset: Decimal = 27 // mg/dL
     var boostNightModeDisableWithCob: Bool = false
     var boostNightModeDisableWithLowTt: Bool = false
@@ -172,6 +178,8 @@ struct Preferences: JSON, Equatable {
     var boostHrIntegrationEnabled: Bool = false
     var boostHrMaxBpm: Decimal = 180
     var boostHrRestingBpm: Decimal = 60
+    /// Minutes of heart rate averaged for exercise classification (AAPS ApsBoostHrWindowMinutes).
+    var boostHrWindowMinutes: Decimal = 15 // 5…60
     var boostHrStressDetection: Bool = false
     var boostPostExerciseEnabled: Bool = false
     var boostPostExerciseHours: Decimal = 2
@@ -181,6 +189,17 @@ struct Preferences: JSON, Equatable {
 }
 
 extension Preferences {
+    /// 23:59 as hours, the latest time the night window's start or end can hold.
+    static let lastMinuteOfDayInHours = Decimal(1439) / 60
+
+    /// The night window's start and end as minutes of the day, 0 to 1439.
+    var boostNightStartMinute: Int { Self.minuteOfDay(boostNightModeStartHour) }
+    var boostNightEndMinute: Int { Self.minuteOfDay(boostNightModeEndHour) }
+
+    private static func minuteOfDay(_ hours: Decimal) -> Int {
+        min(1439, max(0, Int((Double(truncating: hours as NSNumber) * 60).rounded())))
+    }
+
     private enum CodingKeys: String, CodingKey {
         case maxIOB = "max_iob"
         case maxDailySafetyMultiplier = "max_daily_safety_multiplier"
@@ -268,6 +287,9 @@ extension Preferences {
         case boostNightModeEnabled
         case boostNightModeStartHour
         case boostNightModeEndHour
+        case boostPreSleepLeadMin
+        case boostSleepHysteresisMin
+        case boostWakeHrHysteresisMin
         case boostNightModeBgOffset
         case boostNightModeDisableWithCob
         case boostNightModeDisableWithLowTt
@@ -287,6 +309,7 @@ extension Preferences {
         case boostHrIntegrationEnabled
         case boostHrMaxBpm
         case boostHrRestingBpm
+        case boostHrWindowMinutes
         case boostHrStressDetection
         case boostPostExerciseEnabled
         case boostPostExerciseHours
@@ -616,11 +639,11 @@ extension Preferences: Decodable {
         }
 
         if let v = try? container.decode(Decimal.self, forKey: .boostV5TrancheFraction) {
-            preferences.boostV5TrancheFraction = max(0, min(1, v))
+            preferences.boostV5TrancheFraction = max(0.3, min(1, v))
         }
 
         if let v = try? container.decode(Decimal.self, forKey: .boostV5TrancheThreshold) {
-            preferences.boostV5TrancheThreshold = max(0, min(1, v))
+            preferences.boostV5TrancheThreshold = max(0.2, min(0.8, v))
         }
 
         if let v = try? container.decode(Bool.self, forKey: .boostV5AutoConfigDone) {
@@ -637,13 +660,13 @@ extension Preferences: Decodable {
             preferences.boostNightModeEnabled = v
         }
         if let v = try? container.decode(Decimal.self, forKey: .boostNightModeStartHour) {
-            preferences.boostNightModeStartHour = v
+            preferences.boostNightModeStartHour = max(0, min(Preferences.lastMinuteOfDayInHours, v))
         }
         if let v = try? container.decode(Decimal.self, forKey: .boostNightModeEndHour) {
-            preferences.boostNightModeEndHour = v
+            preferences.boostNightModeEndHour = max(0, min(Preferences.lastMinuteOfDayInHours, v))
         }
         if let v = try? container.decode(Decimal.self, forKey: .boostNightModeBgOffset) {
-            preferences.boostNightModeBgOffset = v
+            preferences.boostNightModeBgOffset = max(0, min(90, v))
         }
         if let v = try? container.decode(Bool.self, forKey: .boostNightModeDisableWithCob) {
             preferences.boostNightModeDisableWithCob = v
@@ -657,6 +680,18 @@ extension Preferences: Decodable {
         if let v = try? container.decode(Decimal.self, forKey: .boostSleepInHours) {
             preferences.boostSleepInHours = max(0, min(18, v))
         }
+        if let v = try? container.decode(Decimal.self, forKey: .boostPreSleepLeadMin) {
+            preferences.boostPreSleepLeadMin = max(0, min(180, v))
+        }
+        if let v = try? container.decode(Decimal.self, forKey: .boostSleepHysteresisMin) {
+            preferences.boostSleepHysteresisMin = max(5, min(30, v))
+        }
+        if let v = try? container.decode(Decimal.self, forKey: .boostWakeHrHysteresisMin) {
+            preferences.boostWakeHrHysteresisMin = max(2, min(15, v))
+        }
+        if let v = try? container.decode(Decimal.self, forKey: .boostHrWindowMinutes) {
+            preferences.boostHrWindowMinutes = max(5, min(60, v))
+        }
         if let v = try? container.decode(Decimal.self, forKey: .boostSleepInSteps) {
             preferences.boostSleepInSteps = max(0, min(1000, v))
         }
@@ -667,35 +702,35 @@ extension Preferences: Decodable {
             preferences.boostV6PreMealTargetMgdl = max(65, min(90, v))
         }
         if let v = try? container.decode(Decimal.self, forKey: .boostV6PreMealLeadMin) {
-            preferences.boostV6PreMealLeadMin = v
+            preferences.boostV6PreMealLeadMin = max(30, min(90, v))
         }
-        if let v = try? container.decode(Decimal.self, forKey: .boostActivitySteps5) { preferences.boostActivitySteps5 = v }
-        if let v = try? container.decode(Decimal.self, forKey: .boostActivitySteps15) { preferences.boostActivitySteps15 = v }
-        if let v = try? container.decode(Decimal.self, forKey: .boostActivitySteps30) { preferences.boostActivitySteps30 = v }
-        if let v = try? container.decode(Decimal.self, forKey: .boostActivitySteps60) { preferences.boostActivitySteps60 = v }
+        if let v = try? container.decode(Decimal.self, forKey: .boostActivitySteps5) { preferences.boostActivitySteps5 = max(0, min(5000, v)) }
+        if let v = try? container.decode(Decimal.self, forKey: .boostActivitySteps15) { preferences.boostActivitySteps15 = max(0, min(10000, v)) }
+        if let v = try? container.decode(Decimal.self, forKey: .boostActivitySteps30) { preferences.boostActivitySteps30 = max(0, min(10000, v)) }
+        if let v = try? container.decode(Decimal.self, forKey: .boostActivitySteps60) { preferences.boostActivitySteps60 = max(0, min(10000, v)) }
         // >0 critical: the activity profile % divides the ISF (ISF × 100/profile %).
         if let v = try? container.decode(Decimal.self, forKey: .boostActivityPct) {
             preferences.boostActivityPct = max(30, min(150, v))
         }
-        if let v = try? container.decode(Decimal.self, forKey: .boostInactivitySteps) { preferences.boostInactivitySteps = v }
+        if let v = try? container.decode(Decimal.self, forKey: .boostInactivitySteps) { preferences.boostInactivitySteps = max(0, min(1000, v)) }
         if let v = try? container.decode(Decimal.self, forKey: .boostInactivityPct) {
             preferences.boostInactivityPct = max(100, min(200, v))
         }
         if let v = try? container
             .decode(Bool.self, forKey: .boostHrIntegrationEnabled) { preferences.boostHrIntegrationEnabled = v }
-        if let v = try? container.decode(Decimal.self, forKey: .boostHrMaxBpm) { preferences.boostHrMaxBpm = v }
-        if let v = try? container.decode(Decimal.self, forKey: .boostHrRestingBpm) { preferences.boostHrRestingBpm = v }
+        if let v = try? container.decode(Decimal.self, forKey: .boostHrMaxBpm) { preferences.boostHrMaxBpm = max(150, min(220, v)) }
+        if let v = try? container.decode(Decimal.self, forKey: .boostHrRestingBpm) { preferences.boostHrRestingBpm = max(30, min(100, v)) }
         if let v = try? container.decode(Bool.self, forKey: .boostHrStressDetection) { preferences.boostHrStressDetection = v }
         if let v = try? container
             .decode(Bool.self, forKey: .boostPostExerciseEnabled) { preferences.boostPostExerciseEnabled = v }
-        if let v = try? container.decode(Decimal.self, forKey: .boostPostExerciseHours) { preferences.boostPostExerciseHours = v }
+        if let v = try? container.decode(Decimal.self, forKey: .boostPostExerciseHours) { preferences.boostPostExerciseHours = max(0.5, min(8, v)) }
         if let v = try? container
-            .decode(Decimal.self, forKey: .boostPostExerciseTarget) { preferences.boostPostExerciseTarget = v }
+            .decode(Decimal.self, forKey: .boostPostExerciseTarget) { preferences.boostPostExerciseTarget = max(90, min(200, v)) }
         if let v = try? container.decode(Decimal.self, forKey: .boostPostExerciseScale) {
             preferences.boostPostExerciseScale = max(0, min(1, v))
         }
         if let v = try? container
-            .decode(Decimal.self, forKey: .boostPostExerciseMinDuration) { preferences.boostPostExerciseMinDuration = v }
+            .decode(Decimal.self, forKey: .boostPostExerciseMinDuration) { preferences.boostPostExerciseMinDuration = max(1, min(120, v)) }
 
         self = preferences
     }

@@ -239,11 +239,11 @@ private struct BoostAdvancedSettingsView: View {
                 )
                 BoostSliderRow(
                     title: "Tranche immediate fraction", info: BoostSettingInfo.trancheFraction,
-                    value: $state.boostV5TrancheFraction, range: 0 ... 1, step: 0.05
+                    value: $state.boostV5TrancheFraction, range: 0.3 ... 1, step: 0.05
                 )
                 BoostSliderRow(
                     title: "Tranche release threshold", info: BoostSettingInfo.trancheThreshold,
-                    value: $state.boostV5TrancheThreshold, range: 0 ... 1, step: 0.01
+                    value: $state.boostV5TrancheThreshold, range: 0.2 ... 0.8, step: 0.01
                 )
             }
             .listRowBackground(Color.chart)
@@ -256,14 +256,8 @@ private struct BoostAdvancedSettingsView: View {
                     title: "High temp target above", info: BoostSettingInfo.normalTarget,
                     valueMgdl: $state.boostDynIsfNormalTarget, rangeMgdl: 70 ... 120, units: state.units
                 )
-                BoostSliderRow(
-                    title: "Start hour", info: BoostSettingInfo.nightStart,
-                    value: $state.boostNightModeStartHour, range: 0 ... 23, step: 1
-                )
-                BoostSliderRow(
-                    title: "End hour", info: BoostSettingInfo.nightEnd,
-                    value: $state.boostNightModeEndHour, range: 0 ... 23, step: 1
-                )
+                BoostTimeRow(title: "Start time", info: BoostSettingInfo.nightStart, hours: $state.boostNightModeStartHour)
+                BoostTimeRow(title: "End time", info: BoostSettingInfo.nightEnd, hours: $state.boostNightModeEndHour)
                 BoostToggleRow(
                     title: "Disable with COB", info: BoostSettingInfo.disableWithCob,
                     isOn: $state.boostNightModeDisableWithCob
@@ -275,6 +269,18 @@ private struct BoostAdvancedSettingsView: View {
                 BoostToggleRow(
                     title: "Auto by sleep", info: BoostSettingInfo.autoBySleep,
                     isOn: $state.boostNightModeAutoBySleep
+                )
+                BoostSliderRow(
+                    title: "Pre-sleep lead time (minutes)", info: BoostSettingInfo.preSleepLead,
+                    value: $state.boostPreSleepLeadMin, range: 0 ... 180, step: 1
+                )
+                BoostSliderRow(
+                    title: "Sleep confirmation window (minutes)", info: BoostSettingInfo.sleepHysteresis,
+                    value: $state.boostSleepHysteresisMin, range: 5 ... 30, step: 1
+                )
+                BoostSliderRow(
+                    title: "Wake confirmation window (minutes)", info: BoostSettingInfo.wakeHysteresis,
+                    value: $state.boostWakeHrHysteresisMin, range: 2 ... 15, step: 1
                 )
                 BoostSliderRow(
                     title: "Sleep-in hours", info: BoostSettingInfo.sleepInHours,
@@ -305,15 +311,15 @@ private struct BoostAdvancedSettingsView: View {
             Section(header: Text("Boost Exercise — Steps")) {
                 BoostSliderRow(
                     title: "Active steps / 5 min", info: BoostSettingInfo.activitySteps(5, 420),
-                    value: $state.boostActivitySteps5, range: 0 ... 2000, step: 10
+                    value: $state.boostActivitySteps5, range: 0 ... 5000, step: 10
                 )
                 BoostSliderRow(
                     title: "Active steps / 15 min", info: BoostSettingInfo.activitySteps(15, 800),
-                    value: $state.boostActivitySteps15, range: 0 ... 4000, step: 25
+                    value: $state.boostActivitySteps15, range: 0 ... 10000, step: 25
                 )
                 BoostSliderRow(
                     title: "Active steps / 30 min", info: BoostSettingInfo.activitySteps(30, 1200),
-                    value: $state.boostActivitySteps30, range: 0 ... 6000, step: 50
+                    value: $state.boostActivitySteps30, range: 0 ... 10000, step: 50
                 )
                 BoostSliderRow(
                     title: "Active steps / 60 min", info: BoostSettingInfo.activitySteps(60, 1800),
@@ -347,6 +353,10 @@ private struct BoostAdvancedSettingsView: View {
                     BoostSliderRow(
                         title: "Resting HR (bpm)", info: BoostSettingInfo.hrResting,
                         value: $state.boostHrRestingBpm, range: 30 ... 100, step: 1
+                    )
+                    BoostSliderRow(
+                        title: "HR averaging window (minutes)", info: BoostSettingInfo.hrWindow,
+                        value: $state.boostHrWindowMinutes, range: 5 ... 60, step: 1
                     )
                     BoostToggleRow(
                         title: "Stress detection", info: BoostSettingInfo.hrStress,
@@ -599,6 +609,39 @@ private struct BoostSliderRow: View {
     }
 }
 
+/// A time of day, stored as hours with the minutes as a fraction (22.5 is 22:30).
+private struct BoostTimeRow: View {
+    let title: String
+    let info: String
+    @Binding var hours: Decimal
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            DatePicker(
+                title,
+                selection: Binding(
+                    get: {
+                        let minutes = Int((hours.doubleValue * 60).rounded())
+                        return Calendar.current.date(
+                            bySettingHour: minutes / 60 % 24,
+                            minute: minutes % 60,
+                            second: 0,
+                            of: Date()
+                        )
+                            ?? Date()
+                    },
+                    set: {
+                        let parts = Calendar.current.dateComponents([.hour, .minute], from: $0)
+                        hours = Decimal((parts.hour ?? 0) * 60 + (parts.minute ?? 0)) / 60
+                    }
+                ),
+                displayedComponents: .hourAndMinute
+            )
+            BoostInfoText(info)
+        }
+    }
+}
+
 /// Glucose-valued slider: stored in mg/dL, displayed and adjusted in the user's units.
 private struct BoostGlucoseSliderRow: View {
     let title: String
@@ -713,24 +756,32 @@ private enum BoostSettingInfo {
     static let primerBolusMode =
         "Off: auto-config chooses how the early primer is delivered, as a temp basal that can be withdrawn if the rise fades for people with more time below range, otherwise as a bolus. On: always a bolus. Floors and the commit-shot net-off are unaffected. Default OFF."
     static let confirmTranche =
-        "Experimental, off by default. Splits the confirm commitment, giving part at the confirming cycle and holding the rest for ten minutes, released only if the rise continues. Can only deliver less insulin than without it, never more."
+        "Experimental, off by default. Splits the confirm commitment, giving part at the confirming cycle and holding the rest for ten minutes, released only if the rise continues. Can only deliver less insulin than without it, never more. A held remainder that cannot be delivered, because the rolling cumulative cap is spent or the sleep gate is shut, counts as a decision not to release."
     static let trancheFraction =
         "Share of the sized confirm dose delivered at the confirming cycle. The remainder is held. Set to 1.0 to make the tranche inert without switching it off."
     static let trancheThreshold =
-        "The remainder is released when the rule's probability exceeds this. Higher withholds more. A value you set here yourself is kept; set it back to 0.48 to hand it back to auto-config."
+        "The remainder is released when the rule's probability exceeds this. Higher withholds more. Auto-config sets it from your own confirm episodes over the last 45 days once there are at least 15 that clearly went big or stayed small, with at least 5 of each. It raises it whenever your episodes support that and does not currently lower it. A value you set here yourself is kept; set it back to 0.48 to hand it back to auto-config."
     static let normalTarget =
         "A temp target, or an override's target, above this switches Boost off. Default: 99 mg/dL"
-    static let nightStart = "Start of the Night Mode window (hour, 24h). Default: 22"
+    static let nightStart = "Start of the Night Mode window. Default: 22:00"
+    static let preSleepLead =
+        "How many minutes before Night Mode Start to enter PRE_SLEEP and engage Night Mode SMB suppression. Default 60."
+    static let sleepHysteresis =
+        "HR + steps conditions must hold for this many minutes before SLEEPING is confirmed. Default 10."
+    static let wakeHysteresis =
+        "HR > 1.25× resting AND steps ≥ 100 must both hold for this many minutes before exiting SLEEPING. Default 5."
+    static let hrWindow =
+        "How many minutes of recent HR data to average for exercise classification. Default 15 min gives a stable reading. Range 5–60 min."
     static let nightEnd =
-        "End of the Night Mode window (hour, 24h), in the phone's time zone. Night mode can continue after this for up to Sleep-in Hours while the step count stays low. Default: 7"
+        "End of the Night Mode window, in the phone's time zone. Night mode can continue after this for up to Sleep-in Hours while the step count stays low. Default: 07:00"
     static let disableWithCob = "Allow SMBs during Night Mode if carbs are on board"
     static let disableWithLowTt = "Allow SMBs during Night Mode when temp target is below profile target"
     static let autoBySleep =
-        "When ON, sleep state (heart rate + steps from Apple Health) drives Night Mode in addition to the time window. Engages early (PRE_SLEEP) 60 minutes before the start hour to limit IOB before bed; stays active past the end hour while still sleeping. Wake requires BOTH HR rise and step activity (BG trend alone does not wake). Needs a heart-rate source such as a watch."
+        "When ON, sleep state (heart rate + steps from Apple Health) drives Night Mode in addition to the time window. Engages early (PRE_SLEEP) by the pre-sleep lead time (60 minutes by default) before the start time to limit IOB before bed; stays active past the end time while still sleeping. Wake requires BOTH HR rise and step activity (BG trend alone does not wake). Needs a heart-rate source such as a watch."
     static let sleepInHours =
-        "How long night mode can stay on after the Night Mode end hour while you are still in bed. Night mode ends early once the step count in the last hour reaches Sleep-in Steps, so with an end of 07:00 and 2 hours here it can run until 09:00 if no walking is recorded. Set to 0 for night mode to end at the end hour. Default: 2"
+        "How long night mode can stay on after the Night Mode end time while you are still in bed. Night mode ends early once the step count in the last hour reaches Sleep-in Steps, so with an end of 07:00 and 2 hours here it can run until 09:00 if no walking is recorded. Set to 0 for night mode to end at the end hour (Auto-detect sleep, if on, can still extend it while you are detected as asleep). Default: 2"
     static let sleepInSteps =
-        "Steps in the last hour below which you are treated as still in bed after the Night Mode end hour, keeping night mode on for up to Sleep-in Hours. Default: 250"
+        "Steps in the last hour below which you are treated as still in bed after the Night Mode end time, keeping night mode on for up to Sleep-in Hours. Default: 250"
     static let preMeal =
         "Experimental: learns your habitual meal times (from Boost meal commits) and applies a low target shortly before a learned meal so insulin is working when carbs land. Exercise and post-exercise recovery override it."
     static let preMealTarget =
