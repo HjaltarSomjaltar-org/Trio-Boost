@@ -35,12 +35,14 @@ extension Settings {
         @Published var boostV5AggressiveEarlyConfirm: Bool = false
         @Published var boostV5VelocityBudgetActive: Bool = false
         @Published var boostV5PrimerCapU: Decimal = 0
+        @Published var boostBolus: Decimal = 2.5
+        @Published var boostInsulinReqPct: Decimal = 50
+        @Published var boostScale: Decimal = 1.0
         @Published var boostV5PrimerTbrFallback: Bool = true
         @Published var boostV5PrimerBolusMode: Bool = false
         @Published var boostV5ConfirmTranche: Bool = false
         @Published var boostV5TrancheFraction: Decimal = 0.5
         @Published var boostV5TrancheThreshold: Decimal = 0.48
-        @Published var boostV5PostRescueTightRampTrial: Bool = false
         @Published var boostDynIsfNormalTarget: Decimal = 99
         @Published var boostNightModeEnabled: Bool = false
         @Published var boostNightModeStartHour: Decimal = 22
@@ -116,6 +118,9 @@ extension Settings {
                 boostV5VelocityBudgetActive = $0 }
             subscribePreferencesSetting(\.boostV5PrimerCapU, on: $boostV5PrimerCapU) {
                 boostV5PrimerCapU = $0 }
+            subscribePreferencesSetting(\.boostBolus, on: $boostBolus) { boostBolus = $0 }
+            subscribePreferencesSetting(\.boostInsulinReqPct, on: $boostInsulinReqPct) { boostInsulinReqPct = $0 }
+            subscribePreferencesSetting(\.boostScale, on: $boostScale) { boostScale = $0 }
             subscribePreferencesSetting(\.boostV5PrimerTbrFallback, on: $boostV5PrimerTbrFallback) {
                 boostV5PrimerTbrFallback = $0 }
             subscribePreferencesSetting(\.boostV5PrimerBolusMode, on: $boostV5PrimerBolusMode) {
@@ -126,8 +131,6 @@ extension Settings {
                 boostV5TrancheFraction = $0 }
             subscribePreferencesSetting(\.boostV5TrancheThreshold, on: $boostV5TrancheThreshold) {
                 boostV5TrancheThreshold = $0 }
-            subscribePreferencesSetting(\.boostV5PostRescueTightRampTrial, on: $boostV5PostRescueTightRampTrial) {
-                boostV5PostRescueTightRampTrial = $0 }
             subscribePreferencesSetting(\.boostDynIsfNormalTarget, on: $boostDynIsfNormalTarget) { boostDynIsfNormalTarget = $0 }
             subscribePreferencesSetting(\.boostNightModeEnabled, on: $boostNightModeEnabled) { boostNightModeEnabled = $0 }
             subscribePreferencesSetting(\.boostNightModeStartHour, on: $boostNightModeStartHour) { boostNightModeStartHour = $0 }
@@ -227,7 +230,30 @@ extension Settings {
         /// slider moved next starts from them rather than overwriting the run.
         @MainActor func runBoostAutoConfigNow(overrideHypoProtections: Bool) async -> [String] {
             let lines = await apsManager.runBoostAutoConfigNow(overrideHypoProtections: overrideHypoProtections)
+            reloadAutoConfigValues()
+            return lines
+        }
+
+        /// Reset auto-config values: a preview, or with `apply` the reset, then the screen reloads the values.
+        @MainActor func boostAutoConfigReset(apply: Bool) async -> BoostAutoConfigAction {
+            let result = await apsManager.boostAutoConfigReset(apply: apply)
+            if apply { reloadAutoConfigValues() }
+            return result
+        }
+
+        /// Re-run auto-config: a preview, or with `apply` the re-run, then the screen reloads the values.
+        @MainActor func boostAutoConfigRerun(apply: Bool) async -> BoostAutoConfigAction {
+            let result = await apsManager.boostAutoConfigRerun(apply: apply)
+            if apply { reloadAutoConfigValues() }
+            return result
+        }
+
+        /// The values auto-config can write, reloaded so the screen shows them and a slider moved next starts
+        /// from them rather than overwriting the run.
+        @MainActor private func reloadAutoConfigValues() {
             let p = settingsManager.preferences
+            boostBolus = p.boostBolus
+            boostV5VelocityBudgetActive = p.boostV5VelocityBudgetActive
             boostV5Aggression = p.boostV5Aggression
             boostV5HypoCaution = p.boostV5HypoCaution
             boostV5ConfirmedCapU = p.boostV5ConfirmedCapU
@@ -237,7 +263,6 @@ extension Settings {
             boostV5PrimerTbrFallback = p.boostV5PrimerTbrFallback
             boostV5AggressiveEarlyConfirm = p.boostV5AggressiveEarlyConfirm
             boostV5FastCarbConfirm = p.boostV5FastCarbConfirm
-            return lines
         }
 
         /// The newest loop's Boost summary, in the words that lead the Nightscout reason, one part per line.
@@ -255,7 +280,10 @@ extension Settings {
             return await context.perform {
                 guard let determination = results.first, let at = determination.deliverAt,
                       let record = BoostRecordStore.shared.record(deliverAt: at) else { return nil }
-                let summary = record.summary(delivered: determination.enacted, mmol: mmol)
+                let summary = record.summary(
+                    delivered: determination.enacted, mmol: mmol,
+                    suspend: BoostRecordStore.shared.suspendLevels(deliverAt: at)
+                )
                 return (at, summary.components(separatedBy: " | "))
             }
         }
