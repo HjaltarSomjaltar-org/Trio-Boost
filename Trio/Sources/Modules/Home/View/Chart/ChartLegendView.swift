@@ -116,7 +116,7 @@ struct ChartLegendView: View {
                                 definition: VStack(alignment: .leading, spacing: 10) {
                                     if state.settingsManager.settings.smoothGlucose {
                                         Text(
-                                            "Colored dots represent original CGM glucose readings. The gray line represents glucose smoothed using the Savitzky-Golay filter."
+                                            "Colored dots represent original CGM glucose readings. The gray line represents glucose smoothed using Adaptive Smoothing (UKF). Smoothed values may differ from actual CGM readings."
                                         )
                                         Text(
                                             "Glucose values use the Dark Fire dynamic color palette."

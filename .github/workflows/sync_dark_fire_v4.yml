@@ -2,9 +2,12 @@ name: Sync Dark Fire V4 with Diabettech
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: sync-dark-fire-v4
@@ -27,10 +30,23 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Sync with Diabettech
+      - name: Sync and decide whether to build
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+
+          ACTIVE=$(gh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/build_trio.yml/runs?branch=dark-fire-v4&per_page=100" \
+            --paginate \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length' |
+            awk '{s+=$1} END {print s+0}')
+
+          if [ "$ACTIVE" -gt 0 ]; then
+            echo "Build already active. Skipping this check." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
 
           git remote add diabettech https://github.com/Diabettech/Trio.git
           git fetch diabettech boost-in-trio
@@ -38,20 +54,70 @@ jobs:
           UPSTREAM=diabettech/boost-in-trio
 
           if git merge-base --is-ancestor "$UPSTREAM" HEAD; then
-            echo "Dark Fire V4 is already up to date." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            echo "Dark Fire V4 is already synchronized." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## New Diabettech commits" >> "$GITHUB_STEP_SUMMARY"
+            git log --oneline HEAD.."$UPSTREAM" >> "$GITHUB_STEP_SUMMARY"
+
+            BEFORE_SYNC=$(git rev-parse HEAD)
+
+            if ! git merge --no-edit "$UPSTREAM"; then
+              git merge --abort || true
+              echo "::error::Merge conflict. Manual resolution required."
+              exit 1
+            fi
+
+            PROTECTED_WORKFLOWS=$(git diff --name-only "$BEFORE_SYNC" HEAD -- .github/workflows .github/actions)
+            if [ -n "$PROTECTED_WORKFLOWS" ]; then
+              echo "::error::Upstream automation changes require manual review."
+              printf "%s\n" "$PROTECTED_WORKFLOWS" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+
+            git diff --check "$BEFORE_SYNC" HEAD
+
+            git push origin HEAD:dark-fire-v4
+            echo "Synchronization successful." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-          echo "## New Diabettech commits" >> "$GITHUB_STEP_SUMMARY"
-          git log --oneline HEAD.."$UPSTREAM" >> "$GITHUB_STEP_SUMMARY"
+          TAG=dark-fire-v4-last-upload
+          CURRENT=$(git rev-parse HEAD)
+          NOW=$(date +%s)
+          BUILD=false
+          REASON=""
 
-          if ! git merge --no-edit "$UPSTREAM"; then
-            git merge --abort || true
-            echo "::error::Merge failed. Manual resolution required."
-            exit 1
+          REMOTE_TAG=$(git ls-remote --tags origin "refs/tags/$TAG")
+
+          if [ -z "$REMOTE_TAG" ]; then
+            BUILD=true
+            REASON="First successful upload not recorded"
+          else
+            git fetch origin "+refs/tags/$TAG:refs/tags/$TAG"
+            LAST=$(git rev-parse "$TAG^{commit}")
+            LAST_DATE=$(git for-each-ref \
+              --format='%(taggerdate:unix)' "refs/tags/$TAG")
+
+            if ! [[ "$LAST_DATE" =~ ^[0-9]+$ ]]; then
+              echo "::error::Invalid upload marker date."
+              exit 1
+            fi
+
+            AGE=$(( (NOW - LAST_DATE) / 86400 ))
+
+            if [ "$CURRENT" != "$LAST" ]; then
+              BUILD=true
+              REASON="Current commit has not been uploaded"
+            elif [ "$AGE" -ge 30 ]; then
+              BUILD=true
+              REASON="30 days since last successful upload"
+            fi
           fi
 
-          git push origin HEAD:dark-fire-v4
-
-          echo "Dark Fire V4 synchronized successfully." >> "$GITHUB_STEP_SUMMARY"
-          echo "Review changes before starting a manual build." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BUILD" = true ]; then
+            echo "Build required: $REASON" >> "$GITHUB_STEP_SUMMARY"
+            gh workflow run build_trio.yml \
+              --repo "$GITHUB_REPOSITORY" \
+              --ref dark-fire-v4
+          else
+            echo "No build required today." >> "$GITHUB_STEP_SUMMARY"
+          fi
