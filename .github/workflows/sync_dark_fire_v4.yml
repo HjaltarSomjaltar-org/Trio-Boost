@@ -2,18 +2,16 @@ name: Sync Dark Fire V4 with Diabettech
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 7 * * *'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: sync-dark-fire-v4
   cancel-in-progress: false
 
 jobs:
-  check-updates:
+  sync:
     runs-on: ubuntu-latest
 
     steps:
@@ -22,55 +20,38 @@ jobs:
         with:
           ref: dark-fire-v4
           fetch-depth: 0
-          persist-credentials: false
+          token: ${{ secrets.GH_PAT }}
 
       - name: Configure Git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Fetch Diabettech updates
-        run: |
-          git remote add diabettech https://github.com/Diabettech/Trio.git
-          git fetch diabettech boost-in-trio
-
-      - name: Check updates and compatibility
+      - name: Sync with Diabettech
         shell: bash
         run: |
           set -euo pipefail
 
+          git remote add diabettech https://github.com/Diabettech/Trio.git
+          git fetch diabettech boost-in-trio
+
           UPSTREAM=diabettech/boost-in-trio
 
           if git merge-base --is-ancestor "$UPSTREAM" HEAD; then
-            echo "Dark Fire V4 is up to date." >> "$GITHUB_STEP_SUMMARY"
+            echo "Dark Fire V4 is already up to date." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          echo "## New Diabettech updates" >> "$GITHUB_STEP_SUMMARY"
-
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "## New Diabettech commits" >> "$GITHUB_STEP_SUMMARY"
           git log --oneline HEAD.."$UPSTREAM" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
-          echo "## Changed upstream files" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          git diff --name-status HEAD..."$UPSTREAM" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-
-          if git merge-tree --write-tree --name-only HEAD "$UPSTREAM" > /tmp/dark-fire-merge.txt 2>&1; then
-            echo "Merge simulation passed. Manual review required." >> "$GITHUB_STEP_SUMMARY"
-          else
-            STATUS=$?
-
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            cat /tmp/dark-fire-merge.txt >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-
-            if [ "$STATUS" -eq 1 ]; then
-              echo "::error::Merge conflict. Manual resolution required."
-            else
-              echo "::error::Merge simulation failed. Check Git output."
-            fi
-
+          if ! git merge --no-edit "$UPSTREAM"; then
+            git merge --abort || true
+            echo "::error::Merge failed. Manual resolution required."
             exit 1
           fi
+
+          git push origin HEAD:dark-fire-v4
+
+          echo "Dark Fire V4 synchronized successfully." >> "$GITHUB_STEP_SUMMARY"
+          echo "Review changes before starting a manual build." >> "$GITHUB_STEP_SUMMARY"
