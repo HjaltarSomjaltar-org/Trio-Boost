@@ -9,25 +9,16 @@ extension Main {
 
         var body: some View {
             ZStack {
-                LinearGradient(
-                    gradient: Gradient(colors: [Color.bgDarkBlue, Color.bgDarkerDarkBlue]),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
+                DarkFireStartupBackground()
 
                 VStack {
                     Spacer().frame(maxHeight: 92)
 
-                    Image(.trioCircledNoBackground)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 92, height: 92)
-                        .shadow(color: Color.white.opacity(0.1), radius: 5, x: 0, y: 0)
+                    DarkFireStartupLogo(flameSize: 110, titleSize: 42)
 
                     Text("Trio v\(versionNumber)")
                         .fontWeight(.heavy)
-                        .foregroundStyle(Color(red: 148 / 255, green: 102 / 255, blue: 234 / 255))
+                        .foregroundStyle(Color.white.opacity(0.75))
                         .padding(.vertical)
 
                     if showError {

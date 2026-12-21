@@ -52,7 +52,7 @@ struct DeviceAlarmEditorView: View {
                         String(localized: "Override Silence & Focus Mode"),
                         isOn: $working.overridesSilenceAndDND
                     )
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
 
                 AlarmActiveSection(activeOption: $working.activeOption)
                 AlarmAudioSection(
@@ -67,7 +67,7 @@ struct DeviceAlarmEditorView: View {
                             .font(.footnote)
                             .foregroundColor(.secondary)
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
 
                 if !isNew, store.canDelete(working) {
                     Section {
@@ -77,10 +77,11 @@ struct DeviceAlarmEditorView: View {
                         } label: {
                             Text("Delete Variant")
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle(working.severity.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

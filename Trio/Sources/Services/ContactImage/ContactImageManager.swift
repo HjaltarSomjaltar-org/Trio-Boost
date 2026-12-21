@@ -201,6 +201,7 @@ final class BaseContactImageManager: NSObject, ContactImageManager, Injectable {
 
                 state.glucose = Decimal(firstGlucoseValue.glucose).formatted(for: units)
                 state.glucoseValue = value
+                state.glucoseValueMgdl = Decimal(firstGlucoseValue.glucose)
                 state.trend = firstGlucoseValue.directionEnum?.symbol
                 state.direction = firstGlucoseValue.directionEnum
                 state.glucoseDate = firstGlucoseValue.date
@@ -215,6 +216,7 @@ final class BaseContactImageManager: NSObject, ContactImageManager, Injectable {
                 // fetchGlucose() only looks back 20 minutes, so an empty result means dropout.
                 state.glucose = nil
                 state.glucoseValue = nil
+                state.glucoseValueMgdl = nil
                 state.trend = nil
                 state.direction = nil
                 state.glucoseDate = nil

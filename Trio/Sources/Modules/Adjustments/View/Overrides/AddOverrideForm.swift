@@ -33,6 +33,7 @@ struct AddOverrideForm: View {
             .padding(.top, 30)
             .ignoresSafeArea(edges: .top)
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Add Override")
             .navigationBarTitleDisplayMode(.inline)
@@ -72,7 +73,7 @@ struct AddOverrideForm: View {
                     TextField("(Optional)", text: $state.overrideName).multilineTextAlignment(.trailing)
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             Section(footer: state.percentageDescription(state.overridePercentage)) {
                 // Percentage Picker
@@ -152,7 +153,7 @@ struct AddOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             Section {
                 Toggle(isOn: $state.shouldOverrideTarget) {
@@ -185,7 +186,7 @@ struct AddOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             Section {
                 // Picker for ISF/CR settings
@@ -262,7 +263,7 @@ struct AddOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             if !state.smbIsOff {
                 Section {
@@ -320,7 +321,7 @@ struct AddOverrideForm: View {
                         }
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
             }
 
             Section {
@@ -367,7 +368,7 @@ struct AddOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
         }
     }
 

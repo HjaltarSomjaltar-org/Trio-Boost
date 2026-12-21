@@ -40,7 +40,7 @@ extension AppDiagnostics {
 
                                         Spacer()
                                     }
-                                    .background(Color.chart.opacity(0.65))
+                                    .background(DarkFireMenuBackground())
                                     .cornerRadius(10)
                                 }
                                 .buttonStyle(.plain)
@@ -57,12 +57,12 @@ extension AppDiagnostics {
                             state.applyDiagnostics()
                         }
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
 
                 Section {
                     NavigationLink("What's sent") { TelemetryPreviewView() }
                     NavigationLink("Privacy details") { TelemetryPrivacyView() }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
 
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
@@ -99,7 +99,8 @@ extension AppDiagnostics {
                 }.listRowBackground(Color.clear)
             }
             .listSectionSpacing(sectionSpacing)
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationBarTitle("App Diagnostics")
             .navigationBarTitleDisplayMode(.automatic)

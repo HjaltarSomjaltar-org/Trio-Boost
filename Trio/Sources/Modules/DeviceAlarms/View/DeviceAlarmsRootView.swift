@@ -67,16 +67,17 @@ extension DeviceAlarms {
                             row(for: config)
                                 .opacity(config.isEnabled ? 1 : 0.5)
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
 
                 Section {
                     Text("Day & Night Windows")
                         .foregroundStyle(Color.accentColor)
                         .navigationLink(to: .alarmWindows, from: self)
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Device Alarms")
             .navigationBarTitleDisplayMode(.inline)

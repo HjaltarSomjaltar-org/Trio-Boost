@@ -33,7 +33,7 @@ struct OverrideHelpView: View {
                     Text(
                         "If using Dynamic ISF (with Sigmoid), overriding your ISF will adjust the ISF used at your glucose target which extends to the ISF used at other glucose. Overriding your glucose target will change glucose level your ISF will be set to your profile ISF. Both of these can be combined in a single Override."
                     )
-                }.listRowBackground(Color.gray.opacity(0.1))
+                }.listRowBackground(DarkFireMenuBackground())
             }
             .navigationBarTitle("Help", displayMode: .inline)
             .padding(.horizontal)

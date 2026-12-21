@@ -698,6 +698,25 @@ final class BaseGarminManager: NSObject, GarminManager, Injectable {
                     watchState.displaySecondaryAttributeChoice = displaySecondaryChoice
                     watchState.glucoseColorScheme = colorSchemeValue
                     watchState.targetGlucose = targetGlucoseValue
+
+                    // Boost message from the latest determination
+                    if let determination = allDeterminationObjects.first,
+                       let boost = BoostRecordStore.shared.record(deliverAt: determination.deliverAt)?.liveActivityLine(
+                           deliveredU: determination.enacted ? determination.smbToDeliver?.doubleValue : nil
+                       )
+                    {
+                        watchState.boostPhase = boost.phase
+                        watchState.boostDose = boost.dose
+                        watchState.boostMealState = boost.mealState
+                        switch boost.doseTone {
+                        case .limited: watchState.boostDoseTone = "limited"
+                        case .raised: watchState.boostDoseTone = "raised"
+                        case .plain: watchState.boostDoseTone = "plain"
+                        }
+                        watchState.boostDate = determination.deliverAt.map {
+                            UInt64($0.timeIntervalSince1970 * 1000)
+                        }
+                    }
                 }
 
                 watchStates.append(watchState)

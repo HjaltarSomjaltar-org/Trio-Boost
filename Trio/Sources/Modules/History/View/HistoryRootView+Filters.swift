@@ -73,7 +73,7 @@ extension History.RootView {
             }
             .padding()
             .presentationCompactAdaptation(.popover)
-            .background(Color.chart)
+            .background(DarkFireMenuBackground())
         }
     }
 

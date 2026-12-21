@@ -42,7 +42,7 @@ struct LiveActivityView: View {
                 VStack {
                     LiveActivityGlucoseDeltaLabelView(
                         context: context,
-                        glucoseColor: .primary
+                        glucoseColor: glucoseColor
                     )
                     LiveActivityUpdatedLabelView(context: context, isDetailedLayout: false)
                 }
@@ -94,16 +94,17 @@ struct LiveActivityView: View {
                                 VStack {
                                     LiveActivityBGLabelView(
                                         context: context,
-                                        additionalState: context.state.detailedViewState
+                                        additionalState: context.state.detailedViewState,
+                                        glucoseColor: glucoseColor
                                     )
 
                                     HStack {
                                         LiveActivityGlucoseDeltaLabelView(
                                             context: context,
-                                            glucoseColor: .primary
+                                            glucoseColor: glucoseColor
                                         )
                                         if !context.isStale, let direction = context.state.direction {
-                                            Text(direction).font(.headline)
+                                            Text(direction).font(.headline).foregroundStyle(glucoseColor)
                                         }
                                     }
                                 }
@@ -115,7 +116,7 @@ struct LiveActivityView: View {
                             case .currentGlucoseLargeUncolored:
                                 LiveActivityBGLabelLargeView(
                                     context: context,
-                                    glucoseColor: .primary
+                                    glucoseColor: glucoseColor
                                 )
                             case .currentGlucoseColored:
                                 VStack {
@@ -137,7 +138,7 @@ struct LiveActivityView: View {
                                 }
                             case .currentGlucoseWide,
                                  .currentGlucoseWideUncolored:
-                                let wideColor: Color = widgetItem == .currentGlucoseWideUncolored ? .primary : glucoseColor
+                                let wideColor: Color = glucoseColor
                                 let wideFont: Font = isWatchOS ? .title : .largeTitle
                                 let secondaryFont: Font = isWatchOS ? .title3 : .title2
                                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -149,7 +150,7 @@ struct LiveActivityView: View {
                                     )
                                     LiveActivityGlucoseDeltaLabelView(
                                         context: context,
-                                        glucoseColor: .primary
+                                        glucoseColor: glucoseColor
                                     )
                                     .fontWeight(.bold)
                                     .font(secondaryFont)
@@ -179,9 +180,10 @@ struct LiveActivityView: View {
                                 let nextItem = widgetItems[index + 1]
 
                                 if currentItem != .empty, nextItem != .empty {
-                                    Divider()
-                                        .foregroundStyle(.primary)
-                                        .fontWeight(.bold)
+                                    Rectangle()
+                                        .fill(Color(red: 0.439, green: 0.251, blue: 0.122))
+                                        .frame(width: 1)
+                                        .padding(.vertical, 4)
                                         .frame(width: 10)
                                 }
                             }
@@ -211,7 +213,7 @@ struct LiveActivityView: View {
                             VStack(alignment: .trailing, spacing: 5) {
                                 LiveActivityGlucoseDeltaLabelView(
                                     context: context,
-                                    glucoseColor: hasStaticColorScheme ? .primary : glucoseColor
+                                    glucoseColor: glucoseColor
                                 ).font(.title3)
                                 LiveActivityUpdatedLabelView(context: context, isDetailedLayout: false)
                                     .font(.caption)

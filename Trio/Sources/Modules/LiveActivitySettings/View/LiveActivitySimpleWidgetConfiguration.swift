@@ -26,7 +26,7 @@ struct LiveActivitySimpleWidgetConfiguration: BaseView {
                 previewCard
             } header: {
                 Text("Preview")
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             Section {
                 Picker(selection: $state.simpleFontSize) {
@@ -40,7 +40,7 @@ struct LiveActivitySimpleWidgetConfiguration: BaseView {
                 hintRow
             } header: {
                 Text("Glucose Reading Font")
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
         }
         .listSectionSpacing(sectionSpacing)
         .sheet(isPresented: $shouldDisplayHintFont) {
@@ -53,7 +53,8 @@ struct LiveActivitySimpleWidgetConfiguration: BaseView {
             )
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle("Widget Configuration")
         .navigationBarTitleDisplayMode(.automatic)
     }
@@ -89,10 +90,7 @@ struct LiveActivitySimpleWidgetConfiguration: BaseView {
         .padding(.horizontal, 14)
         .padding(.vertical, selectedStyle.fontSize.verticalPadding ?? 14)
         .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.primary.opacity(colorScheme == .dark ? 0.1 : 0.05))
-        )
+        .darkFireWidgetGlass(cornerRadius: 24)
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Lock Screen widget preview"))
@@ -107,20 +105,7 @@ struct LiveActivitySimpleWidgetConfiguration: BaseView {
     }
 
     private var previewReadingColor: Color {
-        guard state.glucoseColorScheme != .staticColor else { return .primary }
-
-        let isMgdL = state.units == .mgdL
-
-        let hardCodedLow = isMgdL ? Decimal(55) : 55.asMmolL
-        let hardCodedHigh = isMgdL ? Decimal(220) : 220.asMmolL
-
-        return Trio.getDynamicGlucoseColor(
-            glucoseValue: isMgdL ? Decimal(Self.previewGlucose) : Self.previewGlucose.asMmolL,
-            highGlucoseColorValue: hardCodedHigh,
-            lowGlucoseColorValue: hardCodedLow,
-            targetGlucose: isMgdL ? Decimal(100) : 100.asMmolL,
-            glucoseColorScheme: state.glucoseColorScheme
-        )
+        DarkFirePalette.glucose(Double(Self.previewGlucose))
     }
 
     private var fontHintText: some View {

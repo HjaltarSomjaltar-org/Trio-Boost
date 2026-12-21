@@ -28,7 +28,7 @@ struct StartupForceCloseWarningStepView: View {
                 )
             }
             .padding()
-            .background(Color.chart.opacity(0.65))
+            .background(DarkFireMenuBackground())
             .cornerRadius(10)
 
             VStack(alignment: .leading, spacing: 10) {
@@ -42,7 +42,7 @@ struct StartupForceCloseWarningStepView: View {
             }
             .frame(maxWidth: .infinity)
             .padding()
-            .background(Color.chart.opacity(0.65))
+            .background(DarkFireMenuBackground())
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
                     .stroke(Color.orange, lineWidth: 2)

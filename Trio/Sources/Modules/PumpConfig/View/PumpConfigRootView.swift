@@ -79,7 +79,7 @@ extension PumpConfig {
                             }.padding(.vertical)
                         }
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
 
                 if state.pumpState != nil, state.provider?.apsManager?.pumpManager != nil {
                     Section {
@@ -89,10 +89,11 @@ extension PumpConfig {
                             kinds: [.pump],
                             logExport: state.logExport
                         )
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationBarTitleDisplayMode(.automatic)
             .navigationTitle("Insulin Pump")

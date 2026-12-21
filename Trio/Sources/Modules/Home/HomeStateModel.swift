@@ -103,6 +103,7 @@ extension Home {
         var eA1cDisplayUnit: EstimatedA1cDisplayUnit = .percent
         var displayXgridLines: Bool = false
         var displayYgridLines: Bool = false
+        var showGlucosePeaks: Bool = false
         var thresholdLines: Bool = false
         var bolusDisplayThreshold: BolusDisplayThreshold = .allUnits
         var hours: Int16 = 6
@@ -748,6 +749,7 @@ extension Home {
             eA1cDisplayUnit = settingsManager.settings.eA1cDisplayUnit
             displayXgridLines = settingsManager.settings.xGridLines
             displayYgridLines = settingsManager.settings.yGridLines
+            showGlucosePeaks = settingsManager.settings.showGlucosePeaks
             bolusDisplayThreshold = settingsManager.settings.bolusDisplayThreshold
             thresholdLines = settingsManager.settings.rulerMarks
             showCarbsRequiredBadge = settingsManager.settings.showCarbsRequiredBadge
@@ -1055,6 +1057,7 @@ extension Home.StateModel:
         glucoseColorScheme = settingsManager.settings.glucoseColorScheme
         displayXgridLines = settingsManager.settings.xGridLines
         displayYgridLines = settingsManager.settings.yGridLines
+        showGlucosePeaks = settingsManager.settings.showGlucosePeaks
         thresholdLines = settingsManager.settings.rulerMarks
         bolusDisplayThreshold = settingsManager.settings.bolusDisplayThreshold
         showCarbsRequiredBadge = settingsManager.settings.showCarbsRequiredBadge

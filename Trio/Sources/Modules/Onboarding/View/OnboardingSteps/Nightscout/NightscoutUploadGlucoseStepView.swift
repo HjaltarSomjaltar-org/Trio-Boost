@@ -18,7 +18,7 @@ struct NightscoutUploadGlucoseStepView: View {
                 }.tint(Color.accentColor)
             }
             .padding()
-            .background(Color.chart.opacity(0.65))
+            .background(DarkFireMenuBackground())
             .cornerRadius(10)
 
             Text("Enabling this setting allows CGM readings from Trio to be used in Nightscout.")

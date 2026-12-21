@@ -345,7 +345,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         }
                         .foregroundStyle(Color.accentColor)
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
 
                 Section(
                     footer: Text(
@@ -354,7 +354,7 @@ struct WatchConfigAppleWatchView: BaseView {
                     content: {
                         Toggle("Upload Watch Readings to Nightscout", isOn: $state.uploadWatchReadingsToNightscout)
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
             }
 
             SettingInputSection(
@@ -435,7 +435,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         )
                         .font(.footnote)
                         .foregroundStyle(.orange)
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
 
                 Section(
@@ -483,7 +483,7 @@ struct WatchConfigAppleWatchView: BaseView {
                             }
                         }
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
             }
 
             Section(
@@ -502,7 +502,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         )
                     }
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
 
             Section {
                 VStack {
@@ -517,7 +517,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         hint: Self.smallLineHint
                     )
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             Section {
                 VStack {
@@ -538,7 +538,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         hint: Self.markStaleAfterHint
                     )
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             Section {
                 VStack {
@@ -553,13 +553,13 @@ struct WatchConfigAppleWatchView: BaseView {
                         hint: Self.colorModeHint
                     )
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             Section {
                 NavigationLink("Complication Previews") {
                     WatchComplicationPreviewsView(preview: previewState)
                 }.foregroundStyle(Color.accentColor)
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             Section(
                 header: Text("Contact Image"),
@@ -579,7 +579,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         }
                     }
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
         }
         .listSectionSpacing(sectionSpacing)
         .contentMargins(.bottom, 40, for: .scrollContent)
@@ -598,7 +598,8 @@ struct WatchConfigAppleWatchView: BaseView {
         .navigationBarTitleDisplayMode(.automatic)
         .settingsHighlightScroll()
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
     }
 }
 
@@ -633,11 +634,12 @@ private struct WatchComplicationPreviewsView: View {
                         .padding(.vertical, 4)
                     }
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
         }
         .navigationTitle("Complication Previews")
         .navigationBarTitleDisplayMode(.inline)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
     }
 }

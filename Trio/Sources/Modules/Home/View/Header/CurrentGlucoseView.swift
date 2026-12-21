@@ -35,8 +35,6 @@ struct CurrentGlucoseView: View {
     @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
-        let triangleColor = Color(red: 0.262745098, green: 0.7333333333, blue: 0.9137254902)
-
         if cgmAvailable {
             if let stale = stalenessState {
                 // Compact error/transition state — same styles as the
@@ -60,8 +58,7 @@ struct CurrentGlucoseView: View {
                 // Bobble renders at 0.9 to leave breathing room for the right
                 // panel + pump view siblings; the compact and empty-state
                 // branches above and below already fit at 1.0.
-                bobbleAndTag(triangleColor: triangleColor)
-                    .scaleEffect(0.9)
+                bobbleAndTag()
             }
         } else {
             VStack(alignment: .center, spacing: 12) {
@@ -83,64 +80,32 @@ struct CurrentGlucoseView: View {
         }
     }
 
-    @ViewBuilder private func bobbleAndTag(triangleColor: Color) -> some View {
-        ZStack {
-            Circle()
-                .fill(triangleColor)
-                .frame(width: 124, height: 124)
-                .blur(radius: 24)
-                .opacity(colorScheme == .dark ? 0.32 : 0.20)
-
-            if let progress = cgmProgress, shouldShowArc {
-                SensorLifecycleArcView(
-                    progress: progress.percentComplete,
-                    progressState: progress.progressState
-                )
-            }
-
-            TrendShape(gradient: angularGradient, color: triangleColor, showArrow: true, cutouts: trendCutouts)
-                .rotationEffect(.degrees(rotationDegrees))
-
-            VStack(alignment: .center) {
+    @ViewBuilder private func bobbleAndTag() -> some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 6) {
                 bobbleContent()
-            }
-        }
-        .overlay(alignment: .bottom) {
-            // Overlay (not VStack) so the tag doesn't push siblings down;
-            // hidden when the trend arrow rotates toward 6 o'clock.
-            if let tag = tagLabel, !trendIsDownward {
-                SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
-                    .offset(y: 14)
-                    .zIndex(1)
-            }
-        }
-        .onChange(of: glucose.last?.directionEnum) {
-            withAnimation {
-                switch glucose.last?.directionEnum {
-                case .doubleUp,
-                     .singleUp,
-                     .tripleUp:
-                    rotationDegrees = -90
-                case .fortyFiveUp:
-                    rotationDegrees = -45
-                case .flat:
-                    rotationDegrees = 0
-                case .fortyFiveDown:
-                    rotationDegrees = 45
-                case .doubleDown,
-                     .singleDown,
-                     .tripleDown:
-                    rotationDegrees = 90
-                case nil,
-                     .notComputable,
-                     .rateOutOfRange:
-                    rotationDegrees = 0
-                default:
-                    rotationDegrees = 0
+
+                if let progress = cgmProgress, shouldShowArc {
+                    SensorLifecycleArcView(
+                        progress: progress.percentComplete,
+                        progressState: progress.progressState
+                    )
+                    .scaleEffect(0.30)
+                    .frame(width: 48, height: 48)
                 }
             }
         }
-        // read the value, range, trend, delta and age as one element instead of fragments
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 116)
+        .flamePanel()
+        .overlay(alignment: .bottom) {
+            if let tag = tagLabel {
+                SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
+                    .offset(y: 12)
+                    .zIndex(1)
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(bobbleAccessibilityLabel))
     }
@@ -209,35 +174,59 @@ struct CurrentGlucoseView: View {
         parts.append(date.formattedSpokenTimeAgo())
         // Fold in the sensor-lifecycle tag (warmup countdown, "expired", "stabilizing") so
         // it is spoken; the visual tag is a child that the ignore above would otherwise drop.
-        if let tag = tagLabel, !trendIsDownward, !tag.text.isEmpty {
+        if let tag = tagLabel, !tag.text.isEmpty {
             parts.append(tag.spoken)
         }
         return parts.joined(separator: ", ")
     }
 
     @ViewBuilder private func bobbleContent() -> some View {
-        HStack {
+        VStack(spacing: 2) {
             if let glucoseValue = glucose.last?.glucose, isReadingFresh {
                 let displayGlucose = Decimal(glucoseValue).formatted(for: units)
+                let bgColor = glucoseColor(for: glucoseValue)
+
                 Text(glucoseValue == 400 ? "HIGH" : displayGlucose)
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
-                    .foregroundStyle(glucoseColor(for: glucoseValue))
-            } else {
-                Text("– –")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        if let date = glucose.last?.date, isReadingFresh {
-            HStack {
-                Group {
-                    Text(date.formattedTimeAgo())
+                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                    .foregroundStyle(bgColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+
+                HStack(spacing: 6) {
+                    if let arrow = flameTrendArrow {
+                        Text(arrow)
+                    }
                     Text(delta)
                 }
-                .font(.callout).fontWeight(.bold)
-                .foregroundStyle(colorScheme == .dark ? Color.white.opacity(0.9) : Color.secondary)
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(bgColor)
+
+                if let date = glucose.last?.date {
+                    Text(date.formattedTimeAgo())
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Color.secondary)
+                }
+            } else {
+                Text("– –")
+                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.secondary)
             }
-            .frame(alignment: .top)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var flameTrendArrow: String? {
+        switch glucose.last?.directionEnum {
+        case .tripleUp: return "↑↑↑"
+        case .doubleUp: return "↑↑"
+        case .singleUp: return "↑"
+        case .fortyFiveUp: return "↗"
+        case .flat: return "→"
+        case .fortyFiveDown: return "↘"
+        case .singleDown: return "↓"
+        case .doubleDown: return "↓↓"
+        case .tripleDown: return "↓↓↓"
+        default: return nil
         }
     }
 
@@ -375,21 +364,9 @@ struct CurrentGlucoseView: View {
     }
 
     private func glucoseColor(for glucoseValue: Int16) -> Color {
-        // TODO: workaround for now: set low value to 55, to have dynamic color shades between 55 and user-set low (approx. 70); same for high glucose
-        let hardCodedLow = Decimal(55)
-        let hardCodedHigh = Decimal(220)
-        let isDynamicColorScheme = glucoseColorScheme == .dynamicColor
-        guard Decimal(glucoseValue) <= lowGlucose || Decimal(glucoseValue) >= highGlucose else {
-            return Color.primary
-        }
-        return Trio.getDynamicGlucoseColor(
-            glucoseValue: Decimal(glucoseValue),
-            highGlucoseColorValue: isDynamicColorScheme ? hardCodedHigh : highGlucose,
-            lowGlucoseColorValue: isDynamicColorScheme ? hardCodedLow : lowGlucose,
-            targetGlucose: currentGlucoseTarget,
-            glucoseColorScheme: glucoseColorScheme
-        )
+        DarkFirePalette.glucose(Double(glucoseValue))
     }
+
 }
 
 struct Triangle: Shape {

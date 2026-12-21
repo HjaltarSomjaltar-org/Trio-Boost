@@ -90,50 +90,75 @@ extension Home.RootView {
         isChartReadoutVisible = false
     }
 
-    @ViewBuilder private var liveMealPanel: some View {
-        ZStack {
-            // the carb value itself sits on the panel's midline; the icon hangs off it
-            Text(
-                (
-                    Formatter.decimalFormatterWithTwoFractionDigits.string(
-                        from: NSNumber(value: state.enactedAndNonEnactedDeterminations.first?.cob ?? 0)
-                    ) ?? "0"
-                ) +
-                    String(localized: " g", comment: "gram of carbs")
+    private var liveMealPanel: some View {
+        HStack(spacing: 12) {
+            darkFireMetric(
+                title: "IOB",
+                value: state.currentIOB.formattedIOB() + " U",
+                icon: "syringe.fill",
+                color: DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue),
+                spokenLabel: "Insulin on board",
+                spokenValue: state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U")
             )
-            .font(.callout).fontWeight(.bold).fontDesign(.rounded)
-            .overlay(alignment: .leading) {
-                Image(systemName: "fork.knife")
-                    .font(.callout)
-                    .foregroundColor(.loopYellow)
-                    .alignmentGuide(.leading) { $0.width + 5 }
-                    .accessibilityHidden(true)
+            darkFireBasalPanel
+        }
+        .padding(.horizontal, 20)
+    }
+
+    private func darkFireMetric(
+        title: String,
+        value: String,
+        icon: String,
+        color: Color,
+        spokenLabel: String,
+        spokenValue: String
+    ) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                Text(title)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Carbs on board"))
-            .accessibilityValue(Text(
-                (Formatter.decimalFormatterWithTwoFractionDigits.string(
-                    from: NSNumber(value: state.enactedAndNonEnactedDeterminations.first?.cob ?? 0)
-                ) ?? "0") + String(localized: " g", comment: "gram of carbs")
-            ))
+            .font(.system(size: 12, weight: .bold))
+            Text(value)
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity)
+        .frame(height: 46)
+        .flamePanel()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(spokenLabel))
+        .accessibilityValue(Text(spokenValue))
+    }
 
-            HStack {
-                HStack {
-                    Image(systemName: "syringe.fill")
-                        .font(.callout)
-                        .foregroundColor(Color.insulin)
-                    Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
-                        .font(.callout).fontWeight(.bold).fontDesign(.rounded)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Insulin on board"))
-                .accessibilityValue(Text(state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U")))
-
-                Spacer()
-
-                alarmsPill
-            }
-        }.padding(.horizontal)
+    @ViewBuilder private var darkFireBasalPanel: some View {
+        switch state.activeBasalDelivery {
+        case .none:
+            darkFireMetric(title: "Basal", value: "--", icon: "waveform.path", color: .secondary, spokenLabel: "Basal delivery", spokenValue: "Unavailable")
+        case .suspended:
+            darkFireMetric(title: "Basal", value: "Suspended", icon: "pause.circle.fill", color: .loopRed, spokenLabel: "Basal delivery", spokenValue: "Suspended")
+        case let .temp(rate):
+            darkFireMetric(
+                title: state.manualTempBasal ? "Manual" : "TBR",
+                value: rate.formatted(.insulin) + " U/h",
+                icon: state.manualTempBasal ? "hand.raised.fill" : "waveform.path",
+                color: state.manualTempBasal ? .loopManualTemp : DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue),
+                spokenLabel: state.manualTempBasal ? "Manual basal" : "Temporary basal",
+                spokenValue: rate.formatted(.insulin) + " " + UnitSpelling.spoken("U/hr")
+            )
+        case let .scheduled(rate):
+            darkFireMetric(
+                title: "Basal",
+                value: rate.formatted(.insulin) + " U/h",
+                icon: "waveform.path",
+                color: DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue),
+                spokenLabel: "Scheduled basal",
+                spokenValue: rate.formatted(.insulin) + " " + UnitSpelling.spoken("U/hr")
+            )
+        }
     }
 
     /// Bell pill matching the header pills; countdown replaces the label while snoozed.

@@ -111,7 +111,7 @@ extension BasalProfileEditor {
                 }
             }
             .padding()
-            .background(Color.chart.opacity(0.65))
+            .background(DarkFireMenuBackground())
             .cornerRadius(10)
             .padding(.horizontal)
             .id(bottomID)
@@ -142,7 +142,7 @@ extension BasalProfileEditor {
                                     basalProfileChart
                                         .frame(height: 180)
                                         .padding()
-                                        .background(Color.chart.opacity(0.65))
+                                        .background(DarkFireMenuBackground())
                                         .clipShape(
                                             .rect(
                                                 topLeadingRadius: 10,
@@ -202,7 +202,8 @@ extension BasalProfileEditor {
                             Text(state.profileSaveError ?? "")
                         }
                 }
-                .background(appState.trioBackgroundColor(for: colorScheme))
+                .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
                 .alert(isPresented: $state.showAlert) {
                     Alert(
                         title: Text("Unable to Save"),

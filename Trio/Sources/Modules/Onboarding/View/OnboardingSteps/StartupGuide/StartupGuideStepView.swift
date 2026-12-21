@@ -38,7 +38,7 @@ struct StartupGuideStepView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.horizontal)
             }.padding()
-                .background(Color.chart.opacity(0.65))
+                .background(DarkFireMenuBackground())
                 .cornerRadius(10)
         }
     }

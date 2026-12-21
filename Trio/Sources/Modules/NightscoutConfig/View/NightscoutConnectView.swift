@@ -67,7 +67,7 @@ struct NightscoutConnectView: View {
                         .tint(Color.loopRed)
                     }
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
 
             if state.isConnectedToNS {
                 Section {
@@ -85,6 +85,7 @@ struct NightscoutConnectView: View {
         .navigationTitle("Connect")
         .navigationBarTitleDisplayMode(.automatic)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
     }
 }

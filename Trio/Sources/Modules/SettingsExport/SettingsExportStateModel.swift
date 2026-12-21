@@ -858,6 +858,12 @@ extension SettingsExport {
                 addSetting(
                     category: featuresCategory,
                     subcategory: userInterfaceSubcategory,
+                    name: String(localized: "Show Glucose Peaks"),
+                    value: trioSettings.showGlucosePeaks ? String(localized: "Enabled") : String(localized: "Disabled")
+                )
+                addSetting(
+                    category: featuresCategory,
+                    subcategory: userInterfaceSubcategory,
                     name: String(localized: "Show Low and High Thresholds"),
                     value: trioSettings.rulerMarks ? String(localized: "Enabled") : String(localized: "Disabled")
                 )

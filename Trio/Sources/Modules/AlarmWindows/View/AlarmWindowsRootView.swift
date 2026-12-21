@@ -100,9 +100,10 @@ extension AlarmWindows {
                             ).buttonStyle(BorderlessButtonStyle())
                         }.padding(.top)
                     }.padding(.bottom)
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Day & Night Windows")
             .navigationBarTitleDisplayMode(.inline)

@@ -285,6 +285,7 @@ enum SettingItems {
             searchContents: [
                 "Show X-Axis Grid Lines",
                 "Show Y-Axis Grid Lines",
+                "Show Glucose Peaks",
                 "Show Low and High Thresholds",
                 "Low Threshold",
                 "High Threshold",
@@ -313,6 +314,7 @@ enum SettingItems {
             ],
             scrollTargetLabels: [
                 "Show Y-Axis Grid Lines": "Show X-Axis Grid Lines",
+                "Show Glucose Peaks": "Show X-Axis Grid Lines",
                 "High Threshold": "Low Threshold",
                 "Cone": "Forecast Display Type",
                 "Lines": "Forecast Display Type",

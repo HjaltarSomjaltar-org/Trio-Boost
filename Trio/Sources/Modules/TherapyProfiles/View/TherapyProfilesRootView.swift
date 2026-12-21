@@ -43,7 +43,7 @@ extension TherapyProfiles {
                         }
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
 
                 scheduledSwitchesSection
 
@@ -70,9 +70,10 @@ extension TherapyProfiles {
                         .accessibilityLabel(Text("Help"))
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Therapy Profiles")
             .navigationBarTitleDisplayMode(.automatic)
@@ -183,7 +184,7 @@ extension TherapyProfiles {
             } footer: {
                 Text(scheduledSwitchesFooter)
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
         }
 
         private var scheduledSwitchesFooter: String {

@@ -4,9 +4,9 @@ import CoreGraphics
 enum HomeLayout {
     /// header slot: pump panel / glucose bobble / loop status; includes room
     /// for the sensor arc/tag overhanging the bobble
-    static let headerHeight: CGFloat = 172
+    static let headerHeight: CGFloat = 260
     /// meal panel slot (IOB / COB / delivery rate)
-    static let mealSlotHeight: CGFloat = 44
+    static let mealSlotHeight: CGFloat = 54
     /// shared slot for adjustment panel and bolus progress (was 8% of screen height)
     static let bottomPanelHeight: CGFloat = 60
     /// stats banner slot below the adjustment panel (multi-use panel later)
@@ -20,5 +20,5 @@ enum HomeLayout {
     static let refreshIndicatorHeight: CGFloat = 40
     /// last-resort chart floor; must stay below the tightest natural allocation
     /// (SE under the iOS 26 tab bar + accessory leaves ~140) or the bottom zone overflows
-    static let chartMinHeight: CGFloat = 130
+    static let chartMinHeight: CGFloat = 170
 }

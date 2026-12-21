@@ -32,13 +32,28 @@ struct PumpView: View {
     }
 
     var body: some View {
+        VStack(alignment: .center, spacing: 5) {
+            Text("Pump")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(Color.primary)
+                .accessibilityHidden(true)
+            pumpDetails
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 108)
+        .flamePanel()
+        .contentShape(Capsule())
+    }
+
+    @ViewBuilder private var pumpDetails: some View {
         if let pumpStatusHighlightMessage = pumpStatusHighlightMessage { // display message instead pump info
             VStack(alignment: .center) {
                 Text(pumpStatusHighlightMessage).font(.footnote).fontWeight(.bold)
                     .multilineTextAlignment(.center).frame(maxWidth: /*@START_MENU_TOKEN@*/ .infinity/*@END_MENU_TOKEN@*/)
-            }.frame(width: 100)
+            }.frame(maxWidth: .infinity)
         } else {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .center, spacing: 5) {
                 if reservoir == nil && battery.isEmpty {
                     VStack(alignment: .center, spacing: 12) {
                         HStack {
@@ -59,12 +74,9 @@ struct PumpView: View {
                 }
                 if let reservoir = reservoir {
                     HStack {
-                        Image(systemName: "cross.vial.fill")
-                            .font(.callout)
-
                         if reservoir == 0xDEAD_BEEF {
                             Text("50+ " + String(localized: "U", comment: "Insulin unit"))
-                                .font(.callout)
+                                .font(.system(size: 23))
                                 .fontWeight(.bold)
                                 .fontDesign(.rounded)
                         } else {
@@ -72,18 +84,12 @@ struct PumpView: View {
                                 Formatter.integerFormatter
                                     .string(from: reservoir as NSNumber)! + String(localized: " U", comment: "Insulin unit")
                             )
-                            .font(.callout)
+                            .font(.system(size: 23))
                             .fontWeight(.bold)
                             .fontDesign(.rounded)
                         }
                     }
-                    .padding(.vertical, 5)
-                    .padding(.horizontal, 10)
                     .foregroundStyle(reservoirColor)
-                    .overlay(
-                        Capsule()
-                            .stroke(reservoirColor.opacity(0.4), lineWidth: 2)
-                    )
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Reservoir"))
                     .accessibilityValue(Text(reservoirAccessibilityValue))
@@ -123,15 +129,9 @@ struct PumpView: View {
                 .fontWeight(.bold)
                 .fontDesign(.rounded)
                 .lineLimit(2)
-                .multilineTextAlignment(.leading)
-                .frame(
-                    // Narrow frame so "Replace pod" wraps to 2 lines.
-                    maxWidth: date.timeIntervalSince(timerDate) > 0 ? .infinity : 80,
-                    alignment: .leading
-                )
+                .multilineTextAlignment(.center)
+                .foregroundStyle(timerColor)
         }
-        // aligns the stopwatch icon exactly with the first pixel of the reservoir icon
-        .padding(.leading, date.timeIntervalSince(timerDate) > 0 || activatedAtDate != nil ? 12 : 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Pod expiration"))
         .accessibilityValue(Text(remainingTimeStringAccessible(time: date.timeIntervalSince(timerDate))))
@@ -208,7 +208,7 @@ struct PumpView: View {
         case ...30:
             return Color.orange
         default:
-            return Color.insulin
+            return colorScheme == .dark ? Color(red: 0.40, green: 0.84, blue: 1) : Color.insulin
         }
     }
 

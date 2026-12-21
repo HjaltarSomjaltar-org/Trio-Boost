@@ -56,7 +56,7 @@ struct ScheduledSwitchEditorView: View {
                     )
                     .foregroundStyle(problem == nil ? Color.secondary : Color.red)
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
 
                 Section {
                     Toggle("Paused", isOn: $entry.paused)
@@ -65,7 +65,7 @@ struct ScheduledSwitchEditorView: View {
                         "A paused start does not run until you resume it. Nothing is switched when you resume; the start runs again at its next time."
                     )
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
 
                 if !isNew {
                     Section {
@@ -76,10 +76,11 @@ struct ScheduledSwitchEditorView: View {
                         }
                         .disabled(state.isBusy)
                     }
-                    .listRowBackground(Color.chart)
+                    .listRowBackground(DarkFireMenuBackground())
                 }
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle(isNew ? String(localized: "Add Scheduled Switch") : String(localized: "Scheduled Switch"))
             .navigationBarTitleDisplayMode(.inline)

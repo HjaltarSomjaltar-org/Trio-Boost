@@ -51,6 +51,7 @@ extension Stat {
                     .padding()
                 }
             }
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             // Dense charts and stat grids shatter at accessibility sizes; cap tighter than the global bound.
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -462,9 +463,6 @@ struct StatCard<Content: View>: View {
     var body: some View {
         content
             .padding()
-            .background(
-                RoundedRectangle(cornerRadius: Stat.RootView.Constants.cornerRadius)
-                    .fill(Color.secondary.opacity(Stat.RootView.Constants.backgroundOpacity))
-            )
+            .darkFireWidgetGlass(cornerRadius: Stat.RootView.Constants.cornerRadius)
     }
 }

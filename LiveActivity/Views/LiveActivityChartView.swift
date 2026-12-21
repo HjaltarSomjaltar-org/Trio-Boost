@@ -66,7 +66,7 @@ struct LiveActivityChartView: View {
         let hasStaticColorScheme = context.state.glucoseColorScheme == "staticColor"
 
         let highColor = Color.getDynamicGlucoseColor(
-            glucoseValue: yAxisRuleMarkMax,
+            glucoseValue: state.highGlucose,
             highGlucoseColorValue: !hasStaticColorScheme ? hardCodedHigh : yAxisRuleMarkMax,
             lowGlucoseColorValue: !hasStaticColorScheme ? hardCodedLow : yAxisRuleMarkMin,
             targetGlucose: target,
@@ -74,7 +74,7 @@ struct LiveActivityChartView: View {
         )
 
         let lowColor = Color.getDynamicGlucoseColor(
-            glucoseValue: yAxisRuleMarkMin,
+            glucoseValue: state.lowGlucose,
             highGlucoseColorValue: !hasStaticColorScheme ? hardCodedHigh : yAxisRuleMarkMax,
             lowGlucoseColorValue: !hasStaticColorScheme ? hardCodedLow : yAxisRuleMarkMin,
             targetGlucose: target,

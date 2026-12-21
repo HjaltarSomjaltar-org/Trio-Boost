@@ -50,7 +50,7 @@ struct AlarmBGSection: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-        }.listRowBackground(Color.chart)
+        }.listRowBackground(DarkFireMenuBackground())
     }
 
     private var pickerValues: [Decimal] {

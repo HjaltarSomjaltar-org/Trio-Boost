@@ -75,10 +75,11 @@ struct GlucoseAlertEditorView: View {
                         } label: {
                             Text("Delete Alarm")
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle(working.type.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -120,7 +121,7 @@ struct GlucoseAlertEditorView: View {
                 String(localized: "Override Silence & Focus Mode"),
                 isOn: $working.overridesSilenceAndDND
             )
-        }.listRowBackground(Color.chart)
+        }.listRowBackground(DarkFireMenuBackground())
     }
 
     private var urgentLowBody: some View {

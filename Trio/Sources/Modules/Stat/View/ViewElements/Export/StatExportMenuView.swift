@@ -49,7 +49,8 @@ struct StatExportMenuView: View {
                     .disabled(orderedSelectedCharts.isEmpty)
                 }
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Export PDF")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

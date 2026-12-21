@@ -24,7 +24,8 @@ extension Main {
                 }
                 .trioAlerts(modalScheduler)
                 .onAppear(perform: configureView)
-                .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+                .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         }
     }
 }

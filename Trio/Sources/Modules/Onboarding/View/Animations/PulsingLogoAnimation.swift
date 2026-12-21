@@ -14,13 +14,9 @@ struct PulsingLogoAnimation: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     var body: some View {
-        Image("trioCircledNoBackground")
-            .resizable()
-            .scaledToFit()
-            .frame(height: 100)
+        DarkFireStartupLogo(flameSize: 85, titleSize: 32, flameRotation: rotation)
             .scaleEffect(scale)
             .opacity(opacity)
-            .rotationEffect(.degrees(rotation))
             .scaleEffect(isPulsing ? 1.1 : 1.0)
             .onAppear {
                 if reduceMotion {

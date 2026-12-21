@@ -19,7 +19,7 @@ extension History.RootView {
                 )
             }
         }
-        .listRowBackground(Color.chart)
+        .listRowBackground(DarkFireMenuBackground())
     }
 
     fileprivate var combinedAdjustments: [AdjustmentItem] {

@@ -258,6 +258,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
                 // Set IOB and COB from latest determination
                 let iob = self.iobService.currentIOB ?? 0
                 watchState.iob = iob.formattedIOB()
+                watchState.iobColorHex = DarkFirePalette.iob(NSDecimalNumber(decimal: iob).doubleValue).toHexString()
 
                 if let latestDetermination = determinationObjects.first {
                     let cob = NSNumber(value: latestDetermination.cob)
@@ -327,11 +328,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
                     glucoseColorScheme: self.glucoseColorScheme
                 )
 
-                if Decimal(latestGlucose.glucose) <= self.lowGlucose || Decimal(latestGlucose.glucose) >= self.highGlucose {
-                    watchState.currentGlucoseColorString = currentGlucoseColor.toHexString()
-                } else {
-                    watchState.currentGlucoseColorString = "#ffffff" // white when in range; colored when out of range
-                }
+                watchState.currentGlucoseColorString = currentGlucoseColor.toHexString()
 
                 // Map glucose values
                 watchState.glucoseValues = glucoseObjects.compactMap { glucose in
@@ -587,6 +584,7 @@ final class BaseWatchManager: NSObject, WCSessionDelegate, Injectable, WatchMana
             WatchMessageKeys.trend: state.trend ?? "",
             WatchMessageKeys.delta: state.delta ?? "",
             WatchMessageKeys.iob: state.iob ?? "",
+            WatchMessageKeys.iobColorHex: state.iobColorHex ?? "",
             WatchMessageKeys.cob: state.cob ?? "",
             WatchMessageKeys.lastLoopTime: state.lastLoopTime ?? "",
             WatchMessageKeys.lastLoopDate: state.lastLoopDate?.timeIntervalSince1970 ?? 0,

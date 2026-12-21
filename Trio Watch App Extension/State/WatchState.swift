@@ -29,6 +29,7 @@ import WidgetKit
     var maxYAxisValue: Decimal = 200
     var cob: String? = "--"
     var iob: String? = "--"
+    var iobColorHex: String? = nil
     var lastLoopTime: String? = "--"
     /// When the phone last looped; the watch ages it itself.
     var lastLoopDate: Date?
@@ -738,6 +739,7 @@ import WidgetKit
 
         if let iob = message[WatchMessageKeys.iob] as? String {
             self.iob = iob
+            self.iobColorHex = message[WatchMessageKeys.iobColorHex] as? String
         }
 
         if let cob = message[WatchMessageKeys.cob] as? String {
@@ -994,8 +996,7 @@ import WidgetKit
         glucoseValues = (phoneOnly + own.map { (date: $0.0.dateString, glucose: range.display($0.1), color: range.color($0.1)) })
             .sorted { $0.date < $1.date }
         currentGlucose = Decimal(value).formatted(for: range.isMmol ? .mmolL : .mgdL)
-        let inRange = Decimal(value) > range.low && Decimal(value) < range.high
-        currentGlucoseColorString = inRange ? "#ffffff" : range.color(value).toHexString()
+        currentGlucoseColorString = range.color(value).toHexString()
         trend = latest.direction?.rawValue
         if glucoseValues.count >= 2 {
             let change = glucoseValues[glucoseValues.count - 1].glucose - glucoseValues[glucoseValues.count - 2].glucose
@@ -1143,11 +1144,12 @@ extension WatchState {
         ComplicationState(
             date: readingDate,
             glucose: currentGlucose,
-            // the bubble's color is white in range; the complication colors every reading
-            glucoseColorHex: glucoseValues.last?.color.toHexString() ?? currentGlucoseColorString,
+            // Use the color of the displayed reading, regardless of its source.
+            glucoseColorHex: currentGlucoseColorString,
             trend: trend ?? "",
             delta: ComplicationState.presentOrMissing(delta),
             iob: ComplicationState.presentOrMissing(iob),
+            iobColorHex: iobColorHex,
             cob: ComplicationState.presentOrMissing(cob),
             lastLoopTime: ComplicationState.presentOrMissing(lastLoopTime),
             cornerValue: complicationCornerValue,

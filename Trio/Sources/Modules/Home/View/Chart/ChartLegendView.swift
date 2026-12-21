@@ -61,7 +61,7 @@ struct ChartLegendView: View {
                                 color: Color.primary,
                                 iconString: "hand.point.up.left"
                             )
-                        }.listRowBackground(Color.gray.opacity(0.1))
+                        }.listRowBackground(DarkFireMenuBackground())
                     }
 
                     Section {
@@ -78,7 +78,7 @@ struct ChartLegendView: View {
                             } else {
                                 legendConeOfUncertaintyView
                             }
-                        }.listRowBackground(Color.gray.opacity(0.1))
+                        }.listRowBackground(DarkFireMenuBackground())
 
                         VStack(alignment: .leading) {
                             Text("Other Elements & Shapes").bold().padding(.bottom, 5).textCase(.uppercase)
@@ -116,18 +116,18 @@ struct ChartLegendView: View {
                                 definition: VStack(alignment: .leading, spacing: 10) {
                                     if state.settingsManager.settings.smoothGlucose {
                                         Text(
-                                            "Displays real-time glucose readings from your CGM that were smoothed using the Savitzky-Golay filter. The displayed glucose readings may not match the actual readings from your CGM."
+                                            "Colored dots represent original CGM glucose readings. The gray line represents glucose smoothed using the Savitzky-Golay filter."
                                         )
                                         Text(
-                                            "Depending on your user interface settings, this may be displayed in a static (red, green, orange) or dynamic (full color spectrum) coloring scheme."
+                                            "Glucose values use the Dark Fire dynamic color palette."
                                         )
                                     } else {
                                         Text(
-                                            "Displays real-time glucose readings from your CGM. Depending on your user interface settings, this may be displayed in a static (red, green, orange) or dynamic (full color spectrum) coloring scheme."
+                                            "Displays real-time glucose readings from your CGM. Glucose values use the Dark Fire dynamic color palette."
                                         )
                                     }
                                     Text(
-                                        "To modify how glucose readings are displayed, go to Settings > Features > User Interface > Glucose Color Scheme."
+                                        "Dark Fire uses the same glucose colors across the dashboard and chart."
                                     )
                                     if state.settingsManager.settings.smoothGlucose {
                                         Text(
@@ -136,7 +136,21 @@ struct ChartLegendView: View {
                                     }
                                 },
                                 color: Color.green,
-                                iconString: state.settingsManager.settings.smoothGlucose ? "record.circle.fill" : "circle.fill"
+                                iconString: "circle.fill"
+                            )
+
+                            DefinitionRow(
+                                term: String(localized: "Glucose Peaks"),
+                                definition: Text("Flame labels identify local glucose maxima and minima when Show Glucose Peaks is enabled."),
+                                color: Color.orange,
+                                iconString: "flame.fill"
+                            )
+
+                            DefinitionRow(
+                                term: String(localized: "Smoothed Glucose"),
+                                definition: Text("The gray line represents smoothed glucose when smoothing is enabled."),
+                                color: Color.secondary,
+                                iconString: "line.diagonal"
                             )
 
                             DefinitionRow(
@@ -147,18 +161,25 @@ struct ChartLegendView: View {
                             )
 
                             DefinitionRow(
-                                term: String(localized: "Bolus"),
+                                term: String(localized: "Bolus / SMB"),
                                 definition: Text(
-                                    "Shows an insulin dose, which can be a small automated dose (super-micro-bolus), a manually entered dose, or one given externally (e.g., a pen shot)."
+                                    "Shows insulin delivered by the pump, including automated super-micro-boluses and manual boluses. Downward blue arrows represent these doses."
                                 ),
                                 color: Color.insulin,
                                 iconString: "arrowtriangle.down.fill"
                             )
 
                             DefinitionRow(
+                                term: String(localized: "External Insulin"),
+                                definition: Text("Purple diamonds represent insulin administered externally, for example with an insulin pen."),
+                                color: Color.purple,
+                                iconString: "rhombus.fill"
+                            )
+
+                            DefinitionRow(
                                 term: String(localized: "Carb Entry"),
                                 definition: Text("Tracks the carbohydrates you eat, entered to guide insulin dosing."),
-                                color: Color.orange,
+                                color: Color(red: 1, green: 0.761, blue: 0.302),
                                 iconString: "arrowtriangle.down.fill",
                                 shouldRotateIcon: true
                             )
@@ -200,19 +221,17 @@ struct ChartLegendView: View {
                                 definition: Text(
                                     "Shows the IOB value calculated by the algorithm at a specific time in the past. These values are snapshots and won’t change if insulin is added or removed after the fact."
                                 ),
-                                color: Color.darkerBlue.opacity(0.8),
+                                color: Color(red: 0.122, green: 0.478, blue: 1),
                                 iconString: "line.diagonal"
                             )
 
                             DefinitionRow(
-                                term: String(localized: "Past Carbs-on-Board (COB)"),
-                                definition: Text(
-                                    "Shows the COB value calculated by the algorithm at a specific time in the past. These values are snapshots and won’t change if carbs are added or removed after the fact."
-                                ),
-                                color: Color.orange.opacity(0.8),
-                                iconString: "line.diagonal"
+                                term: String(localized: "Projected Insulin-on-Board (IOB)"),
+                                definition: Text("Estimated future insulin on board, displayed as a dotted blue line."),
+                                color: Color(red: 0.259, green: 0.710, blue: 1),
+                                iconString: "ellipsis"
                             )
-                        }.listRowBackground(Color.gray.opacity(0.1))
+                        }.listRowBackground(DarkFireMenuBackground())
                     }
                 }
                 .scrollContentBackground(.hidden)
@@ -245,7 +264,7 @@ struct ChartLegendView: View {
                 definition: Text(
                     "Forecasts future glucose readings based on the amount of insulin still active in the body."
                 ),
-                color: .insulin
+                color: Color(red: 0.216, green: 0.812, blue: 1)
             )
 
             DefinitionRow(
@@ -253,7 +272,7 @@ struct ChartLegendView: View {
                 definition: Text(
                     "Forecasts the worst-case future glucose reading scenario if no carbs are absorbed and insulin delivery is stopped until glucose starts rising."
                 ),
-                color: .zt
+                color: Color(red: 0.831, green: 1, blue: 0)
             )
 
             DefinitionRow(
@@ -261,7 +280,7 @@ struct ChartLegendView: View {
                 definition: Text(
                     "Forecasts future glucose reading changes by considering the amount of carbohydrates still being absorbed in the body."
                 ),
-                color: .loopYellow
+                color: Color(red: 1, green: 0.761, blue: 0.302)
             )
 
             DefinitionRow(
@@ -269,7 +288,7 @@ struct ChartLegendView: View {
                 definition: Text(
                     "Forecasts future glucose levels and insulin dosing needs for unexpected meals or other causes of glucose reading increases without prior notice."
                 ),
-                color: .uam
+                color: Color(red: 1, green: 0.2, blue: 0.6)
             )
         }
     }

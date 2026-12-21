@@ -39,6 +39,7 @@ struct AddTempTargetForm: View {
             .padding(.top, 30)
             .ignoresSafeArea(edges: .top)
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Add Temp Target")
             .navigationBarTitleDisplayMode(.inline)
@@ -81,7 +82,7 @@ struct AddTempTargetForm: View {
                     TextField("(Optional)", text: $state.tempTargetName)
                         .multilineTextAlignment(.trailing)
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             Section {
                 let settingsProvider = PickerSettingsProvider.shared
@@ -120,7 +121,7 @@ struct AddTempTargetForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             if state.tempTargetTarget != TempTargetCalculations.normalTarget {
                 if state.isAdjustSensEnabled() {
@@ -170,13 +171,13 @@ struct AddTempTargetForm: View {
                             }
                         }
                     )
-                    .listRowBackground(Color.chart)
+                    .listRowBackground(DarkFireMenuBackground())
                 }
             }
 
             Section {
                 DatePicker("Start Time", selection: $state.date, in: Date.now...)
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             Section {
                 VStack {
@@ -219,7 +220,7 @@ struct AddTempTargetForm: View {
                         }
                     }
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
         }
     }
 

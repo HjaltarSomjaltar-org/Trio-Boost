@@ -39,7 +39,7 @@ struct InsulinSensitivityStepView: View {
                                 .padding(.horizontal)
                         }
                         .padding(.vertical)
-                        .background(Color.chart.opacity(0.65))
+                        .background(DarkFireMenuBackground())
                         .clipShape(
                             .rect(
                                 topLeadingRadius: 10,
@@ -93,7 +93,7 @@ struct InsulinSensitivityStepView: View {
                                 .foregroundColor(.cyan)
                                 .padding()
                                 .frame(maxWidth: .infinity, alignment: .center)
-                                .background(Color.chart.opacity(0.65))
+                                .background(DarkFireMenuBackground())
                                 .cornerRadius(10)
                             }
                         }

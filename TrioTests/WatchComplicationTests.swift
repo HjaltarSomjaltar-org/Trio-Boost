@@ -18,6 +18,61 @@ import WatchConnectivity
         try JSONDecoder().decode(TrioSettings.self, from: Data(json.utf8))
     }
 
+    @Test("Dark Fire IOB uses transmitted colour")
+    func darkFireIOBColor() {
+        var state = ComplicationState.sample(units: "mg/dL", date: now)
+        for hex in ["#72C5FF", "#DC0000", "#B5E9FF"] {
+            state.iobColorHex = hex
+            #expect(makeModel(.iob, state, at: now).iobTextColor == Color(complicationHex: hex))
+        }
+        state.colorMode = .monochrome
+        #expect(makeModel(.iob, state, at: now).iobTextColor == .primary)
+    }
+
+    @Test("Dark Fire IOB respects stale and missing data")
+    func darkFireIOBStaleness() {
+        var state = ComplicationState.sample(units: "mg/dL", date: now)
+        state.staleMinutes = 15
+        let stale = makeModel(.iob, state, at: now.addingTimeInterval(16 * 60))
+        #expect(stale.iobTextColor == ComplicationModel.staleText)
+        state.loopDate = now.addingTimeInterval(-16 * 60)
+        #expect(makeModel(.iob, state, at: now).iobTextColor == ComplicationModel.staleText)
+        state.loopDate = nil
+        #expect(makeModel(.iob, state, at: now).iobTextColor == ComplicationModel.staleText)
+        state.loopDate = now
+        state.iob = "--"
+        #expect(makeModel(.iob, state, at: now).iobTextColor == ComplicationModel.staleText)
+    }
+
+    @Test("Dark Fire IOB handles invalid and legacy colours")
+    func darkFireIOBLegacyColor() throws {
+        var state = ComplicationState.sample(units: "mg/dL", date: now)
+        state.iobColorHex = "invalid"
+        #expect(makeModel(.iob, state, at: now).iobTextColor == .primary)
+        state.iobColorHex = nil
+        let data = try JSONEncoder().encode(state)
+        let decoded = try JSONDecoder().decode(ComplicationState.self, from: data)
+        #expect(decoded.iobColorHex == nil)
+        #expect(decoded.iob == state.iob)
+        #expect(makeModel(.iob, decoded, at: now).iobTextColor == .primary)
+    }
+
+    @Test("Dark Fire IOB respects tinted rendering")
+    func darkFireIOBTinted() {
+        let state = ComplicationState.sample(units: "mg/dL", date: now)
+        let rendering = ComplicationRendering(referenceDate: now, fullColor: false)
+        let model = ComplicationModel(kind: .iob, state: state, rendering: rendering)
+        #expect(model.iobTextColor == .primary)
+    }
+
+    @Test("Dark Fire IOB colour travels in watch payload")
+    func darkFireIOBPayload() {
+        var state = WatchState(date: now)
+        state.iobColorHex = "#72C5FF"
+        let payload = BaseWatchManager.watchStateToDictionary(from: state)
+        #expect(payload[WatchMessageKeys.iobColorHex] as? String == "#72C5FF")
+    }
+
     @Test("Settings without complication keys use the defaults") func settingsDefaults() throws {
         let settings = try decodeSettings("{}")
         #expect(settings.watchComplicationCornerValue == WatchComplicationDefaults.cornerValue)
@@ -304,7 +359,7 @@ import WatchConnectivity
         )
     }
 
-    @Test("Static ring stops are Trio's three bands with edges at the limits") func staticRingStops() {
+    @Test("Static ring stops use the Dark Fire palette") func staticRingStops() {
         let stops = complicationRingStops(
             highGlucoseColorValue: 180,
             lowGlucoseColorValue: 70,
@@ -312,13 +367,13 @@ import WatchConnectivity
             glucoseColorScheme: .staticColor
         )
         let range = WatchComplicationDefaults.gaugeRangeMgdl
-        let lowEdge = (70 - range.lowerBound) / (range.upperBound - range.lowerBound)
-        let highEdge = (180 - range.lowerBound) / (range.upperBound - range.lowerBound)
-        #expect(stops.map(\.location) == [0, lowEdge, lowEdge, highEdge, highEdge, 1])
-        let low = Color.staticLow.toHexString()
-        let inRange = Color.staticInRange.toHexString()
-        let high = Color.staticHigh.toHexString()
-        #expect(stops.map(\.colorHex) == [low, low, inRange, inRange, high, high])
+        #expect(stops.count == 73)
+        #expect(stops.first?.location == 0)
+        #expect(stops.last?.location == 1)
+        for stop in stops {
+            let glucose = range.lowerBound + stop.location * (range.upperBound - range.lowerBound)
+            #expect(stop.colorHex == DarkFirePalette.glucose(glucose).toHexString())
+        }
     }
 
     @Test("Dynamic ring stops match the reading colour along the gauge") func dynamicRingStops() {
@@ -329,7 +384,7 @@ import WatchConnectivity
             glucoseColorScheme: .dynamicColor
         )
         let range = WatchComplicationDefaults.gaugeRangeMgdl
-        #expect(stops.count == 13)
+        #expect(stops.count == 73)
         #expect(stops.first?.location == 0)
         #expect(stops.last?.location == 1)
         for stop in stops {
@@ -343,8 +398,8 @@ import WatchConnectivity
             ).toHexString()
             #expect(stop.colorHex == expected)
         }
-        #expect(stops.first?.colorHex == Color.dynamicRed.toHexString())
-        #expect(stops.last?.colorHex == Color.dynamicPurple.toHexString())
+        #expect(stops.first?.colorHex == DarkFirePalette.glucose(range.lowerBound).toHexString())
+        #expect(stops.last?.colorHex == DarkFirePalette.glucose(range.upperBound).toHexString())
     }
 
     @Test("Ring stops travel to the watch in the payload") func ringStopsInPayload() {

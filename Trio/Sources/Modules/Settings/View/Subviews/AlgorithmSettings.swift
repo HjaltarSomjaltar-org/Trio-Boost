@@ -27,10 +27,11 @@ struct AlgorithmSettings: BaseView {
                     Text("Target Behavior").navigationLink(to: .targetBehavior, from: self)
                     Text("Additionals").navigationLink(to: .algorithmAdvancedSettings, from: self)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle("Algorithm Settings")
         .navigationBarTitleDisplayMode(.automatic)
     }

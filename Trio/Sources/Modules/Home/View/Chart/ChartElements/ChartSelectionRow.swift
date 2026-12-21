@@ -9,17 +9,10 @@ func selectionMarkColor(
     currentGlucoseTarget: Decimal,
     glucoseColorScheme: GlucoseColorScheme
 ) -> Color {
-    let hardCodedLow = Decimal(55)
-    let hardCodedHigh = Decimal(220)
-    let isDynamicColorScheme = glucoseColorScheme == .dynamicColor
-
-    return Trio.getDynamicGlucoseColor(
-        glucoseValue: Decimal(glucose.glucose),
-        highGlucoseColorValue: isDynamicColorScheme ? hardCodedHigh : highGlucose,
-        lowGlucoseColorValue: isDynamicColorScheme ? hardCodedLow : lowGlucose,
-        targetGlucose: currentGlucoseTarget,
-        glucoseColorScheme: glucoseColorScheme
-    )
+    if glucose.isManual {
+        return .red
+    }
+    return DarkFirePalette.glucose(Double(glucose.glucose))
 }
 
 /// Resolves a scrub timestamp to the records it points at, so the chart's marks and the

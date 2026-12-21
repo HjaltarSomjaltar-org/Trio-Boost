@@ -29,7 +29,7 @@ extension Adjustments.RootView {
                 }
             }
             .onMove(perform: state.reorderOverride)
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
         } header: {
             Text("Override Presets")
         } footer: {

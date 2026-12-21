@@ -18,6 +18,6 @@ struct AlarmActiveSection: View {
                 selection: $activeOption,
                 allowed: allowed
             )
-        }.listRowBackground(Color.chart)
+        }.listRowBackground(DarkFireMenuBackground())
     }
 }

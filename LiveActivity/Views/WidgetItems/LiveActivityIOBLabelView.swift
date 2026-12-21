@@ -19,12 +19,12 @@ struct LiveActivityIOBLabelView: View {
                 Text(bolusFormatter.string(from: additionalState.iob as NSNumber) ?? "--")
                     .fontWeight(.bold)
                     .font(.title3)
-                    .foregroundStyle(context.isStale ? .secondary : .primary)
+                    .foregroundStyle(context.isStale ? Color.secondary : DarkFireLiveActivityPalette.iob(NSDecimalNumber(decimal: additionalState.iob).doubleValue))
                     .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
 
                 Text(String(localized: "U", comment: "Insulin unit"))
                     .font(.headline).fontWeight(.bold)
-                    .foregroundStyle(context.isStale ? .secondary : .primary)
+                    .foregroundStyle(context.isStale ? Color.secondary : DarkFireLiveActivityPalette.iob(NSDecimalNumber(decimal: additionalState.iob).doubleValue))
                     .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
             }
             Text("IOB")

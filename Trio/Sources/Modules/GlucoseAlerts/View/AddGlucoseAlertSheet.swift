@@ -16,7 +16,7 @@ struct AddGlucoseAlertSheet: View {
                         ForEach(availableTypes) { type in
                             availableRow(for: type)
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
                 if !unavailableTypes.isEmpty {
                     Section(
@@ -28,10 +28,11 @@ struct AddGlucoseAlertSheet: View {
                         ForEach(unavailableTypes) { type in
                             unavailableRow(for: type)
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Add Alarm")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

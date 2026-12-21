@@ -281,7 +281,7 @@ struct ContactPicture: View {
             .loopYellow
         case .iob:
             .insulin
-        case .glucose:
+        case .glucose, .delta, .trend:
             dynamicColor
         default:
             color
@@ -301,13 +301,8 @@ struct ContactPicture: View {
     }
 
     private static func dynamicGlucoseColor(for state: ContactImageState) -> Color {
-        Trio.getDynamicGlucoseColor(
-            glucoseValue: state.glucoseValue ?? 100,
-            highGlucoseColorValue: state.highGlucoseColorValue,
-            lowGlucoseColorValue: state.lowGlucoseColorValue,
-            targetGlucose: state.targetGlucose,
-            glucoseColorScheme: state.glucoseColorScheme
-        )
+        guard let glucose = state.glucoseValueMgdl else { return .secondary }
+        return DarkFirePalette.glucose(NSDecimalNumber(decimal: glucose).doubleValue)
     }
 
     // Matches CurrentGlucoseView's onChange(of: glucose.last?.directionEnum) mapping.

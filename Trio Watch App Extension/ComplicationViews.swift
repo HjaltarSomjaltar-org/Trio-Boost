@@ -128,6 +128,29 @@ struct ComplicationModel {
 
     var valueColor: Color { isStale || isLoopStale || isLoopUnknown ? Self.staleText : .primary }
 
+    var iobTextColor: Color {
+        if isStale || isLoopStale || isLoopUnknown ||
+            displayedState.iob == ComplicationState.missingValue {
+            return Self.staleText
+        }
+        guard fullColor, !displayedState.isMonochrome,
+              let hex = displayedState.iobColorHex else {
+            return .primary
+        }
+        return Color(complicationHex: hex) ?? .primary
+    }
+
+    func textColor(for value: WatchComplicationValue) -> Color {
+        if isStale { return Self.staleText }
+        switch value {
+        case .iob: return iobTextColor
+        case .delta: return glucoseTextColor
+        case .cob: return valueColor
+        case .loopAge: return loopLineColor
+        case .nothing: return dimColor
+        }
+    }
+
     var loopLineColor: Color { isLoopStale || isLoopUnknown ? Self.staleText : .primary }
 
     var statusLine: String {
@@ -149,7 +172,7 @@ struct ComplicationModel {
     }
 
     var glucoseWithArrowText: Text {
-        Text(glucoseText).foregroundStyle(glucoseTextColor) + Text(trendArrow).foregroundStyle(.primary)
+        Text(glucoseText).foregroundStyle(glucoseTextColor) + Text(trendArrow).foregroundStyle(glucoseTextColor)
     }
 
     var cornerMainText: String {
@@ -250,7 +273,7 @@ private struct LabelledValue: View {
                 .foregroundStyle(model.dimColor)
             Text(value)
                 .font(.system(size: size, weight: .bold))
-                .foregroundStyle(model.valueColor)
+                .foregroundStyle(label == "IOB" ? model.iobTextColor : model.valueColor)
         }
     }
 }
@@ -297,7 +320,7 @@ struct ComplicationCircularContent: View {
                 .foregroundStyle(model.glucoseTextColor)
             Text(model.secondaryText)
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(model.dimColor)
+                .foregroundStyle(model.textColor(for: model.displayedState.secondaryValue))
         }
         .padding(.horizontal, 2)
     }
@@ -309,10 +332,10 @@ struct ComplicationCircularContent: View {
                 .foregroundStyle(model.dimColor)
             Text(model.displayedState.iob)
                 .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(model.valueColor)
+                .foregroundStyle(model.iobTextColor)
             Text(model.statusLine)
+                .foregroundStyle(model.valueColor)
                 .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(model.dimColor)
         }
         .padding(.horizontal, 2)
     }
@@ -332,7 +355,7 @@ struct ComplicationCornerMain: View {
                     .foregroundStyle(model.loopColor)
                     .padding(4)
             case .iob:
-                Text(model.cornerMainText).foregroundStyle(model.valueColor)
+                Text(model.cornerMainText).foregroundStyle(model.iobTextColor)
             case .gauge:
                 Text(model.cornerMainText).foregroundStyle(model.glucoseTextColor)
             case .chart,
@@ -363,14 +386,17 @@ struct ComplicationCornerLabel: View {
             }
             .tint(model.gaugeGradient)
         case .iob:
-            Text(
-                model.isStale || model.isLoopStale
-                    ? model.statusLine
-                    : "COB \(model.cobText) · \(model.glucoseText)"
-            )
+            if model.isStale || model.isLoopStale {
+                Text(model.statusLine)
+                .foregroundStyle(model.valueColor)
+            } else {
+                Text("COB \(model.cobText) · ").foregroundStyle(model.valueColor) +
+                    Text(model.glucoseText).foregroundStyle(model.glucoseTextColor)
+            }
         case .chart,
              .glucose:
             Text(model.cornerText)
+                .foregroundStyle(model.textColor(for: model.displayedState.cornerValue))
         case .loop:
             Text("Loop \(model.loopTimeText)")
         }
@@ -409,10 +435,10 @@ struct ComplicationRectangularContent: View {
             if !model.isStale {
                 Text(model.displayedState.trendArrow)
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(model.glucoseTextColor)
                 Text(model.displayedState.delta)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(model.dimColor)
+                    .foregroundStyle(model.glucoseTextColor)
             }
         }
     }
@@ -426,9 +452,9 @@ struct ComplicationRectangularContent: View {
     private var glucose: some View {
         VStack(alignment: .leading, spacing: 1) {
             glucoseLine
-            Text("IOB \(model.iobText) · COB \(model.cobText)")
+            (Text("IOB \(model.iobText)").foregroundStyle(model.iobTextColor) +
+             Text(" · COB \(model.cobText)").foregroundStyle(model.valueColor))
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(model.valueColor)
             ageLine
         }
     }
@@ -440,13 +466,13 @@ struct ComplicationRectangularContent: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.secondaryText)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(model.valueColor)
+                    .foregroundStyle(model.textColor(for: model.displayedState.secondaryValue))
                 Text("IOB \(model.iobText)")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(model.valueColor)
+                    .foregroundStyle(model.iobTextColor)
                 Text("COB \(model.cobText)")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(model.dimColor)
+                    .foregroundStyle(model.valueColor)
             }
             Spacer(minLength: 0)
         }
@@ -461,13 +487,15 @@ struct ComplicationRectangularContent: View {
             HStack(spacing: 4) {
                 model.glucoseWithArrowText
                     .font(.system(size: 14, weight: .bold))
-                Text(
-                    model.isStale
-                        ? "\(model.ageText) ago"
-                        : "\(model.displayedState.delta) · loop \(model.displayedState.lastLoopTime)"
-                )
+                Group {
+                    if model.isStale {
+                        Text("\(model.ageText) ago").foregroundStyle(model.dimColor)
+                    } else {
+                        Text(model.displayedState.delta).foregroundStyle(model.glucoseTextColor) +
+                            Text(" · loop \(model.displayedState.lastLoopTime)").foregroundStyle(model.loopLineColor)
+                    }
+                }
                 .font(.system(size: 11))
-                .foregroundStyle(model.loopLineColor)
             }
         }
     }
@@ -494,14 +522,14 @@ struct ComplicationRectangularContent: View {
                     .font(.system(size: 20, weight: .bold))
                 Text(model.secondaryTextBesideArrow)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(model.dimColor)
+                    .foregroundStyle(model.textColor(for: model.displayedState.secondaryValue))
                 Text(
                     model.displayedState.secondaryValue == .iob
                         ? "COB \(model.displayedState.cob)"
                         : "IOB \(model.displayedState.iob)"
                 )
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(model.valueColor)
+                .foregroundStyle(model.displayedState.secondaryValue == .iob ? model.valueColor : model.iobTextColor)
             }
             .minimumScaleFactor(0.6)
             .fixedSize(horizontal: true, vertical: false)

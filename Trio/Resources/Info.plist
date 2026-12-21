@@ -122,9 +122,9 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string>Background_DarkBlue</string>
+		<string>DarkFireLaunchBackground</string>
 		<key>UIImageName</key>
-		<string>trioCircledNoBackground</string>
+		<string>DarkFireLaunchLogo</string>
 	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>

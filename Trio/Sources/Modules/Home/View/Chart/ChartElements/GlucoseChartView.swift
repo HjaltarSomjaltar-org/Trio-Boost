@@ -17,18 +17,7 @@ struct GlucoseChartView: ChartContent {
 
     /// Dynamic point color for a CGM reading. Manual readings render red and skip this.
     private func pointColor(for item: GlucoseStored) -> Color {
-        // TODO: workaround for now: set low value to 55, to have dynamic color shades between 55 and user-set low (approx. 70); same for high glucose
-        let hardCodedLow = Decimal(55)
-        let hardCodedHigh = Decimal(220)
-        let isDynamicColorScheme = glucoseColorScheme == .dynamicColor
-
-        return Trio.getDynamicGlucoseColor(
-            glucoseValue: Decimal(item.glucose),
-            highGlucoseColorValue: isDynamicColorScheme ? hardCodedHigh : highGlucose,
-            lowGlucoseColorValue: isDynamicColorScheme ? hardCodedLow : lowGlucose,
-            targetGlucose: currentGlucoseTarget,
-            glucoseColorScheme: glucoseColorScheme
-        )
+        DarkFirePalette.glucose(Double(item.glucose))
     }
 
     private func drawGlucoseChart() -> some ChartContent {
@@ -54,7 +43,7 @@ struct GlucoseChartView: ChartContent {
                     y: .value("Value", glucoseToDisplay)
                 )
                 .foregroundStyle(pointColor(for: item))
-                .symbolSize(20)
+                .symbolSize(42)
                 .symbol(.circle)
             }
 

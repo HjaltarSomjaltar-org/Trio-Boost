@@ -135,6 +135,7 @@ struct ReleaseNotesSheetView: View {
                 ReleaseNotesContentView(notes: notes)
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle(Text("What's New?", comment: "Navigation title of the release notes sheet"))
             .navigationBarTitleDisplayMode(.inline)
@@ -150,6 +151,7 @@ struct ReleaseNotesSheetView: View {
             .buttonStyle(.bordered)
             .padding([.horizontal, .bottom])
             .padding(.top, 4)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
         }
         .presentationDetents([.large])
@@ -169,7 +171,8 @@ struct ReleaseNotesDetailView: View {
             ReleaseNotesContentView(notes: notes)
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle(notes.name)
         .navigationBarTitleDisplayMode(.inline)
     }

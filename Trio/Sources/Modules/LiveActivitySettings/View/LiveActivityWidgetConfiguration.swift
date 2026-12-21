@@ -105,7 +105,8 @@ struct LiveActivityWidgetConfiguration: BaseView {
             .padding()
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle("Widget Configuration")
         .navigationBarTitleDisplayMode(.automatic)
         .onAppear {
@@ -195,10 +196,10 @@ struct LiveActivityWidgetConfiguration: BaseView {
         getItemPreview(for: item)
             .frame(width: previewWidth(for: item), height: Self.slotSize)
             .padding(Self.slotPadding)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color.chart))
+            .darkFireWidgetGlass(cornerRadius: 12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(highlighted ? Color.accentColor : Color.primary, lineWidth: highlighted ? 2 : 1)
+                    .stroke(highlighted ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: highlighted ? 2 : 1)
             )
     }
 
@@ -211,7 +212,7 @@ struct LiveActivityWidgetConfiguration: BaseView {
     // MARK: - Palette
 
     private static let paletteRest: [LiveActivityItem] = [
-        .currentGlucoseLarge, .currentGlucoseLargeUncolored, .iob, .cob, .updatedLabel, .totalDailyDose
+        .currentGlucoseLarge, .iob, .cob, .updatedLabel, .totalDailyDose
     ]
 
     private static var paletteRestRows: [[LiveActivityItem]] {
@@ -229,12 +230,8 @@ struct LiveActivityWidgetConfiguration: BaseView {
 
             Grid(alignment: .top, horizontalSpacing: 12, verticalSpacing: 12) {
                 GridRow {
-                    paletteCell(.currentGlucoseWideUncolored).gridCellColumns(2)
-                    paletteCell(.currentGlucose)
-                }
-                GridRow {
                     paletteCell(.currentGlucoseWide).gridCellColumns(2)
-                    paletteCell(.currentGlucoseColored)
+                    paletteCell(.currentGlucose)
                 }
                 ForEach(Self.paletteRestRows, id: \.self) { row in
                     GridRow {
@@ -246,10 +243,15 @@ struct LiveActivityWidgetConfiguration: BaseView {
             }
         }
         .padding(10)
-        .background(
+        .background {
+            DarkFireAmbientBackground()
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .overlay {
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.gray.opacity(isPaletteTargeted ? 0.25 : 0.1))
-        )
+                .strokeBorder(isPaletteTargeted ? Color.accentColor : Color.clear, lineWidth: 2)
+                .allowsHitTesting(false)
+        }
         .dropDestination(for: LiveActivityItem.self) { dropped, _ in
             isPaletteTargeted = false
             guard let dropped = dropped.first else { return false }
@@ -322,7 +324,7 @@ struct LiveActivityWidgetConfiguration: BaseView {
             plotContent
                 .background(
                     RoundedRectangle(cornerRadius: 12)
-                        .fill(Color.cyan.opacity(0.15))
+                        .fill(Color.clear)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -337,17 +339,17 @@ struct LiveActivityWidgetConfiguration: BaseView {
     private func getItemPreview(for item: LiveActivityItem) -> some View {
         switch item {
         case .currentGlucoseLarge:
-            return AnyView(currentGlucoseLargePreview(colored: true))
+            return AnyView(currentGlucoseLargePreview())
         case .currentGlucoseLargeUncolored:
-            return AnyView(currentGlucoseLargePreview(colored: false))
+            return AnyView(currentGlucoseLargePreview())
         case .currentGlucose:
-            return AnyView(currentGlucosePreview(colored: false))
+            return AnyView(currentGlucosePreview())
         case .currentGlucoseColored:
-            return AnyView(currentGlucosePreview(colored: true))
+            return AnyView(currentGlucosePreview())
         case .currentGlucoseWide:
-            return AnyView(currentGlucoseWidePreview(colored: true))
+            return AnyView(currentGlucoseWidePreview())
         case .currentGlucoseWideUncolored:
-            return AnyView(currentGlucoseWidePreview(colored: false))
+            return AnyView(currentGlucoseWidePreview())
         case .wideContinuation:
             return AnyView(EmptyView())
         case .cob:
@@ -361,45 +363,45 @@ struct LiveActivityWidgetConfiguration: BaseView {
         }
     }
 
-    private func currentGlucoseLargePreview(colored: Bool) -> some View {
+    private func currentGlucoseLargePreview() -> some View {
         HStack(alignment: .center) {
             Text("123")
                 + Text("\u{2192}")
         }
-        .foregroundStyle(colored ? Color.loopGreen : Color.primary)
+        .foregroundStyle(DarkFirePalette.glucose(123))
         .fontWeight(.bold)
         .font(.subheadline)
     }
 
-    private func currentGlucoseWidePreview(colored: Bool) -> some View {
+    private func currentGlucoseWidePreview() -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             HStack(alignment: .center) {
                 Text("123").font(.largeTitle)
                 Text("\u{2192}").font(.title2)
             }
-            .foregroundStyle(colored ? Color.loopGreen : Color.primary)
+            .foregroundStyle(DarkFirePalette.glucose(123))
             Text("+6")
                 .font(.title2)
-                .foregroundStyle(.primary)
+                .foregroundStyle(DarkFirePalette.glucose(123))
         }
         .fontWeight(.bold)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
     }
 
-    private func currentGlucosePreview(colored: Bool) -> some View {
+    private func currentGlucosePreview() -> some View {
         VStack {
             HStack(alignment: .center) {
                 Text("123")
                     .fontWeight(.bold)
                     .font(.caption)
-                    .foregroundStyle(colored ? Color.loopGreen : Color.primary)
+                    .foregroundStyle(DarkFirePalette.glucose(123))
             }
             HStack(spacing: -5) {
                 HStack {
                     Text("\u{2192}")
                     Text("+6")
-                }.foregroundStyle(colored ? Color.loopGreen : Color.primary).font(.caption2)
+                }.foregroundStyle(DarkFirePalette.glucose(123)).font(.caption2)
             }
         }
     }
@@ -414,6 +416,7 @@ struct LiveActivityWidgetConfiguration: BaseView {
     private var iobPreview: some View {
         VStack(spacing: 2) {
             Text("2 U").fontWeight(.bold).font(.caption)
+                .foregroundStyle(DarkFirePalette.iob(2))
             Text("IOB").font(.caption2).foregroundStyle(.primary)
         }
     }
@@ -572,7 +575,7 @@ enum LiveActivityItem: String, CaseIterable, Identifiable, Codable, Transferable
     }
 
     static var selectableItems: [LiveActivityItem] {
-        allCases.filter { $0 != .wideContinuation }
+        allCases.filter { ![.wideContinuation, .currentGlucoseLargeUncolored, .currentGlucoseColored, .currentGlucoseWideUncolored].contains($0) }
     }
 
     var slotWidth: Int {
@@ -583,7 +586,7 @@ enum LiveActivityItem: String, CaseIterable, Identifiable, Codable, Transferable
         switch self {
         case .currentGlucoseLarge:
             return String(
-                localized: "Glucose and Trend (Colored)",
+                localized: "Glucose and Trend",
                 comment: "Live Activity widget icon label for Glucose and Trend in the glucose color"
             )
         case .currentGlucoseLargeUncolored:
@@ -598,12 +601,12 @@ enum LiveActivityItem: String, CaseIterable, Identifiable, Codable, Transferable
             )
         case .currentGlucoseColored:
             return String(
-                localized: "Glucose, Trend, Delta (Colored)",
+                localized: "Glucose, Trend, Delta",
                 comment: "Live Activity widget icon label for Glucose, Trend, Delta in the glucose color"
             )
         case .currentGlucoseWide:
             return String(
-                localized: "Glucose, Trend, Delta (Double Width, Colored)",
+                localized: "Glucose, Trend, Delta (Double Width)",
                 comment: "Live Activity widget icon label for the double-width Glucose, Trend, Delta item in the glucose color"
             )
         case .currentGlucoseWideUncolored:
@@ -644,7 +647,7 @@ struct DummyChartGroupBoxStyle: GroupBoxStyle {
         }
         .padding()
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .background(Color.chart, in: RoundedRectangle(cornerRadius: 12))
+        .darkFireWidgetGlass(cornerRadius: 24)
         .containerRelativeFrame(.horizontal) { width, _ in width * 0.9 }
     }
 }

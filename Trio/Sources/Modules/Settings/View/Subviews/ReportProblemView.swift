@@ -43,7 +43,7 @@ struct ReportProblemView: View {
                     recipient: "Boost@diabettech.com"
                 )
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             if let submitter = state.reportSubmitter, !sentReports.isEmpty {
                 Section(
@@ -59,7 +59,7 @@ struct ReportProblemView: View {
                     header: { Text("Sent Reports") },
                     footer: { Text("Deleting a report removes it and its files from the Trio team's server.") }
                 )
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
                 .confirmationDialog(
                     "Delete Report?",
                     isPresented: Binding(get: { reportToDelete != nil }, set: { if !$0 { reportToDelete = nil } }),
@@ -79,10 +79,11 @@ struct ReportProblemView: View {
                     url: "https://github.com/nightscout/Trio/issues/new/choose"
                 )
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle("Report a Problem")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { sentReports = SentReports.load() }

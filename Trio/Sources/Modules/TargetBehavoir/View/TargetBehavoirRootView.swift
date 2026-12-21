@@ -187,7 +187,8 @@ extension TargetBehavoir {
                     sheetTitle: String(localized: "Help", comment: "Help sheet title")
                 )
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .alert(
                 "Cannot Enable This Setting",

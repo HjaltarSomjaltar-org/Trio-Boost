@@ -141,22 +141,15 @@ struct ForecastChart: View {
 
                 PointMark(
                     x: .value("Time", selectedGlucose.date ?? Date.now, unit: .minute),
-                    y: .value("Value", selectedGlucose.glucose)
+                    y: .value("Value", state.units == .mgdL ? Decimal(selectedGlucose.glucose) : Decimal(selectedGlucose.glucose).asMmolL)
                 )
                 .zIndex(-1)
                 .symbolSize(CGSize(width: 15, height: 15))
-                .foregroundStyle(
-                    Decimal(selectedGlucose.glucose) > state.highGlucose ? Color.staticHigh
-                        .opacity(0.8) :
-                        (
-                            Decimal(selectedGlucose.glucose) < state.lowGlucose ? Color.staticLow.opacity(0.8)
-                                : Color.staticInRange.opacity(0.8)
-                        )
-                )
+                .foregroundStyle(DarkFirePalette.glucose(Double(selectedGlucose.glucose)))
 
                 PointMark(
                     x: .value("Time", selectedGlucose.date ?? Date.now, unit: .minute),
-                    y: .value("Value", selectedGlucose.glucose)
+                    y: .value("Value", state.units == .mgdL ? Decimal(selectedGlucose.glucose) : Decimal(selectedGlucose.glucose).asMmolL)
                 )
                 .zIndex(-1)
                 .symbolSize(CGSize(width: 6, height: 6))
@@ -335,12 +328,8 @@ struct ForecastChart: View {
 
                 // if distance between respective min and max is 0, provide a default range
                 if yMinMaxDelta == 0 {
-                    let yMinValue = state.units == .mgdL ? Decimal(state.minForecast[index] - 1) :
-                        Decimal(state.minForecast[index] - 1)
-                        .asMmolL
-                    let yMaxValue = state.units == .mgdL ? Decimal(state.minForecast[index] + 1) :
-                        Decimal(state.minForecast[index] + 1)
-                        .asMmolL
+                    let yMinValue = Decimal(state.minForecast[index] - 1)
+                    let yMaxValue = Decimal(state.minForecast[index] + 1)
 
                     AreaMark(
                         x: .value("Time", xValue <= endMarker ? xValue : endMarker),

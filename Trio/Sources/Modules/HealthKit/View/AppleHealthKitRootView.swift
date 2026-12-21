@@ -61,7 +61,7 @@ extension AppleHealthKit {
                         }
                         .padding(.vertical)
                         .foregroundColor(Color.secondary)
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
             }
             .listSectionSpacing(sectionSpacing)
@@ -74,7 +74,8 @@ extension AppleHealthKit {
                     sheetTitle: String(localized: "Help", comment: "Help sheet title")
                 )
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationTitle("Apple Health")
             .navigationBarTitleDisplayMode(.automatic)

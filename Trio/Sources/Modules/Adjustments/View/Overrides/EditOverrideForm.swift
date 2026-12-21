@@ -90,6 +90,7 @@ struct EditOverrideForm: View {
             .padding(.top, 30)
             .ignoresSafeArea(edges: .top)
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Edit Override")
             .navigationBarTitleDisplayMode(.inline)
@@ -137,7 +138,7 @@ struct EditOverrideForm: View {
                             .multilineTextAlignment(.trailing)
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
             }
 
             // Percentage Picker
@@ -216,7 +217,7 @@ struct EditOverrideForm: View {
                     hasChanges = true
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             Section {
                 Toggle(isOn: $target_override) {
@@ -254,7 +255,7 @@ struct EditOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             Section {
                 // Picker for Disable SMB settings
@@ -339,7 +340,7 @@ struct EditOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             if !smbIsOff {
                 Section {
@@ -414,7 +415,7 @@ struct EditOverrideForm: View {
                         }
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
             }
 
             Section {
@@ -479,7 +480,7 @@ struct EditOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
         }
     }
 

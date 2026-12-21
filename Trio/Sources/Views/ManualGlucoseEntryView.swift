@@ -46,7 +46,7 @@ struct ManualGlucoseEntryView: View {
                                 unitsText: units.rawValue
                             )
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
 
                     Section {
                         HStack {
@@ -63,7 +63,8 @@ struct ManualGlucoseEntryView: View {
                         amount < limitLow || amount > limitHigh ? Color(.systemGray4) : Color(.systemBlue)
                     )
                     .tint(.white)
-                }.scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+                }.scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             }
             .navigationTitle("Add Glucose")
             .navigationBarTitleDisplayMode(.inline)

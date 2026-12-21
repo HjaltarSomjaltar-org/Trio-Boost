@@ -35,7 +35,7 @@ extension LiveActivitySettings {
                         content: {
                             Text("Live Activities must be enabled under iOS Settings to allow Trio to display live data.")
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     Section {
                         Button {
@@ -190,7 +190,7 @@ extension LiveActivitySettings {
                                     ).foregroundStyle(Color.accentColor)
                                 }
                             }
-                        }.listRowBackground(Color.chart)
+                        }.listRowBackground(DarkFireMenuBackground())
 
                         Section {
                             VStack {
@@ -245,7 +245,7 @@ extension LiveActivitySettings {
                                     ).buttonStyle(BorderlessButtonStyle())
                                 }.padding(.top)
                             }.padding(.bottom)
-                        }.listRowBackground(Color.chart)
+                        }.listRowBackground(DarkFireMenuBackground())
                     }
                 }
             }
@@ -280,7 +280,8 @@ extension LiveActivitySettings {
                     sheetTitle: String(localized: "Help", comment: "Help sheet title")
                 )
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationTitle("Live Activity")
             .navigationBarTitleDisplayMode(.automatic)

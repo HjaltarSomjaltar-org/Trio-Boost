@@ -29,7 +29,7 @@ struct GlucoseTargetStepView: View {
                                 .padding(.horizontal)
                         }
                         .padding(.vertical)
-                        .background(Color.chart.opacity(0.65))
+                        .background(DarkFireMenuBackground())
                         .clipShape(
                             .rect(
                                 topLeadingRadius: 10,

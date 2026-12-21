@@ -20,6 +20,8 @@ struct LoopView: View {
     let hasDeviceIssue: Bool
 
     let determination: [OrefDetermination]
+    let eventualGlucoseText: String
+    let eventualGlucoseSpoken: String
 
     /// Fraction of the ring removed at *each* of the two horizontal gaps (3 and 9 o'clock),
     /// leaving a top and a bottom arc. Anything short of full automation reads as an open ring;
@@ -87,46 +89,84 @@ struct LoopView: View {
 
     private var showsCaption: Bool { Self.showsCaption(automation: dosingMode.automation) }
 
-    @ViewBuilder var body: some View {
-        if showsCaption {
-            loopStatus
-                .padding(.vertical, 5)
+    var body: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 6) {
+                loopStatus
+                Text("Loop")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Color.primary)
+            }
+            Text(flameStatusText)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(flameStatusColor)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
                 .padding(.horizontal, 10)
-                .overlay(
-                    Capsule()
-                        .stroke(color.opacity(0.4), lineWidth: 2)
-                )
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(loopAccessibilityLabel))
-        } else {
-            // open loop, LGS and basal testing carry no caption; no capsule
-            loopStatus
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(loopAccessibilityLabel))
+                .padding(.vertical, 4)
+                .overlay(Capsule().strokeBorder(flameStatusColor, lineWidth: 1.3))
+
+            Text(flameDetailText)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.primary.opacity(0.9))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 108)
+        .flamePanel()
+        .contentShape(Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(loopAccessibilityLabel + ", Eventual glucose " + eventualGlucoseSpoken))
+    }
+
+    private var flameDetailText: String {
+        let bg = "BG " + eventualGlucoseText
+        if isLooping { return "Running · " + bg }
+        if dosingMode.automation == .off {
+            let age = lastDeviceDate?.formattedTimeAgo() ?? "--"
+            return "Device · " + age + " · " + bg
+        }
+        if manualTempBasal { return bg }
+        if let timestamp = determination.first?.timestamp {
+            let age = timestamp.formattedTimeAgo()
+            if determination.first?.enacted == true {
+                return "Enacted · " + age + " · " + bg
+            }
+            return "Attempt · " + age + " · " + bg
+        }
+        return bg
+    }
+
+    private var flameStatusText: String {
+        if manualTempBasal { return "Manual" }
+        if hasDeviceIssue { return "Device issue" }
+        if dosingMode != .closed { return dosingMode.displayName }
+        if isLooping { return "Running" }
+        guard determination.first?.timestamp != nil else { return "Not looping" }
+        guard determination.first?.enacted == true else { return "Not enacted" }
+        let delta = timerDate.timeIntervalSince(lastLoopDate) - Config.lag
+        if delta <= 5.minutes.timeInterval { return "Active" }
+        if delta <= 10.minutes.timeInterval { return "Delayed" }
+        return "Overdue"
+    }
+
+    private var flameStatusColor: Color {
+        if manualTempBasal { return .loopManualTemp }
+        if hasDeviceIssue { return .loopRed }
+        if dosingMode == .closed, !isLooping,
+           determination.first?.timestamp != nil,
+           determination.first?.enacted != true {
+            return .loopRed
+        }
+        return color
     }
 
     /// Spoken description of loop state — mirrors the color/text logic so the
     /// color-coded health (green/yellow/red) is conveyed in words, not just hue.
     private var loopAccessibilityLabel: String {
-        let status: String
-        if manualTempBasal {
-            status = String(localized: "manual temporary basal running", comment: "Accessibility: loop status")
-        } else if dosingMode.automation == .off {
-            // checked before the determination, which never carries a timestamp in open loop
-            status = String(localized: "not dosing", comment: "Accessibility: loop status")
-        } else if determination.first?.timestamp == nil {
-            status = String(localized: "not looping", comment: "Accessibility: loop status")
-        } else {
-            let delta = timerDate.timeIntervalSince(lastLoopDate) - Config.lag
-            if delta <= 5.minutes.timeInterval {
-                status = String(localized: "looping normally", comment: "Accessibility: loop status")
-            } else if delta <= 10.minutes.timeInterval {
-                status = String(localized: "last loop delayed", comment: "Accessibility: loop status")
-            } else {
-                status = String(localized: "loop overdue", comment: "Accessibility: loop status")
-            }
-        }
+        let status = flameStatusText
 
         let age: String
         if isLooping {
@@ -153,7 +193,7 @@ struct LoopView: View {
             .joined(separator: ", ")
     }
 
-    @ScaledMetric(relativeTo: .callout) private var compactRingDiameter: CGFloat = 18
+    @ScaledMetric(relativeTo: .callout) private var compactRingDiameter: CGFloat = 30
     @ScaledMetric(relativeTo: .callout) private var expandedRingDiameter: CGFloat = 26
 
     private var ringDiameter: CGFloat { showsCaption ? compactRingDiameter : expandedRingDiameter }
@@ -163,7 +203,9 @@ struct LoopView: View {
         HStack(alignment: .center) {
             ZStack {
                 if dosingMode == .closed, !manualTempBasal {
-                    Image(systemName: "circle")
+                    Image(systemName: "infinity")
+                        .font(.system(size: 27, weight: .bold))
+                        .foregroundStyle(isLooping ? Color.clear : Color.orange)
                 } else {
                     Circle()
                         .trim(from: ringGap / 2, to: 0.5 - ringGap / 2)
@@ -180,22 +222,9 @@ struct LoopView: View {
                 }
             }
             .frame(width: ringDiameter, height: ringDiameter)
-            // A caption would imply an action that did not happen in open loop, LGS, or basal testing.
-            // Show timestamp only in closed loop, when determination is enacted.
-            if showsCaption {
-                if isLooping {
-                    Text("looping")
-                } else if manualTempBasal {
-                    Text("Manual")
-                } else if determination.first?.deliverAt != nil {
-                    Text(timeString)
-                } else {
-                    Text("--")
-                }
-            }
         }
         .font(.callout).fontWeight(.bold).fontDesign(.rounded)
-        .foregroundColor(color)
+        .foregroundColor(flameStatusColor)
     }
 
     private var timeString: String {

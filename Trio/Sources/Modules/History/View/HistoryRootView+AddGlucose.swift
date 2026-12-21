@@ -35,7 +35,7 @@ extension History.RootView {
                                 unitsText: state.units.rawValue
                             )
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
 
                     Section {
                         HStack {
@@ -55,7 +55,8 @@ extension History.RootView {
                             .manualGlucose > limitHigh ? Color(.systemGray4) : Color(.systemBlue)
                     )
                     .tint(.white)
-                }.scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+                }.scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             }
             .onAppear(perform: configureView)
             .navigationTitle("Add Glucose")

@@ -84,7 +84,7 @@ extension SettingsExport {
                             .padding(.vertical, 2)
                         }
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
 
                 Section {
                     Button(action: {
@@ -148,7 +148,8 @@ extension SettingsExport {
                 )
             }
             .listSectionSpacing(sectionSpacing)
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationTitle("Export Settings")
             .navigationBarTitleDisplayMode(.automatic)

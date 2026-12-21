@@ -28,7 +28,7 @@ struct TherapyProfileBanner: View {
                 .foregroundStyle(info.isActive ? Color.green : Color.secondary)
         }
         .padding()
-        .background(Color.chart.opacity(0.65))
+        .background(DarkFireMenuBackground())
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .padding(.horizontal)
         .padding(.top)

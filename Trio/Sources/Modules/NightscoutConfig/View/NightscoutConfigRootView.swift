@@ -60,7 +60,7 @@ extension NightscoutConfig {
                             NavigationLink("Upload", destination: NightscoutUploadView(state: state))
                             NavigationLink("Fetch", destination: NightscoutFetchView(state: state))
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     Section(
                         content:
@@ -121,7 +121,7 @@ extension NightscoutConfig {
                                 }.padding(.top)
                             }.padding(.vertical)
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(DarkFireMenuBackground())
                 }
                 .listSectionSpacing(sectionSpacing)
             }
@@ -136,7 +136,8 @@ extension NightscoutConfig {
             }
             .navigationBarTitle("Nightscout")
             .navigationBarTitleDisplayMode(.automatic)
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
         }
     }

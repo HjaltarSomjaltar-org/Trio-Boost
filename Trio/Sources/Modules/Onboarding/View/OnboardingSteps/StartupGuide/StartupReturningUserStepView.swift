@@ -36,7 +36,7 @@ struct StartupReturningUserStepView: View {
             }
             .frame(maxWidth: .infinity)
             .padding()
-            .background(Color.chart.opacity(0.65))
+            .background(DarkFireMenuBackground())
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
                     .stroke(Color.orange, lineWidth: 2)
@@ -54,7 +54,7 @@ struct StartupReturningUserStepView: View {
             }
             .frame(maxWidth: .infinity)
             .padding()
-            .background(Color.chart.opacity(0.65))
+            .background(DarkFireMenuBackground())
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
                     .stroke(Color.blue, lineWidth: 2)
@@ -88,7 +88,7 @@ struct StartupReturningUserStepView: View {
             }
             .frame(maxWidth: .infinity)
             .padding()
-            .background(Color.chart.opacity(0.65))
+            .background(DarkFireMenuBackground())
             .cornerRadius(10)
         }
     }

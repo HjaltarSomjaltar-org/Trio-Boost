@@ -72,7 +72,7 @@ extension TargetsEditor {
                                     glucoseTargetChart
                                         .frame(height: 180)
                                         .padding()
-                                        .background(Color.chart.opacity(0.65))
+                                        .background(DarkFireMenuBackground())
                                         .clipShape(
                                             .rect(
                                                 topLeadingRadius: 10,
@@ -129,7 +129,8 @@ extension TargetsEditor {
                             Text(state.profileSaveError ?? "")
                         }
                 }
-                .background(appState.trioBackgroundColor(for: colorScheme))
+                .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
                 .onAppear { configureView { state.profileName = profileName } }
                 .navigationTitle("Glucose Targets")
                 .navigationBarTitleDisplayMode(.automatic)

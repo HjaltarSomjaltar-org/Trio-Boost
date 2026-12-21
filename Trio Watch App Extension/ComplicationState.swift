@@ -26,6 +26,7 @@ struct ComplicationState: Codable, Equatable {
     var trend: String
     var delta: String
     var iob: String
+    var iobColorHex: String? = nil
     var cob: String
     var lastLoopTime: String
 
@@ -83,10 +84,11 @@ struct ComplicationState: Codable, Equatable {
         return ComplicationState(
             date: date,
             glucose: mmol ? "6.4" : "115",
-            glucoseColorHex: "#4cd964",
+            glucoseColorHex: "#51DF49",
             trend: "Flat",
             delta: mmol ? "+0.0" : "0",
             iob: "1.25",
+            iobColorHex: "#72C4FF",
             cob: "12",
             lastLoopTime: "2 min",
             cornerValue: settings.cornerValue,

@@ -34,7 +34,7 @@ struct LoopStatusHelpView: View {
                             "The ratio of how sensitive or resistant to insulin you are in the current loop cycle. Baseline = 1.0, Sensitive < 1.0, Resistant > 1.0"
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "ISF"),
@@ -42,7 +42,7 @@ struct LoopStatusHelpView: View {
                             "The first value is your profile Insulin Sensitivity Factor (ISF). The second value, after the arrow, is your adjusted ISF used for the most recent automated dosing calculation."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "COB"),
@@ -50,7 +50,7 @@ struct LoopStatusHelpView: View {
                             "Amount of Carbs on Board (COB) used in the most recent automated dosing calculation."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "Dev"),
@@ -58,7 +58,7 @@ struct LoopStatusHelpView: View {
                             "Abbreviation for 'Deviation'. How much the actual glucose change deviated from the BGI."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "BGI"),
@@ -66,7 +66,7 @@ struct LoopStatusHelpView: View {
                             "The degree to which your glucose should be rising or falling based solely on insulin activity."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "CR"),
@@ -74,7 +74,7 @@ struct LoopStatusHelpView: View {
                             "The first value is your profile Carb Ratio (CR). The second value, after the arrow, is your adjusted CR used for the most recent automated dosing calculation."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "Target"),
@@ -82,7 +82,7 @@ struct LoopStatusHelpView: View {
                             "The first value is your target glucose from your settings. The second value, after the arrow, is your adjusted target glucose used for the most recent automated dosing calculation. A second value is shown if you have a temp target, override, or one of the Target Behavior options enabled."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "minPredBG"),
@@ -90,7 +90,7 @@ struct LoopStatusHelpView: View {
                             "The lowest forecasted value that Trio has estimated for your future glucose."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "minGuardBG"),
@@ -98,7 +98,7 @@ struct LoopStatusHelpView: View {
                             "The lowest forecasted glucose during the remaining duration of insulin action (DIA)."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "IOBpredBG"),
@@ -106,7 +106,7 @@ struct LoopStatusHelpView: View {
                             "The forecasted glucose value in 4 hours calculated based on IOB only."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "COBpredBG"),
@@ -114,7 +114,7 @@ struct LoopStatusHelpView: View {
                             "The forecasted glucose value in 4 hours calculated based on current IOB and COB."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "UAMpredBG"),
@@ -122,7 +122,7 @@ struct LoopStatusHelpView: View {
                             "The forecasted glucose value in 4 hours based on current deviations ramping down to zero at the same rate they have been recently."
                         ),
                         color: .insulin
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "TDD"),
@@ -130,7 +130,7 @@ struct LoopStatusHelpView: View {
                             "Abbreviation for 'Total Daily Dose'. Last 24 hours of total insulin administered, both basal and bolus."
                         ),
                         color: .zt
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "Bolus/Basal %"),
@@ -138,7 +138,7 @@ struct LoopStatusHelpView: View {
                             "Of the total insulin delivered in the past 24 hours, this indicates what percentage was administered through basals and what was given through bolus."
                         ),
                         color: .green
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "Dynamic ISF/CR"),
@@ -146,19 +146,19 @@ struct LoopStatusHelpView: View {
                             "A display of On/On indicates both Dynamic ISF and CR are enabled. On/Off indicates only Dynamic ISF is enabled. Dynamic CR cannot be enabled when Dynamic ISF is disabled."
                         ),
                         color: .zt
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "Sigmoid function"),
                         definition: Text("If shown, Sigmoid Dynamic ISF is enabled."),
                         color: .zt
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "Logarithmic formula"),
                         definition: Text("If shown, Logarithmic Dynamic ISF is enabled."),
                         color: .zt
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "AF"),
@@ -166,7 +166,7 @@ struct LoopStatusHelpView: View {
                             "Displays the Adjustment Factor (AF) for either Logathmic or Sigmoid Dynamic ISF in use."
                         ),
                         color: .zt
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "SMB Ratio"),
@@ -174,13 +174,13 @@ struct LoopStatusHelpView: View {
                             "SMB Delivery Ratio of calculated insulin required that is given as SMB."
                         ),
                         color: .zt
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
 
                     DefinitionRow(
                         term: String(localized: "Smoothing"),
                         definition: Text("Indicates glucose smoothing is enabled."),
                         color: .gray
-                    ).listRowBackground(Color.gray.opacity(0.1))
+                    ).listRowBackground(DarkFireMenuBackground())
                 }
                 .scrollContentBackground(.hidden)
                 .navigationBarTitle("Glossary", displayMode: .inline)

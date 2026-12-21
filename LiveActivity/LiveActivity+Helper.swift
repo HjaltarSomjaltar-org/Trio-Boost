@@ -53,6 +53,7 @@ extension Decimal {
 extension LiveActivityAttributes.ContentState {
     /// Color for the current glucose reading; reading, thresholds and target are all compared in mg/dL.
     var glucoseColor: Color {
+        guard let glucose = glucose else { return .secondary }
         let hasStaticColorScheme = glucoseColorScheme == "staticColor"
 
         // TODO: workaround for now: set low value to 55, to have dynamic color shades between 55 and user-set low (approx. 70); same for high glucose
@@ -60,7 +61,7 @@ extension LiveActivityAttributes.ContentState {
         let hardCodedHigh = Decimal(220)
 
         return Color.getDynamicGlucoseColor(
-            glucoseValue: glucose ?? 100,
+            glucoseValue: glucose,
             highGlucoseColorValue: hasStaticColorScheme ? highGlucose : hardCodedHigh,
             lowGlucoseColorValue: hasStaticColorScheme ? lowGlucose : hardCodedLow,
             targetGlucose: target,
@@ -83,25 +84,7 @@ extension Color {
         targetGlucose: Decimal,
         glucoseColorScheme: String
     ) -> Color {
-        // Only use calculateHueBasedGlucoseColor if the setting is enabled in preferences
-        if glucoseColorScheme == "dynamicColor" {
-            return calculateHueBasedGlucoseColor(
-                glucoseValue: glucoseValue,
-                highGlucose: highGlucoseColorValue,
-                lowGlucose: lowGlucoseColorValue,
-                targetGlucose: targetGlucose
-            )
-        }
-        // Otherwise, use static colors
-        else {
-            if glucoseValue >= highGlucoseColorValue {
-                return Color.staticHigh
-            } else if glucoseValue <= lowGlucoseColorValue {
-                return Color.staticLow
-            } else {
-                return Color.staticInRange
-            }
-        }
+        return DarkFireLiveActivityPalette.glucose(NSDecimalNumber(decimal: glucoseValue).doubleValue)
     }
 
     // Dynamic color - Define the hue values for the key points
@@ -176,14 +159,14 @@ func bgAndTrend(
 
     let stack = HStack(spacing: spacing) {
         Text(bgText)
-            .foregroundStyle(hasStaticColorScheme ? .primary : glucoseColor)
+            .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
             .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
         if let direction = directionText {
             let text = Text(direction)
             switch size {
             case .minimal:
                 let scaledText = text.scaleEffect(x: 0.7, y: 0.7, anchor: .leading)
-                scaledText.foregroundStyle(hasStaticColorScheme ? .primary : glucoseColor)
+                scaledText.foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
 
             case .compact:
                 text.scaleEffect(x: 0.8, y: 0.8, anchor: .leading).padding(.trailing, -3)
@@ -192,7 +175,7 @@ func bgAndTrend(
                 text.scaleEffect(x: 0.7, y: 0.7, anchor: .leading).padding(.trailing, -5)
             }
         }
-    }.foregroundStyle(hasStaticColorScheme ? .primary : glucoseColor)
+    }.foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
         .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
 
     return (stack, characters)
@@ -249,7 +232,164 @@ struct LiveActivityModifiers: ViewModifier {
             // the interface style)
             // The colorScheme environment variable does work here, but BackgroundStyle gives us this functionality for free
             .foregroundStyle(Color.primary)
-            .background(BackgroundStyle.background.opacity(isWatchOS ? 1 : 0.4))
+            .environment(\.colorScheme, .dark)
+            .background {
+                if isWatchOS {
+                    BackgroundStyle.background
+                } else {
+                    DarkFireLiveActivityBackground()
+                }
+            }
             .activityBackgroundTint(isWatchOS ? .black : Color.clear)
+    }
+}
+
+// MARK: - Dark Fire V4 Palette
+
+enum DarkFireLiveActivityPalette {
+    private static let iobStops: [(Double, Double, Double, Double)] = [
+        (-1.5, 220, 0, 0),
+        (-0.5, 220, 0, 0),
+        (-0.3, 255, 55, 45),
+        (-0.1, 255, 145, 135),
+        (0, 181, 233, 255),
+        (1, 130, 202, 255),
+        (2, 66, 181, 255),
+        (3, 45, 130, 250),
+        (4, 34, 101, 245),
+        (5, 25, 57, 183)
+    ]
+
+    private static let tbrStops: [(Double, Double, Double, Double)] = [
+        (0, 181, 233, 255),
+        (1, 66, 181, 255),
+        (2, 34, 101, 245),
+        (3.5, 25, 57, 183)
+    ]
+
+    static func iob(_ value: Double) -> Color {
+        interpolate(value, stops: iobStops)
+    }
+
+    static func tbr(_ value: Double) -> Color {
+        interpolate(value, stops: tbrStops)
+    }
+
+    private static func interpolate(
+        _ value: Double,
+        stops: [(Double, Double, Double, Double)]
+    ) -> Color {
+        guard value.isFinite else { return .secondary }
+        let x = min(stops[stops.count - 1].0, max(stops[0].0, value))
+        for index in 1..<stops.count {
+            let a = stops[index - 1]
+            let b = stops[index]
+            if x <= b.0 {
+                let t = (x - a.0) / (b.0 - a.0)
+                return Color(
+                    red: (a.1 + (b.1 - a.1) * t) / 255,
+                    green: (a.2 + (b.2 - a.2) * t) / 255,
+                    blue: (a.3 + (b.3 - a.3) * t) / 255
+                )
+            }
+        }
+        return .secondary
+    }
+
+    private static let glucoseStops: [(Double, Double, Double, Double)] = [
+        (40, 255, 0, 0),
+        (50, 255, 35, 15),
+        (54, 255, 55, 20),
+        (60, 255, 95, 0),
+        (65, 255, 135, 0),
+        (70, 255, 174, 35),
+        (80, 190, 205, 40),
+        (90, 65, 215, 65),
+        (120, 85, 225, 75),
+        (150, 170, 215, 30),
+        (180, 255, 190, 0),
+        (250, 255, 100, 0),
+        (300, 255, 40, 20),
+        (400, 220, 20, 20)
+    ]
+
+    static func glucose(_ value: Double) -> Color {
+        guard value.isFinite else { return .secondary }
+
+        let x = min(400.0, max(40.0, value))
+
+        for index in 1..<glucoseStops.count {
+            let a = glucoseStops[index - 1]
+            let b = glucoseStops[index]
+
+            if x <= b.0 {
+                let t = (x - a.0) / (b.0 - a.0)
+
+                return Color(
+                    red: (a.1 + (b.1 - a.1) * t) / 255,
+                    green: (a.2 + (b.2 - a.2) * t) / 255,
+                    blue: (a.3 + (b.3 - a.3) * t) / 255
+                )
+            }
+        }
+
+        return Color(red: 220.0 / 255, green: 20.0 / 255, blue: 20.0 / 255)
+    }
+}
+
+// MARK: - Dark Fire V4 Live Activity Background
+
+struct DarkFireLiveActivityBackground: View {
+    var body: some View {
+        let shape = RoundedRectangle(
+            cornerRadius: 24,
+            style: .continuous
+        )
+
+        shape
+            .fill(Color(red: 0.02, green: 0.02, blue: 0.02))
+            .overlay {
+                shape.fill(
+                    RadialGradient(
+                        colors: [
+                            Color.orange.opacity(0.16),
+                            Color.clear
+                        ],
+                        center: .topLeading,
+                        startRadius: 0,
+                        endRadius: 150
+                    )
+                )
+            }
+            .overlay {
+                shape.fill(
+                    RadialGradient(
+                        colors: [
+                            Color(red: 0.55, green: 0.19, blue: 0.04)
+                                .opacity(0.18),
+                            Color.clear
+                        ],
+                        center: .bottomTrailing,
+                        startRadius: 0,
+                        endRadius: 120
+                    )
+                )
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.769, blue: 0.361),
+                            Color(red: 0.659, green: 0.357, blue: 0.125),
+                            Color(red: 0.467, green: 0.188, blue: 0.106)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.2
+                )
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

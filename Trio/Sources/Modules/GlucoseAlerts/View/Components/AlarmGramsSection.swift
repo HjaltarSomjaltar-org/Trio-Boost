@@ -54,6 +54,6 @@ struct AlarmGramsSection: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-        }.listRowBackground(Color.chart)
+        }.listRowBackground(DarkFireMenuBackground())
     }
 }

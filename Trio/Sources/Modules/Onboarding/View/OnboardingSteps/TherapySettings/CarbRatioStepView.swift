@@ -35,7 +35,7 @@ struct CarbRatioStepView: View {
                                 .padding(.horizontal)
                         }
                         .padding(.vertical)
-                        .background(Color.chart.opacity(0.65))
+                        .background(DarkFireMenuBackground())
                         .clipShape(
                             .rect(
                                 topLeadingRadius: 10,
@@ -86,7 +86,7 @@ struct CarbRatioStepView: View {
                                 .foregroundColor(.orange)
                                 .padding()
                                 .frame(maxWidth: .infinity, alignment: .center)
-                                .background(Color.chart.opacity(0.65))
+                                .background(DarkFireMenuBackground())
                                 .cornerRadius(10)
                             }
                         }

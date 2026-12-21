@@ -81,7 +81,7 @@ extension CGMSettings {
                         }
                     }
                 )
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
 
                 if state.cgmCurrent.type == .plugin && state.cgmCurrent.id.contains("Libre") {
                     Section {
@@ -89,7 +89,7 @@ extension CGMSettings {
                             destination: Calibrations.RootView(resolver: resolver),
                             label: { Text("Libre Calibrations") }
                         )
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
 
                 if state.cgmCurrent.type == .plugin,
@@ -103,7 +103,7 @@ extension CGMSettings {
                             kinds: [.cgm],
                             logExport: state.logExport
                         )
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
 
                 SettingInputSection(
@@ -163,10 +163,11 @@ extension CGMSettings {
                         Picker(String(localized: "Smoother"), selection: $state.glucoseSmoother) {
                             ForEach(GlucoseSmoother.allCases) { Text($0.displayName).tag($0) }
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationBarTitleDisplayMode(.automatic)
             .navigationTitle("CGM")

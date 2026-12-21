@@ -40,6 +40,7 @@ enum WatchMessageKeys {
     static let trend = "trend"
     static let delta = "delta"
     static let iob = "iob"
+    static let iobColorHex = "iobColorHex"
     static let cob = "cob"
     static let lastLoopTime = "lastLoopTime"
     static let lastLoopDate = "lastLoopDate"

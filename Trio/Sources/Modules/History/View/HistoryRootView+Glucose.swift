@@ -17,12 +17,14 @@ extension History.RootView {
                         : (glucose.directionEnum?.symbol ?? "--")
                     HStack {
                         Text(Decimal(glucose.glucose).formatted(for: state.units))
+                            .foregroundStyle(DarkFirePalette.glucose(Double(glucose.glucose)))
 
                         /// check for manual glucose
                         if glucose.isManual {
                             Image(systemName: "drop.fill").symbolRenderingMode(.monochrome).foregroundStyle(.red)
                         } else {
                             Text("\(glucose.directionEnum?.symbol ?? "--")")
+                                .foregroundStyle(DarkFirePalette.glucose(Double(glucose.glucose)))
                         }
 
                         if state.settingsManager.settings.smoothGlucose, !glucose.isManual,
@@ -73,6 +75,6 @@ extension History.RootView {
                     systemImage: "drop.fill"
                 )
             }
-        }.listRowBackground(Color.chart)
+        }.listRowBackground(DarkFireMenuBackground())
     }
 }

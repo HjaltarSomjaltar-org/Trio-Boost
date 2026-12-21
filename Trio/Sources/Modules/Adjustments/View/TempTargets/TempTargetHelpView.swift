@@ -25,7 +25,7 @@ struct TempTargetHelpView: View {
                 } header: {
                     Text("Overview")
                 }
-                .listRowBackground(Color.gray.opacity(0.1))
+                .listRowBackground(DarkFireMenuBackground())
 
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
@@ -45,7 +45,7 @@ struct TempTargetHelpView: View {
                 } header: {
                     Text("Sensitivity Limits")
                 }
-                .listRowBackground(Color.gray.opacity(0.1))
+                .listRowBackground(DarkFireMenuBackground())
             }
             .navigationBarTitle("Help", displayMode: .inline)
             .padding(.horizontal)

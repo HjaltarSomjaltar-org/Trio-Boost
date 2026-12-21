@@ -24,7 +24,7 @@ struct TherapySettingsView: BaseView {
                     Text("Units and Limits").navigationLink(to: .unitsAndLimits, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             Section(
                 header: Text("Profiles"),
@@ -32,7 +32,7 @@ struct TherapySettingsView: BaseView {
                     Text("Therapy Profiles").navigationLink(to: .therapyProfiles, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             Section(
                 header: Text("Basic Insulin Rates & Targets"),
@@ -43,10 +43,11 @@ struct TherapySettingsView: BaseView {
                     Text("Insulin Sensitivities").navigationLink(to: .isfEditor, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle("Therapy Settings")
         .navigationBarTitleDisplayMode(.automatic)
     }

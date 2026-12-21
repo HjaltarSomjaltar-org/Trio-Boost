@@ -76,7 +76,8 @@ extension History {
                             case .adjustments: adjustmentsList
                             }
                         }.scrollContentBackground(.hidden)
-                            .background(appState.trioBackgroundColor(for: colorScheme))
+                            .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
                     }.blur(radius: state.waitForSuggestion ? 8 : 0)
 
                     // Show custom progress view
@@ -85,7 +86,8 @@ extension History {
                         CustomProgressView(text: progressText.displayName)
                     }
                 })
-                    .background(appState.trioBackgroundColor(for: colorScheme))
+                    .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
                     .onAppear(perform: configureView)
                     .onDisappear {
                         state.carbEntryDeleted = false

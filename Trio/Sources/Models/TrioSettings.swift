@@ -70,6 +70,7 @@ struct TrioSettings: JSON, Equatable, Encodable {
     var glucoseColorScheme: GlucoseColorScheme = .dynamicColor
     var xGridLines: Bool = true
     var yGridLines: Bool = true
+    var showGlucosePeaks: Bool = false
     var hideInsulinBadge: Bool = false
     var allowDilution: Bool = false
     var insulinConcentration: Decimal = 1
@@ -318,6 +319,10 @@ extension TrioSettings: Decodable {
 
         if let yGridLines = try? container.decode(Bool.self, forKey: .yGridLines) {
             settings.yGridLines = yGridLines
+        }
+
+        if let showGlucosePeaks = try? container.decode(Bool.self, forKey: .showGlucosePeaks) {
+            settings.showGlucosePeaks = showGlucosePeaks
         }
 
         if let showCobIobChart = try? container.decode(Bool.self, forKey: .showCobIobChart) {

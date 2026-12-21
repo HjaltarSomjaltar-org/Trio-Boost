@@ -12,6 +12,7 @@ struct WatchState: Hashable, Equatable, Sendable, Encodable, Decodable {
     var maxYAxisValue: Decimal = 200.0
     var units: GlucoseUnits = .mgdL
     var iob: String?
+    var iobColorHex: String? = nil
     var cob: String?
     var lastLoopTime: String?
     /// The watch ages it itself; `lastLoopTime` is only right when sent.
@@ -74,6 +75,7 @@ struct WatchState: Hashable, Equatable, Sendable, Encodable, Decodable {
             lhs.glucoseColorScheme == rhs.glucoseColorScheme &&
             lhs.watchUsageMode == rhs.watchUsageMode
         guard watchSensorIsEqual else { return false }
+        guard lhs.iobColorHex == rhs.iobColorHex else { return false }
         return lhs.date == rhs.date &&
             lhs.currentGlucose == rhs.currentGlucose &&
             lhs.trend == rhs.trend &&
@@ -129,6 +131,7 @@ struct WatchState: Hashable, Equatable, Sendable, Encodable, Decodable {
         hasher.combine(maxYAxisValue)
         hasher.combine(units)
         hasher.combine(iob)
+        hasher.combine(iobColorHex)
         hasher.combine(cob)
         hasher.combine(lastLoopTime)
         hasher.combine(lastLoopDate)

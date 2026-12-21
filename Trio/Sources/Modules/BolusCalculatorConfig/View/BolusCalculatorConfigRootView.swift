@@ -250,7 +250,7 @@ extension BolusCalculatorConfig {
                     } footer: {
                         Text("Quick buttons for the reminder lead time. Add up to 3 presets, swipe to delete.")
                     }
-                    .listRowBackground(Color.chart)
+                    .listRowBackground(DarkFireMenuBackground())
                 }
             }
             .listSectionSpacing(sectionSpacing)
@@ -263,7 +263,8 @@ extension BolusCalculatorConfig {
                     sheetTitle: String(localized: "Help", comment: "Help sheet title")
                 )
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationBarTitle("Bolus Calculator")
             .navigationBarTitleDisplayMode(.automatic)

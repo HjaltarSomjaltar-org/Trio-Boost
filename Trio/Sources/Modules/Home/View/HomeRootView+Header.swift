@@ -145,8 +145,9 @@ extension Home.RootView {
     }
 
     @ViewBuilder func rightHeaderPanel() -> some View {
-        VStack(alignment: .center, spacing: 20) {
-            /// Loop view at bottomLeading
+        let eventualGlucose = state.enactedAndNonEnactedDeterminations.first?.eventualBG.map { $0 as Decimal }
+        let eventualText = eventualGlucose?.formatted(for: state.units) ?? "--"
+        VStack(spacing: 0) {
             LoopView(
                 dosingMode: state.dosingMode,
                 timerDate: state.timerDate,
@@ -156,7 +157,9 @@ extension Home.RootView {
                 lastGlucoseDate: state.lastGlucoseDate,
                 lastPumpCommsDate: state.lastPumpCommsDate,
                 hasDeviceIssue: state.hasDeviceIssue,
-                determination: state.determinationsFromPersistence
+                determination: state.determinationsFromPersistence,
+                eventualGlucoseText: eventualText,
+                eventualGlucoseSpoken: eventualText + " " + state.units.spokenValue
             )
             .onTapGesture {
                 state.isLoopStatusPresented = true
@@ -164,37 +167,6 @@ extension Home.RootView {
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(Text(String(localized: "Opens loop status", comment: "Accessibility hint")))
             .accessibilityAction { state.isLoopStatusPresented = true }
-            /// eventualBG string at bottomTrailing
-
-            if let eventualBG = state.enactedAndNonEnactedDeterminations.first?.eventualBG {
-                let eventualGlucose = eventualBG as Decimal
-                HStack {
-                    Image(systemName: "arrow.right.circle")
-                        .font(.callout)
-                        .fontWeight(.bold)
-
-                    Text(eventualGlucose.formatted(for: state.units))
-                        .font(.callout)
-                        .fontWeight(.bold)
-                        .fontDesign(.rounded)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Eventual glucose"))
-                .accessibilityValue(Text(
-                    eventualGlucose.formatted(for: state.units)
-                        + " " + state.units.spokenValue
-                ))
-            } else {
-                HStack {
-                    Image(systemName: "arrow.right.circle")
-                        .font(.callout).fontWeight(.bold)
-                    Text("--")
-                        .font(.callout).fontWeight(.bold).fontDesign(.rounded)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Eventual glucose"))
-                .accessibilityValue(Text(verbatim: "--"))
-            }
         }
     }
 }

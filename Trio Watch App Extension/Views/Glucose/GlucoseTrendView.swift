@@ -135,6 +135,7 @@ struct GlucoseTrendView: View {
                     .shadow(color: loopColor, radius: shadowRadius)
 
                 TrendShape(
+                    glucoseColor: state.currentGlucoseColorString.toColor(),
                     isWatchStateDated: isWatchStateDated,
                     rotationDegrees: rotationDegrees,
                     deviceType: state.deviceType,
@@ -153,7 +154,7 @@ struct GlucoseTrendView: View {
                         Text(isWatchStateDated ? "--" : delta)
                             .fontWeight(.semibold)
                             .font(.system(.caption))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(isWatchStateDated ? Color.secondary : state.currentGlucoseColorString.toColor())
                     }
                 }
             }

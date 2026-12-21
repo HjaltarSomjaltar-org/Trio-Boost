@@ -139,7 +139,7 @@ struct WatchConfigGarminView: View {
                         }.padding(.top)
                     }.padding(.vertical)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
 
             // MARK: - Device List Section
 
@@ -154,7 +154,7 @@ struct WatchConfigGarminView: View {
                             .onDelete(perform: onDelete)
                         }
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
 
                 // MARK: - App Settings Navigation Section
 
@@ -174,14 +174,15 @@ struct WatchConfigGarminView: View {
                         }
                         .foregroundColor(.primary)
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
             }
         }
         .listSectionSpacing(sectionSpacing)
         .navigationTitle("Garmin Devices")
         .navigationBarTitleDisplayMode(.automatic)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .sheet(isPresented: $shouldDisplayHint) {
             SettingInputHintView(
                 hintDetent: $hintDetent,

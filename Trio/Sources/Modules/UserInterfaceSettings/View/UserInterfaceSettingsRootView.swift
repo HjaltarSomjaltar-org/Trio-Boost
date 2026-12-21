@@ -83,71 +83,23 @@ extension UserInterfaceSettings {
                 ).settingsSearchTarget(label: String(localized: "Appearance"))
 
                 Section {
-                    VStack {
-                        Picker(
-                            selection: $state.glucoseColorScheme,
-                            label: Text("Glucose Color Scheme")
-                        ) {
-                            ForEach(GlucoseColorScheme.allCases) { selection in
-                                Text(selection.displayName).tag(selection)
-                            }
-                        }.padding(.top)
-
-                        HStack(alignment: .center) {
-                            Text(
-                                "Choose glucose reading color scheme. See hint for more details."
-                            )
-                            .font(.footnote)
-                            .foregroundColor(.secondary)
-                            .lineLimit(nil)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("Glucose Color Scheme")
                             Spacer()
-                            Button(
-                                action: {
-                                    hintLabel = String(localized: "Glucose Color Scheme")
-                                    selectedVerboseHint =
-                                        AnyView(
-                                            VStack(alignment: .leading, spacing: 10) {
-                                                Text(
-                                                    "Set the color scheme for glucose readings on the main glucose graph, live activities, and bolus calculator. Descriptions for each option found below."
-                                                )
-                                                VStack(alignment: .leading, spacing: 5) {
-                                                    Text("Dynamic (Default):").bold()
-                                                    Text("Green = At Target")
-                                                    Text(
-                                                        "Gradient Red = As readings approach and exceed below target, they gradually become more red."
-                                                    )
-                                                    .fixedSize(horizontal: false, vertical: true)
-                                                    Text(
-                                                        "Gradient Purple = As readings approach and exceed above target, they become more purple."
-                                                    )
-                                                    .fixedSize(horizontal: false, vertical: true)
-                                                    GlucoseColorGradientPreview(
-                                                        units: state.units,
-                                                        target: state.currentGlucoseTarget
-                                                    )
-                                                    .padding(.top, 6)
-                                                }
-                                                VStack(alignment: .leading, spacing: 5) {
-                                                    Text("Static:").bold()
-                                                    Text("Red = Below Range")
-                                                    Text("Green = In Range")
-                                                    Text("Purple = Above Range")
-                                                }
-                                            }
-                                        )
-                                    shouldDisplayHint.toggle()
-                                },
-                                label: {
-                                    HStack {
-                                        Image(systemName: "questionmark.circle").accessibilityLabel(Text("More information"))
-                                    }
-                                }
-                            ).buttonStyle(BorderlessButtonStyle())
-                        }.padding(.top)
-                    }.padding(.bottom)
-                }.settingsSearchTarget(label: String(localized: "Glucose Color Scheme"))
+                            Text("Dark Fire V4")
+                                .fontWeight(.semibold)
+                                .foregroundStyle(Color.orange)
+                        }
+                        GlucoseColorGradientPreview(units: state.units)
+                        Text("Consistent glucose colors across Trio, Live Activity and Apple Watch.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 8)
+                }
+                .listRowBackground(DarkFireMenuBackground())
+                .settingsSearchTarget(label: String(localized: "Glucose Color Scheme"))
 
                 Section(
                     header: Text("Home View Settings"),
@@ -155,6 +107,7 @@ extension UserInterfaceSettings {
                         VStack {
                             Toggle("Show X-Axis Grid Lines", isOn: $state.xGridLines)
                             Toggle("Show Y-Axis Grid Lines", isOn: $state.yGridLines).padding(.top)
+                  Toggle("Show Glucose Peaks", isOn: $state.showGlucosePeaks).padding(.top)
 
                             HStack(alignment: .center) {
                                 Text(
@@ -711,6 +664,7 @@ extension UserInterfaceSettings {
                 )
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationBarTitle("User Interface")
@@ -720,38 +674,25 @@ extension UserInterfaceSettings {
     }
 }
 
-/// Illustrative bar that samples `getDynamicGlucoseColor` across the glucose range,
-/// so the hint shows exactly how the dynamic scheme colors readings from low to high.
+/// Illustrative bar showing the fixed Dark Fire V4 glucose palette.
 private struct GlucoseColorGradientPreview: View {
     let units: GlucoseUnits
-    // User's current glucose target — the green peak of the dynamic sweep.
-    let target: Decimal
 
     private let minGlucose: Decimal = 40
-    private let maxGlucose: Decimal = 250
+    private let maxGlucose: Decimal = 400
 
-    // Fixed anchors the dynamic scheme uses on the glucose graph: solid red at/below,
-    // solid purple at/above, sweeping red → green → purple between them.
-    private let hardCodedLow: Decimal = 55
-    private let hardCodedHigh: Decimal = 220
 
     private var markerValues: [Decimal] {
-        [hardCodedLow, target, hardCodedHigh]
+        [40, 70, 100, 180, 250, 400]
     }
 
     private var gradientStops: [Gradient.Stop] {
-        let steps = 60
+        let steps = 72
         return (0 ... steps).map { step in
             let location = Double(step) / Double(steps)
             let value = minGlucose + (maxGlucose - minGlucose) * Decimal(location)
             return Gradient.Stop(
-                color: getDynamicGlucoseColor(
-                    glucoseValue: value,
-                    highGlucoseColorValue: hardCodedHigh,
-                    lowGlucoseColorValue: hardCodedLow,
-                    targetGlucose: target,
-                    glucoseColorScheme: .dynamicColor
-                ),
+                color: DarkFirePalette.glucose(NSDecimalNumber(decimal: value).doubleValue),
                 location: location
             )
         }

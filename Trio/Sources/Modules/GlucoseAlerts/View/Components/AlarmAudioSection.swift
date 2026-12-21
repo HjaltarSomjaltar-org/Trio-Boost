@@ -33,7 +33,7 @@ struct AlarmAudioSection: View {
                 }
             }
         }
-        .listRowBackground(Color.chart)
+        .listRowBackground(DarkFireMenuBackground())
     }
 }
 
@@ -64,7 +64,7 @@ private struct TonePickerSheet: View {
                     ForEach(AlarmSoundCatalog.themedEntries(for: scope)) { entry in
                         TonePickerRow(entry: entry, selected: $selected, previewer: previewer)
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
 
                 Section {
                     DisclosureGroup(isExpanded: $showOtherSounds) {
@@ -74,9 +74,10 @@ private struct TonePickerSheet: View {
                     } label: {
                         Text("Other Sounds")
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Choose Tone")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

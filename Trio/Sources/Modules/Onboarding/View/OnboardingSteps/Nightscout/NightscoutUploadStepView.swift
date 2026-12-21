@@ -18,7 +18,7 @@ struct NightscoutUploadStepView: View {
                 }.tint(Color.accentColor)
             }
             .padding()
-            .background(Color.chart.opacity(0.65))
+            .background(DarkFireMenuBackground())
             .cornerRadius(10)
 
             Text(
@@ -47,7 +47,7 @@ struct NightscoutUploadStepView: View {
                 }.tint(Color.accentColor)
             }
             .padding()
-            .background(Color.chart.opacity(0.65))
+            .background(DarkFireMenuBackground())
             .cornerRadius(10)
             .disabled(!state.isUploadEnabled)
 

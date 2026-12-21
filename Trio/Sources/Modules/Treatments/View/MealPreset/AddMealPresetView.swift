@@ -39,7 +39,7 @@ struct AddMealPresetView: View {
                 } header: {
                     Text("New Preset")
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
 
                 Section {
                     carbsTextField()
@@ -47,11 +47,12 @@ struct AddMealPresetView: View {
                         proteinAndFat()
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
 
                 savePresetButton
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Add Meal Preset")
             .navigationBarTitleDisplayMode(.inline)

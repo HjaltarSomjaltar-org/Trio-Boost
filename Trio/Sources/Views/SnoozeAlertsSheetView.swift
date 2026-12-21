@@ -29,7 +29,7 @@ struct SnoozeAlertsSheetView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             endSnoozeAction
                         }
-                        .listRowBackground(Color.chart)
+                        .listRowBackground(DarkFireMenuBackground())
                     } footer: {
                         HStack {
                             Image(systemName: "hand.draw.fill").foregroundStyle(.primary)
@@ -53,9 +53,10 @@ struct SnoozeAlertsSheetView: View {
                             }
                         }
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Snooze Alerts")
             .navigationBarTitleDisplayMode(.inline)

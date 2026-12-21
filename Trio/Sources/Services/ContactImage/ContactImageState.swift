@@ -4,6 +4,7 @@ struct ContactImageState: Codable {
     var glucose: String?
     /// Latest glucose reading in display units, matching the color threshold values below.
     var glucoseValue: Decimal?
+    var glucoseValueMgdl: Decimal?
     var trend: String?
     var direction: BloodGlucose.Direction?
     var glucoseDate: Date?

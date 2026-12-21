@@ -84,6 +84,7 @@ struct SettingInputSection<VerboseHint: View>: View {
             header: { headerText.map(Text.init) },
             footer: { footerText.map(Text.init) }
         )
+        .listRowBackground(DarkFireMenuBackground())
         .settingsSearchTarget(label: label)
     }
 
@@ -244,6 +245,7 @@ struct SettingHintRow<VerboseHint: View>: View {
             }) {
                 HStack {
                     Image(systemName: "questionmark.circle")
+                        .foregroundStyle(Color.orange)
                 }
             }
             .buttonStyle(BorderlessButtonStyle())

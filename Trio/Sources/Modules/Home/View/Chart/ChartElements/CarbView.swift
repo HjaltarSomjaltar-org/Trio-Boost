@@ -8,6 +8,15 @@ struct CarbView: ChartContent {
     let carbData: [CarbEntryStored]
     let fpuData: [CarbEntryStored]
     let minValue: Decimal
+    let screenHours: Int16
+
+    private var maxCarbsValue: Decimal {
+        max(1, carbData.map { Decimal($0.carbs) }.max() ?? 1)
+    }
+
+    private var carbColor: Color {
+        Color(red: 1, green: 0.761, blue: 0.302)
+    }
 
     var body: some ChartContent {
         drawCarbs()
@@ -18,35 +27,48 @@ struct CarbView: ChartContent {
         ForEach(carbData) { carb in
             let carbAmount = carb.carbs
             let carbDate = carb.date ?? Date()
+            let amount = Decimal(carbAmount)
 
             if let glucose = MainChartHelper.timeToNearestGlucose(
                 glucoseValues: glucoseData,
                 time: carbDate.timeIntervalSince1970
             )?.glucose {
-                let yPosition = (units == .mgdL ? Decimal(glucose) : Decimal(glucose).asMmolL) - MainChartHelper
-                    .bolusOffset(units: units)
-                let size = min(
-                    MainChartHelper.Config.carbsSize + CGFloat(carbAmount) * MainChartHelper.Config.carbsScale,
-                    MainChartHelper.Config.maxCarbSize
-                )
+                let baseY = units == .mgdL
+                    ? Decimal(glucose)
+                    : Decimal(glucose).asMmolL
 
                 PointMark(
                     x: .value("Time", carbDate, unit: .second),
-                    y: .value("Value", yPosition)
-                )
-                .symbol {
-                    Image(systemName: "arrowtriangle.down.fill").font(.system(size: size)).foregroundStyle(Color.orange)
-                        .rotationEffect(.degrees(180))
-                }
-
-                PointMark(
-                    x: .value("Time", carbDate, unit: .second),
-                    y: .value("Value", yPosition)
+                    y: .value("Value", baseY)
                 )
                 .symbolSize(0)
-                .annotation(position: .bottom) {
-                    Text(Formatter.integerFormatter.string(from: carbAmount as NSNumber)!).font(.caption2)
-                        .foregroundStyle(Color.primary)
+                .annotation(
+                    position: .bottom,
+                    alignment: .center,
+                    spacing: MainChartHelper.Config.carbBarSpacing
+                ) {
+                    VStack(spacing: MainChartHelper.Config.carbAnnotationSpacing) {
+                        UpArrowBarShape()
+                            .fill(carbColor)
+                            .frame(
+                                width: MainChartHelper.carbBarWidth(
+                                    amount: amount,
+                                    minimumSMB: MainChartHelper.Config.smbWidthThreshold,
+                                    screenHours: screenHours
+                                ),
+                                height: max(0, MainChartHelper.carbBarHeight(
+                                    amount: amount,
+                                    maxAmount: maxCarbsValue
+                                ))
+                            )
+
+                        Text(Formatter.integerFormatter.string(
+                            from: carbAmount as NSNumber
+                        ) ?? "")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(carbColor)
+                            .fixedSize()
+                    }
                 }
             }
         }
@@ -56,7 +78,7 @@ struct CarbView: ChartContent {
         ForEach(fpuData, id: \.id) { fpu in
             let fpuAmount = fpu.carbs
             let size = (MainChartHelper.Config.fpuSize + CGFloat(fpuAmount) * MainChartHelper.Config.carbsScale) * 1.8
-            let yPosition = minValue // value is parsed to mmol/L when passed into struct based on user settings
+            let yPosition = minValue
 
             PointMark(
                 x: .value("Time", fpu.date ?? Date(), unit: .second),

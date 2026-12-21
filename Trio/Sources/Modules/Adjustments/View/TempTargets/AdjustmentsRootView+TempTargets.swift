@@ -24,7 +24,7 @@ extension Adjustments.RootView {
                         actionButtonsForTempTargets(for: tempTarget, deleteRole: nil)
                     }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
         } header: {
             Text("Scheduled Temp Targets")
         }
@@ -44,7 +44,7 @@ extension Adjustments.RootView {
                 }
             }
             .onMove(perform: state.reorderTempTargets)
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
         } header: {
             Text("Temporary Target Presets")
         } footer: {

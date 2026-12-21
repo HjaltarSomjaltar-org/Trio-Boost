@@ -73,6 +73,7 @@ struct Triangle: Shape {
 
 /// A view that displays a circular trend indicator with a directional triangle
 struct TrendShape: View {
+    let glucoseColor: Color
     let isWatchStateDated: Bool
     /// Rotation angle in degrees for the trend direction
     let rotationDegrees: Double
@@ -179,13 +180,13 @@ struct TrendShape: View {
         ZStack {
             // Outer circle with gradient
             Circle()
-                .stroke(isWatchStateDated ? staleWatchStateGradient : angularGradient, lineWidth: strokeWidth)
+                .stroke(isWatchStateDated ? Color.secondary : glucoseColor, lineWidth: strokeWidth)
                 .frame(width: circleSize, height: circleSize)
                 .background(Circle().fill(Color.black))
 
             // Triangle with the color of the last gradient color
             Triangle(deviceType: deviceType)
-                .fill(triangleColor)
+                .fill(glucoseColor)
                 .overlay { Triangle(deviceType: deviceType, cutouts: cutouts, cutoutsOnly: true).fill(Color.bgDarkBlue) }
                 .frame(width: triangleSize, height: triangleSize)
                 .offset(x: triangleOffset)

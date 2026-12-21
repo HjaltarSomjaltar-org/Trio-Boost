@@ -80,6 +80,17 @@ struct TrioMainWatchView: View {
         isAdjustmentActive(for: state.overridePresets) { $0.isEnabled }
     }
 
+    private var iobDisplayColor: Color {
+        guard !isWatchStateDated, !isSessionUnreachable,
+              let value = state.iob, !value.isEmpty, value != "--" else {
+            return .secondary
+        }
+        guard let hex = state.iobColorHex, !hex.isEmpty else {
+            return .white
+        }
+        return Color(complicationHex: hex) ?? .white
+    }
+
     private var trioBackgroundColor = LinearGradient(
         gradient: Gradient(colors: [Color.bgDarkBlue, Color.bgDarkerDarkBlue]),
         startPoint: .top,
@@ -142,10 +153,10 @@ struct TrioMainWatchView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     VStack {
                         Image(systemName: "syringe.fill")
-                            .foregroundStyle(Color.insulin)
+                            .foregroundStyle(iobDisplayColor)
 
                         Text(isWatchStateDated || isSessionUnreachable ? "--" : state.iob ?? "--")
-                            .foregroundStyle(isWatchStateDated ? Color.secondary : Color.white)
+                            .foregroundStyle(iobDisplayColor)
                             .frame(alignment: .leading)
                             .minimumScaleFactor(0.5)
                     }.font(.caption2)

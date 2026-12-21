@@ -34,9 +34,10 @@ struct AddDeviceAlarmSheet: View {
                             }
                         }
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Add Variant")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

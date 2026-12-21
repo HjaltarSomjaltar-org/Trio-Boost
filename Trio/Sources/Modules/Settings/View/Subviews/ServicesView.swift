@@ -29,10 +29,11 @@ struct ServicesView: BaseView {
                     }
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle("Services")
         .navigationBarTitleDisplayMode(.automatic)
     }

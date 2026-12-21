@@ -9,25 +9,7 @@ public func getDynamicGlucoseColor(
     targetGlucose: Decimal,
     glucoseColorScheme: GlucoseColorScheme
 ) -> Color {
-    // Only use calculateHueBasedGlucoseColor if the setting is enabled in preferences
-    if glucoseColorScheme == .dynamicColor {
-        return calculateHueBasedGlucoseColor(
-            glucoseValue: glucoseValue,
-            highGlucose: highGlucoseColorValue,
-            lowGlucose: lowGlucoseColorValue,
-            targetGlucose: targetGlucose
-        )
-    }
-    // Otherwise, use the static colors
-    else {
-        if glucoseValue >= highGlucoseColorValue {
-            return Color.staticHigh
-        } else if glucoseValue <= lowGlucoseColorValue {
-            return Color.staticLow
-        } else {
-            return Color.staticInRange
-        }
-    }
+    return DarkFirePalette.glucose(NSDecimalNumber(decimal: glucoseValue).doubleValue)
 }
 
 // Dynamic color - Define the hue values for the key points
@@ -102,26 +84,102 @@ func complicationRingStops(
         ).toHexString()
     }
 
-    if glucoseColorScheme == .staticColor {
-        let low = colorHex(at: lowGlucoseColorValue)
-        let inRange = colorHex(at: (lowGlucoseColorValue + highGlucoseColorValue) / 2)
-        let high = colorHex(at: highGlucoseColorValue)
-        let lowEdge = location(of: lowGlucoseColorValue)
-        let highEdge = location(of: highGlucoseColorValue)
-        return [
-            ComplicationRingStop(location: 0, colorHex: low),
-            ComplicationRingStop(location: lowEdge, colorHex: low),
-            ComplicationRingStop(location: lowEdge, colorHex: inRange),
-            ComplicationRingStop(location: highEdge, colorHex: inRange),
-            ComplicationRingStop(location: highEdge, colorHex: high),
-            ComplicationRingStop(location: 1, colorHex: high)
-        ]
-    }
 
-    let steps = 12
+    let steps = 72
     return (0 ... steps).map { index in
         let fraction = Double(index) / Double(steps)
         let glucose = Decimal(range.lowerBound + fraction * span)
         return ComplicationRingStop(location: fraction, colorHex: colorHex(at: glucose))
+    }
+}
+
+enum DarkFirePalette {
+    private static let iobStops: [(Double, Double, Double, Double)] = [
+        (-1.5, 220, 0, 0),
+        (-0.5, 220, 0, 0),
+        (-0.3, 255, 55, 45),
+        (-0.1, 255, 145, 135),
+        (0, 181, 233, 255),
+        (1, 130, 202, 255),
+        (2, 66, 181, 255),
+        (3, 45, 130, 250),
+        (4, 34, 101, 245),
+        (5, 25, 57, 183)
+    ]
+
+    private static let tbrStops: [(Double, Double, Double, Double)] = [
+        (0, 181, 233, 255),
+        (1, 66, 181, 255),
+        (2, 34, 101, 245),
+        (3.5, 25, 57, 183)
+    ]
+
+    static func iob(_ value: Double) -> Color {
+        interpolate(value, stops: iobStops)
+    }
+
+    static func tbr(_ value: Double) -> Color {
+        interpolate(value, stops: tbrStops)
+    }
+
+    private static func interpolate(
+        _ value: Double,
+        stops: [(Double, Double, Double, Double)]
+    ) -> Color {
+        guard value.isFinite else { return .secondary }
+        let x = min(stops[stops.count - 1].0, max(stops[0].0, value))
+        for index in 1..<stops.count {
+            let a = stops[index - 1]
+            let b = stops[index]
+            if x <= b.0 {
+                let t = (x - a.0) / (b.0 - a.0)
+                return Color(
+                    red: (a.1 + (b.1 - a.1) * t) / 255,
+                    green: (a.2 + (b.2 - a.2) * t) / 255,
+                    blue: (a.3 + (b.3 - a.3) * t) / 255
+                )
+            }
+        }
+        return .secondary
+    }
+
+    private static let glucoseStops: [(Double, Double, Double, Double)] = [
+        (40, 255, 0, 0),
+        (50, 255, 35, 15),
+        (54, 255, 55, 20),
+        (60, 255, 95, 0),
+        (65, 255, 135, 0),
+        (70, 255, 174, 35),
+        (80, 190, 205, 40),
+        (90, 65, 215, 65),
+        (120, 85, 225, 75),
+        (150, 170, 215, 30),
+        (180, 255, 190, 0),
+        (250, 255, 100, 0),
+        (300, 255, 40, 20),
+        (400, 220, 20, 20)
+    ]
+
+    static func glucose(_ value: Double) -> Color {
+        guard value.isFinite else { return .secondary }
+
+        let x = min(400.0, max(40.0, value))
+
+        for index in 1..<glucoseStops.count {
+            let a = glucoseStops[index - 1]
+            let b = glucoseStops[index]
+
+            if x <= b.0 {
+                let t = (x - a.0) / (b.0 - a.0)
+
+                return Color(
+                    red: (a.1 + (b.1 - a.1) * t) / 255,
+                    green: (a.2 + (b.2 - a.2) * t) / 255,
+                    blue: (a.3 + (b.3 - a.3) * t) / 255
+                )
+            }
+        }
+
+        return Color(red: 220.0 / 255, green: 20.0 / 255, blue: 20.0 / 255)
     }
 }

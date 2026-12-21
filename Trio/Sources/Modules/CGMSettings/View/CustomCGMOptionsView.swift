@@ -122,7 +122,8 @@ extension CGMSettings {
                     stickyDeleteButton
                 }
                 .scrollContentBackground(.hidden)
-                .background(appState.trioBackgroundColor(for: colorScheme))
+                .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
                 .glassActionSheet(
                     "Delete CGM",
                     message: Text("Are you sure you want to delete \(cgmCurrent.displayName)?"),
@@ -176,7 +177,7 @@ extension CGMSettings {
                             label: { Text("Configure Nightscout").foregroundStyle(Color.accentColor) }
                         )
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
 
                 if let url = state.url {
                     Section {
@@ -227,7 +228,7 @@ extension CGMSettings {
                                 .padding(.bottom).lineLimit(nil)
                         }.foregroundStyle(Color.secondary).font(.footnote)
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
 
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
@@ -249,7 +250,7 @@ extension CGMSettings {
                         .lineLimit(nil)
                         .padding(.bottom)
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
 
                 Section(
                     header: Text("Sensor Lifecycle Scenario"),
@@ -280,7 +281,7 @@ extension CGMSettings {
                             .foregroundStyle(Color.secondary)
                             .lineLimit(nil)
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
 
                 if !produceStaleValues {
                     Section {
@@ -308,7 +309,7 @@ extension CGMSettings {
                                 .lineLimit(nil)
                                 .padding(.bottom)
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
 
                     Section {
                         VStack(alignment: .leading, spacing: 10) {
@@ -344,7 +345,7 @@ extension CGMSettings {
                                 .lineLimit(nil)
                                 .padding(.bottom)
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
 
                     Section {
                         VStack(alignment: .leading, spacing: 10) {
@@ -371,7 +372,7 @@ extension CGMSettings {
                                 .lineLimit(nil)
                                 .padding(.bottom)
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
 
                     Section {
                         VStack(alignment: .leading, spacing: 10) {
@@ -400,7 +401,7 @@ extension CGMSettings {
                                 .lineLimit(nil)
                                 .padding(.bottom)
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
 
                 Section {

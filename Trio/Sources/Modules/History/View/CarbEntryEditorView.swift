@@ -173,7 +173,7 @@ struct CarbEntryEditorView: View {
                         Image(systemName: "square.and.pencil")
                         TextFieldWithToolBarString(text: $editedNote, placeholder: String(localized: "Note..."), maxLength: 25)
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
 
                 Section {
                     DatePicker(
@@ -181,7 +181,7 @@ struct CarbEntryEditorView: View {
                         selection: $editedDate,
                         displayedComponents: [.date, .hourAndMinute]
                     )
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
             }
             .safeAreaInset(
                 edge: .bottom,
@@ -190,6 +190,7 @@ struct CarbEntryEditorView: View {
                 stickyButton
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Edit Meal")
             .navigationBarTitleDisplayMode(.inline)

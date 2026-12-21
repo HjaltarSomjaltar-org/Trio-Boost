@@ -61,6 +61,7 @@ struct EditTempTargetForm: View {
             .padding(.top, 30)
             .ignoresSafeArea(edges: .top)
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Edit Temp Target")
             .navigationBarTitleDisplayMode(.inline)
@@ -134,7 +135,7 @@ struct EditTempTargetForm: View {
                             hasChanges = true
                         }
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             Section {
                 // Picker on the right side
@@ -166,7 +167,7 @@ struct EditTempTargetForm: View {
                     )
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(DarkFireMenuBackground())
 
             if state.isAdjustSensEnabled(usingTarget: target) {
                 Section(
@@ -225,13 +226,13 @@ struct EditTempTargetForm: View {
                         }
                     }
                 )
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
             }
 
             Section {
                 DatePicker("Start Time", selection: $date, in: Date.now...)
                     .onChange(of: date) { hasChanges = true }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             Section {
                 VStack {
@@ -291,7 +292,7 @@ struct EditTempTargetForm: View {
                         .listRowSeparator(.hidden, edges: .top)
                     }
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
 
             if isEnabled {
                 Section {

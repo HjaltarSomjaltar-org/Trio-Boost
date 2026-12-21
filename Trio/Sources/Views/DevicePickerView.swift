@@ -34,10 +34,11 @@ struct DevicePickerView<Entry: DeviceCatalogEntry>: View {
                             .accessibilityIdentifier("devicePickerItem-\(entry.id)")
                         }
                     }
-                    .listRowBackground(Color.chart)
+                    .listRowBackground(DarkFireMenuBackground())
                 }
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)

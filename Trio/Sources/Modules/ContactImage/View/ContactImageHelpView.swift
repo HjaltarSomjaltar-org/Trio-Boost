@@ -12,14 +12,14 @@ struct ContactImageHelpView: View {
                     definition: Text(
                         "Trio will automatically assign a name like 'Trio 1' to any contact image you add, and a create an entry under your iOS Contacts. Use the 'Save' button at the bottom to save your customized contact image."
                     )
-                ).listRowBackground(Color.gray.opacity(0.1))
+                ).listRowBackground(DarkFireMenuBackground())
 
                 DefinitionRow(
                     term: String(localized: "Preview Contact Image"),
                     definition: Text(
                         "See a live preview of your contact image design at the top of the screen. Changes made to styles, layouts, or settings are instantly reflected."
                     )
-                ).listRowBackground(Color.gray.opacity(0.1))
+                ).listRowBackground(DarkFireMenuBackground())
 
                 DefinitionRow(term: String(localized: "Customize Layout and Style"), definition: VStack(alignment: .leading) {
                     Text("Choose from multiple layout options using the Layout Picker in the 'Style' section.")
@@ -28,7 +28,7 @@ struct ContactImageHelpView: View {
                     Text("• Default: Single 'primary' value with up to two smaller values ('Top', 'Bottom') above and below it.")
                     Text("• Split: Divides values into two separate areas of same size.")
                     Text("• Glucose Bobble: Mirrors the glucose HUD, colored by glucose value with a trend arrow.")
-                }).listRowBackground(Color.gray.opacity(0.1))
+                }).listRowBackground(DarkFireMenuBackground())
 
                 DefinitionRow(term: String(localized: "Glucose Bobble Options"), definition: VStack(alignment: .leading) {
                     Text(
@@ -39,7 +39,7 @@ struct ContactImageHelpView: View {
                     )
                     Text("• Show Minutes Since Reading: Toggle the reading age beneath the glucose number.")
                     Text("• Show Delta: Toggle the glucose delta beneath the glucose number.")
-                }).listRowBackground(Color.gray.opacity(0.1))
+                }).listRowBackground(DarkFireMenuBackground())
 
                 DefinitionRow(term: String(localized: "Set Display Values"), definition: VStack(alignment: .leading) {
                     Text("Select what values to show on the contact image (e.g., glucose, trend, none) for the available slots:")
@@ -52,7 +52,7 @@ struct ContactImageHelpView: View {
                     Text("• IOB: Insulin on Board.")
                     Text("• Loop Status: Indicates current loop status (green, yellow, red).")
                     Text("• Last Loop Time: Time of the last algorithm run.")
-                }).listRowBackground(Color.gray.opacity(0.1))
+                }).listRowBackground(DarkFireMenuBackground())
 
                 DefinitionRow(term: String(localized: "Adjust Ring Settings"), definition: VStack(alignment: .leading) {
                     Text("Add visual Rings around the contact image to highlight information.")
@@ -60,7 +60,7 @@ struct ContactImageHelpView: View {
                     Text("Available Rings:")
                     Text("• Hidden: No ring displayed.")
                     Text("• Loop Status: Indicates current loop status (green, yellow, red).")
-                }).listRowBackground(Color.gray.opacity(0.1))
+                }).listRowBackground(DarkFireMenuBackground())
 
                 DefinitionRow(term: String(localized: "Customize Fonts"), definition: VStack(alignment: .leading) {
                     Text("Select font size, weight, and width to match your style:")
@@ -68,7 +68,7 @@ struct ContactImageHelpView: View {
                     Text("• Secondary Font Size: Adjust text size for values in split layouts.")
                     Text("• Font Weight: Control how bold the text appears.")
                     Text("• Font Width: Choose between standard or expanded text spacing.")
-                }).listRowBackground(Color.gray.opacity(0.1))
+                }).listRowBackground(DarkFireMenuBackground())
             }
             .scrollContentBackground(.hidden)
             .navigationBarTitle("Help", displayMode: .inline)

@@ -281,16 +281,16 @@ extension Home.RootView {
 
     @ViewBuilder func noActiveAdjustmentsView() -> some View {
         Group {
-            adjustmentIcon("slider.horizontal.2.gobackward", tint: Color.secondary)
+            adjustmentIcon("slider.horizontal.2.gobackward", tint: Color.orange)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("No Active Adjustment")
-                    .font(.subheadline).fontWeight(.medium)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("Profile at \(1.0.formatted(.wholePercent))")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
@@ -314,6 +314,13 @@ extension Home.RootView {
             }
         }
         .frame(height: 4)
+    }
+
+    var darkFireAdjustmentHeight: CGFloat {
+        if state.bolusProgress != nil || !latestOverride.isEmpty || !latestTempTarget.isEmpty {
+            return HomeLayout.bottomPanelHeight
+        }
+        return 38
     }
 
     @ViewBuilder func adjustmentView() -> some View {
@@ -402,12 +409,8 @@ extension Home.RootView {
                     ]
                 )
         }
-        .frame(height: HomeLayout.bottomPanelHeight)
-        .glassPanel(
-            tint: isConcurrent ? nil : tint,
-            tintOpacity: 0.12,
-            strokeOpacity: isConcurrent ? 0 : (tint == nil ? 0.08 : 0.30)
-        )
+        .frame(height: darkFireAdjustmentHeight)
+        .modifier(DarkFireAdjustmentChrome(tint: tint, isConcurrent: isConcurrent))
         .overlay(
             // concurrent halves get a bicolor rim the single-tint chrome can't express
             isConcurrent
@@ -613,27 +616,29 @@ extension Home.RootView {
                 HStack(alignment: .center, spacing: 12) {
                     switch face {
                     case .timeInRange:
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(tirString)
-                                    .font(.title2).fontWeight(.bold).fontDesign(.rounded)
-                                    .foregroundStyle(.primary)
-                                // chart shows 72h; make the reported scope explicit
+                        HStack(spacing: 10) {
+                            Text(tirString)
+                                .font(.system(size: 23, weight: .bold, design: .rounded))
+                                .foregroundStyle(hasData ? Color.loopGreen : Color.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+
+                            VStack(alignment: .leading, spacing: 3) {
                                 (
                                     Text("Time in Range", comment: "Stats banner subtitle").fontWeight(.semibold)
                                         + Text(" ")
                                         + Text(range.scopeName)
                                 )
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .font(.system(size: 12))
+                                .foregroundStyle(.primary)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            }
+                                .minimumScaleFactor(0.75)
 
-                            statsDistributionBar(segments)
-                                .frame(height: 6)
+                                statsDistributionBar(segments)
+                                    .frame(height: 6)
+                            }
                         }
-                    case .distributionBar:
+                     case .distributionBar:
                         VStack(alignment: .leading, spacing: 6) {
                             (
                                 Text("Time in Range", comment: "Stats banner subtitle").fontWeight(.semibold)
@@ -677,8 +682,8 @@ extension Home.RootView {
                 }
                 .padding(.horizontal, 16)
             }
-            .frame(height: HomeLayout.statsBannerHeight)
-            .glassPanel()
+            .frame(height: darkFireStatsHeight)
+            .flamePanel()
             .padding(.horizontal, 10)
             .contentShape(Rectangle())
         }
@@ -848,6 +853,14 @@ extension Home.RootView {
     }
 
     /// Bottom-anchored fixed zone: adjustment/bolus panel above the stats banner.
+    var darkFireStatsHeight: CGFloat {
+        if case .stats = multiUsePanelState,
+           (state.settingsManager?.settings.homeStatsPanelFace ?? .timeInRange) == .timeInRange {
+            return 40
+        }
+        return HomeLayout.statsBannerHeight
+    }
+
     @ViewBuilder func bottomControls() -> some View {
         VStack(spacing: HomeLayout.bottomZonePadding) {
             Group {
@@ -857,12 +870,30 @@ extension Home.RootView {
                     adjustmentView()
                 }
             }
-            .frame(height: HomeLayout.bottomPanelHeight)
+            .frame(height: darkFireAdjustmentHeight)
             .animation(.easeInOut(duration: 0.2), value: state.bolusProgress != nil)
 
             multiUsePanel()
-                .frame(height: HomeLayout.statsBannerHeight)
+                .frame(height: darkFireStatsHeight)
         }
         .padding(.vertical, HomeLayout.bottomZonePadding)
+    }
+}
+
+private struct DarkFireAdjustmentChrome: ViewModifier {
+    let tint: Color?
+    let isConcurrent: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if tint != nil || isConcurrent {
+            content.glassPanel(
+                tint: isConcurrent ? nil : tint,
+                tintOpacity: 0.12,
+                strokeOpacity: isConcurrent ? 0 : 0.30
+            )
+        } else {
+            content.flamePanel()
+        }
     }
 }

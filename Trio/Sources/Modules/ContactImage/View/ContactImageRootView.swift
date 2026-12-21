@@ -20,6 +20,7 @@ extension ContactImage {
             .navigationTitle("Contacts Configuration")
             .navigationBarTitleDisplayMode(.large)
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -46,7 +47,7 @@ extension ContactImage {
                         content: {
                             Text("No Contact Trick Entries.")
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(DarkFireMenuBackground())
                 } else {
                     ForEach(state.contactImageEntries, id: \.id) { entry in
                         NavigationLink(destination: ContactImageDetailView(entry: entry, state: state)) {
@@ -84,7 +85,7 @@ extension ContactImage {
                     .foregroundStyle(.secondary)
                 }
 
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
         }
 
         private func onDelete(offsets: IndexSet) {

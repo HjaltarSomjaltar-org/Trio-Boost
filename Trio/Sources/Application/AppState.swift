@@ -7,7 +7,7 @@ import UIKit
     func trioBackgroundColor(for colorScheme: ColorScheme) -> LinearGradient {
         colorScheme == .dark
             ? LinearGradient(
-                gradient: Gradient(colors: [Color.bgDarkBlue, Color.bgDarkerDarkBlue]),
+                gradient: Gradient(colors: [Color(red: 8.0/255, green: 2.0/255, blue: 1.0/255), Color(red: 16.0/255, green: 3.0/255, blue: 2.0/255), Color(red: 3.0/255, green: 0, blue: 0)]),
                 startPoint: .top,
                 endPoint: .bottom
             )

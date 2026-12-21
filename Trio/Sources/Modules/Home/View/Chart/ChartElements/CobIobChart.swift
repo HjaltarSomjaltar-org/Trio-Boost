@@ -8,7 +8,6 @@ extension MainChartCanvas {
             drawCurrentTimeMarker()
             drawCOBIOBChart()
             drawIobProjection()
-            drawCobProjection()
         }
         .chartLegend(.hidden)
         .frame(width: canvasWidth, height: cobIobHeight)
@@ -35,11 +34,10 @@ extension MainChartCanvas {
     }
 
     func combinedYDomain() -> ClosedRange<Double> {
-        MainChartHelper.cobIobYDomain(
-            minCob: state.minValueCobChart,
-            maxCob: state.maxValueCobChart,
+        MainChartHelper.iobOnlyYDomain(
             minIob: state.minValueIobChart,
-            maxIob: state.maxValueIobChart
+            maxIob: state.maxValueIobChart,
+            projected: state.iobProjection.map { $0.value }
         )
     }
 
@@ -63,28 +61,12 @@ extension MainChartCanvas {
 
         return ForEach(filteredDeterminations) { item in
 
-            // MARK: - COB line and area mark
-
-            let amountCOB = Int(item.cob)
             let date: Date = item.deliverAt ?? Date()
-
-            // Fixed styles + explicit series identity replace foregroundStyle(by:)/
-            // position(by:), which dragged every mark through scale resolution.
-            LineMark(x: .value("Time", date), y: .value("Value", amountCOB), series: .value("Series", "COB"))
-                .foregroundStyle(Color.orange)
-            AreaMark(
-                x: .value("Time", date),
-                y: .value("Value", amountCOB),
-                series: .value("Series", "COB"),
-                stacking: .unstacked
-            )
-            .foregroundStyle(Color.orange)
-            .opacity(0.2)
 
             // MARK: - IOB line and area mark
 
             let rawAmount = item.iob?.doubleValue ?? 0
-            let amountIOB: Double = MainChartHelper.scaledIobAmount(rawAmount)
+            let amountIOB: Double = rawAmount
 
             AreaMark(
                 x: .value("Time", date),
@@ -92,10 +74,11 @@ extension MainChartCanvas {
                 series: .value("Series", "IOB"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.darkerBlue)
-            .opacity(0.2)
+            .foregroundStyle(Color(red: 0.122, green: 0.478, blue: 1))
+            .opacity(0.35)
             LineMark(x: .value("Time", date), y: .value("Amount", amountIOB), series: .value("Series", "IOB"))
-                .foregroundStyle(Color.darkerBlue)
+                .foregroundStyle(Color(red: 0.122, green: 0.478, blue: 1))
+                .lineStyle(StrokeStyle(lineWidth: 2.5))
         }
     }
 
@@ -124,7 +107,7 @@ extension MainChartCanvas {
         )
 
         return ForEach(points) { point in
-            let amount = MainChartHelper.scaledIobAmount(point.value)
+            let amount = point.value
 
             AreaMark(
                 x: .value("Time", point.date),
@@ -132,15 +115,15 @@ extension MainChartCanvas {
                 series: .value("Series", "IOBProjection"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.darkerBlue)
+            .foregroundStyle(Color(red: 0.122, green: 0.478, blue: 1))
             .opacity(0.1)
             LineMark(
                 x: .value("Time", point.date),
                 y: .value("Amount", amount),
                 series: .value("Series", "IOBProjection")
             )
-            .foregroundStyle(Color.darkerBlue.opacity(0.8))
-            .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            .foregroundStyle(Color(red: 0.259, green: 0.710, blue: 1))
+            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 5]))
         }
     }
 
@@ -167,7 +150,7 @@ extension MainChartCanvas {
                 series: .value("Series", "COBProjection")
             )
             .foregroundStyle(Color.orange.opacity(0.8))
-            .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 5]))
         }
     }
 }

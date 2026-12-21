@@ -92,7 +92,7 @@ struct WatchConfigGarminAppConfigView: View {
                         }.padding(.top)
                     }.padding(.bottom)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
 
             // MARK: - Datafield Selection Section
 
@@ -133,7 +133,7 @@ struct WatchConfigGarminAppConfigView: View {
                         }.padding(.top)
                     }.padding(.bottom)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
 
             // MARK: - Data Field Selection Section
 
@@ -204,11 +204,12 @@ struct WatchConfigGarminAppConfigView: View {
                         }.padding(.top)
                     }.padding(.bottom)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
         }
         .listSectionSpacing(sectionSpacing)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
 
         // MARK: - Help Sheets
 

@@ -51,7 +51,7 @@ struct TherapyProfileDetailView: View {
                             .foregroundStyle(Color.orange)
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(DarkFireMenuBackground())
 
                 scheduleSection(
                     title: String(localized: "Basal Rates"),
@@ -86,7 +86,8 @@ struct TherapyProfileDetailView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle(profileName)
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
@@ -183,7 +184,7 @@ struct TherapyProfileDetailView: View {
             .accessibilityLabel(Text("Edit \(title)"))
             .disabled(state.isBusy)
         }
-        .listRowBackground(Color.chart)
+        .listRowBackground(DarkFireMenuBackground())
     }
 
     private func actionsSection(_ profile: TrioTherapyProfile) -> some View {
@@ -208,6 +209,6 @@ struct TherapyProfileDetailView: View {
                 .disabled(state.isBusy)
             }
         }
-        .listRowBackground(Color.chart)
+        .listRowBackground(DarkFireMenuBackground())
     }
 }

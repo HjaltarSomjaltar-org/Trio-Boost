@@ -59,6 +59,7 @@ struct MealPresetView: View {
                 addPresetToTreatmentsButton
             }
             .scrollContentBackground(.hidden)
+            .background(DarkFireAmbientBackground())
             .background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Meal Presets")
             .navigationBarTitleDisplayMode(.automatic)
@@ -160,7 +161,7 @@ struct MealPresetView: View {
 
                 Spacer()
             }
-        }.listRowBackground(Color.chart)
+        }.listRowBackground(DarkFireMenuBackground())
     }
 
     private var addPresetToTreatmentsButton: some View {
@@ -240,7 +241,7 @@ struct MealPresetView: View {
                         }
                     }
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(DarkFireMenuBackground())
         }
     }
 

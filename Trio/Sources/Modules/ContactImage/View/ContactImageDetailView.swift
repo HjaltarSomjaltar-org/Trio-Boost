@@ -47,7 +47,7 @@ struct ContactImageDetailView: View {
                     content: {
                         TextField("Enter Name (Optional)", text: $contactImageEntry.name)
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(DarkFireMenuBackground())
 
                 Section(header: Text("Style")) {
                     Picker("Layout", selection: $contactImageEntry.layout) {
@@ -65,14 +65,14 @@ struct ContactImageDetailView: View {
                     if contactImageEntry.layout != .bobble {
                         Toggle("High Contrast Mode", isOn: $contactImageEntry.hasHighContrast)
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(DarkFireMenuBackground())
 
                 if contactImageEntry.layout == .bobble {
                     Section(header: Text("Glucose Bobble Options")) {
                         colorModePicker
                         Toggle("Show Minutes Since Reading", isOn: $contactImageEntry.bobbleShowMinutesAgo)
                         Toggle("Show Delta", isOn: $contactImageEntry.bobbleShowDelta)
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
 
                 if contactImageEntry.layout != .bobble {
@@ -96,7 +96,7 @@ struct ContactImageDetailView: View {
                                 Text(value.displayName).tag(value)
                             }
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
 
                     // Ring Settings Section
                     Section(header: Text("Ring Settings")) {
@@ -118,7 +118,7 @@ struct ContactImageDetailView: View {
                                 }
                             }
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
 
                     // Font Settings Section
                     Section(header: Text("Font Settings")) {
@@ -130,7 +130,7 @@ struct ContactImageDetailView: View {
                         }
                         fontWeightPicker
                         fontWidthPicker
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(DarkFireMenuBackground())
                 }
             }
         }
@@ -141,7 +141,8 @@ struct ContactImageDetailView: View {
         .padding(.top, 30)
         .ignoresSafeArea(edges: .top)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(

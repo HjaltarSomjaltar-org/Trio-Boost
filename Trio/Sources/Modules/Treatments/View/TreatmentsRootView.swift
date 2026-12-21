@@ -427,7 +427,7 @@ extension Treatments {
                             Section {
                                 ForecastChart(state: state)
                                     .padding(.vertical)
-                            }.listRowBackground(Color.chart)
+                            }.listRowBackground(DarkFireMenuBackground())
 
                             Section {
                                 carbsTextField()
@@ -506,11 +506,11 @@ extension Treatments {
                                         maxLength: 25
                                     )
                                 }
-                            }.listRowBackground(Color.chart)
+                            }.listRowBackground(DarkFireMenuBackground())
 
                             Section {
                                 bolusSection
-                            }.listRowBackground(Color.chart)
+                            }.listRowBackground(DarkFireMenuBackground())
 
                             treatmentButton
                         }
@@ -545,7 +545,8 @@ extension Treatments {
             }
             .padding(.top)
             .ignoresSafeArea(edges: .top)
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
             .blur(radius: state.showInfo ? 3 : 0)
             .navigationTitle("Treatments")
             .navigationBarTitleDisplayMode(.inline)

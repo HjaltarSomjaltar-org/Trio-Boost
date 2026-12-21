@@ -76,7 +76,7 @@ struct TidepoolStartView: BaseView {
                         }.padding(.top)
                     }.padding(.vertical)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(DarkFireMenuBackground())
         }
         .sheet(isPresented: $state.setupTidepool) {
             if let serviceUIType = state.serviceUIType,
@@ -109,7 +109,8 @@ struct TidepoolStartView: BaseView {
                 sheetTitle: String(localized: "Help", comment: "Help sheet title")
             )
         }
-        .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+        .scrollContentBackground(.hidden).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle("Tidepool")
         .navigationBarTitleDisplayMode(.automatic)
         .onAppear(perform: configureView)

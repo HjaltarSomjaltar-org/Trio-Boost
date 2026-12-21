@@ -56,7 +56,7 @@ struct TherapySettingEditorView: View {
                     }
                     .disabled(cannotAddMoreEntries)
                 }
-                .background(Color.chart.opacity(0.65))
+                .background(DarkFireMenuBackground())
                 .padding(.bottom, -10)
 
                 List {
@@ -132,9 +132,9 @@ struct TherapySettingEditorView: View {
                             }
                         }
                     }
-                    .listRowBackground(Color.chart.opacity(0.65))
+                    .listRowBackground(DarkFireMenuBackground())
 
-                    Rectangle().fill(Color.chart.opacity(0.65)).frame(height: 10)
+                    DarkFireMenuBackground().frame(height: 10)
                         .clipShape(
                             .rect(
                                 topLeadingRadius: 0,

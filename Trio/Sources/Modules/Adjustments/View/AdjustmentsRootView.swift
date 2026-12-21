@@ -58,7 +58,8 @@ extension Adjustments {
                         case .tempTargets: tempTargets() }
                     }
                     .scrollContentBackground(.hidden)
-                    .background(appState.trioBackgroundColor(for: colorScheme))
+                    .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
                 }
                 .listSectionSpacing(10)
                 .safeAreaInset(
@@ -74,7 +75,8 @@ extension Adjustments {
                     }
                 }
                 .scrollContentBackground(.hidden)
-                .background(appState.trioBackgroundColor(for: colorScheme))
+                .background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
                 .onAppear(perform: configureView)
                 .navigationBarTitle("Adjustments")
                 .navigationBarTitleDisplayMode(.large)
@@ -188,7 +190,8 @@ extension Adjustments {
                         pendingPresetActivation = nil
                     }
                 )
-            }).background(appState.trioBackgroundColor(for: colorScheme))
+            }).background(DarkFireAmbientBackground())
+            .background(appState.trioBackgroundColor(for: colorScheme))
         }
 
         var defaultText: some View {

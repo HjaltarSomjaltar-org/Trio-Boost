@@ -82,12 +82,7 @@ extension Onboarding {
             NavigationView {
                 ZStack {
                     // Background gradient
-                    LinearGradient(
-                        gradient: Gradient(colors: [Color.bgDarkBlue, Color.bgDarkerDarkBlue]),
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .ignoresSafeArea()
+                    DarkFireStartupBackground()
 
                     VStack(spacing: 0) {
                         if (nonInfoOnboardingSteps + [OnboardingStep.overview, OnboardingStep.completed]).contains(currentStep) {
@@ -177,6 +172,7 @@ extension Onboarding {
 
                 updateCurrentChapter()
             }
+            .environment(\.colorScheme, .dark)
             .onAppear(perform: configureView)
         }
     }

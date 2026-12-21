@@ -35,6 +35,7 @@ struct MainChartView: View {
     var glucoseColorScheme: GlucoseColorScheme
     var displayXgridLines: Bool
     var displayYgridLines: Bool
+    var showGlucosePeaks: Bool
     var thresholdLines: Bool
     var state: Home.StateModel
 
@@ -117,6 +118,7 @@ struct MainChartView: View {
                 glucoseColorScheme: glucoseColorScheme,
                 displayXgridLines: displayXgridLines,
                 displayYgridLines: displayYgridLines,
+                showGlucosePeaks: showGlucosePeaks,
                 thresholdLines: thresholdLines,
                 visibleSeconds: visibleSeconds,
                 windowStart: renderWindowStart,
@@ -238,7 +240,7 @@ struct MainChartView: View {
 // MARK: - Layout metrics
 
 extension MainChartView {
-    private var viewportWidth: CGFloat { max(geo.size.width, 1) }
+    private var viewportWidth: CGFloat { max(geo.size.width - 64, 1) }
 
     // Pane splits of the chart's own allocation, preserving the proportions
     // of the previous screen-height fractions (0.05 / 0.33 / 0.12 = 10% /
@@ -347,11 +349,10 @@ extension MainChartView {
     }
 
     private func cobIobYPosition(forChartValue value: Double) -> CGFloat {
-        let domain = MainChartHelper.cobIobYDomain(
-            minCob: state.minValueCobChart,
-            maxCob: state.maxValueCobChart,
+        let domain = MainChartHelper.iobOnlyYDomain(
             minIob: state.minValueIobChart,
-            maxIob: state.maxValueIobChart
+            maxIob: state.maxValueIobChart,
+            projected: state.iobProjection.map { $0.value }
         )
         let span = domain.upperBound - domain.lowerBound
         let fraction = span == 0 ? 0.5 : (value - domain.lowerBound) / span
@@ -416,21 +417,11 @@ extension MainChartView {
                 // determination's own timestamp: the lookup picks the newest
                 // determination within ±150 s of the scrub point, so drawing its
                 // value at the rule's x floats the dot off the stepped line.
-                if let selectedCOBValue {
-                    let dotX = xPosition(for: selectedCOBValue.deliverAt ?? selectionDate)
-                    let y = cobIobYPosition(forChartValue: Double(selectedCOBValue.cob))
-                    Circle().fill(Color.orange.opacity(0.8))
-                        .frame(width: 15, height: 15)
-                        .position(x: dotX, y: y)
-                    Circle().fill(Color.primary)
-                        .frame(width: 6, height: 6)
-                        .position(x: dotX, y: y)
-                }
                 if let selectedIOBValue {
                     let dotX = xPosition(for: selectedIOBValue.deliverAt ?? selectionDate)
-                    let scaled = MainChartHelper.scaledIobAmount(selectedIOBValue.iob?.doubleValue ?? 0)
+                    let scaled = selectedIOBValue.iob?.doubleValue ?? 0
                     let y = cobIobYPosition(forChartValue: scaled)
-                    Circle().fill(Color.darkerBlue.opacity(0.8))
+                    Circle().fill(Color(red: 0.122, green: 0.478, blue: 1))
                         .frame(width: 15, height: 15)
                         .position(x: dotX, y: y)
                     Circle().fill(Color.primary)
@@ -813,6 +804,7 @@ struct MainChartCanvas: View {
     var glucoseColorScheme: GlucoseColorScheme
     var displayXgridLines: Bool
     var displayYgridLines: Bool
+    var showGlucosePeaks: Bool
     var thresholdLines: Bool
     var visibleSeconds: TimeInterval
     /// Rendered slice of the domain; all panes share this x-scale.
@@ -947,7 +939,8 @@ extension MainChartCanvas {
                 glucoseData: glucose,
                 insulinData: insulin,
                 units: state.units,
-                bolusDisplayThreshold: state.bolusDisplayThreshold
+                bolusDisplayThreshold: state.bolusDisplayThreshold,
+                screenHours: Int16(max(1, min(24, (visibleSeconds / 3600).rounded(.up))))
             )
 
             CarbView(
@@ -956,7 +949,8 @@ extension MainChartCanvas {
                 carbData: carbs,
                 fpuData: fpus,
                 minValue: units == .mgdL ? state.minYAxisValue : state.minYAxisValue
-                    .asMmolL
+                    .asMmolL,
+                screenHours: Int16(max(1, min(24, (visibleSeconds / 3600).rounded(.up))))
             )
 
             ForecastView(
@@ -985,11 +979,32 @@ extension MainChartCanvas {
         .chartYAxis(.hidden)
         .chartYScale(domain: glucoseYDomain)
         .chartLegend(.hidden)
+        .chartOverlay { proxy in
+            if showGlucosePeaks {
+                PeakLabelsOverlay(
+                    proxy: proxy,
+                    peaks: PeakPicker.pick(
+                        data: state.glucoseFromPersistence,
+                        windowHours: visibleSeconds / 14400
+                    ).filter { $0.date >= windowStart && $0.date <= windowEnd },
+                    glucoseData: glucose,
+                    insulinData: insulin,
+                    carbData: carbs,
+                    units: units,
+                    highGlucose: highGlucose,
+                    lowGlucose: lowGlucose,
+                    glucoseColorScheme: glucoseColorScheme,
+                    currentGlucoseTarget: currentGlucoseTarget,
+                    screenHours: Int16(max(1, min(24, (visibleSeconds / 3600).rounded(.up)))),
+                    isSmoothingEnabled: state.isSmoothingEnabled
+                )
+            }
+        }
         .chartForegroundStyleScale([
-            "iob": Color.insulin,
-            "uam": Color.uam,
-            "zt": Color.zt,
-            "cob": Color.orange
+            "iob": Color(red: 0.216, green: 0.812, blue: 1),
+            "uam": Color(red: 1, green: 0.2, blue: 0.6),
+            "zt": Color(red: 0.831, green: 1, blue: 0),
+            "cob": Color(red: 1, green: 0.761, blue: 0.302)
         ])
     }
 }
@@ -1009,6 +1024,7 @@ extension MainChartCanvas: Equatable {
             lhs.glucoseColorScheme == rhs.glucoseColorScheme &&
             lhs.displayXgridLines == rhs.displayXgridLines &&
             lhs.displayYgridLines == rhs.displayYgridLines &&
+            lhs.showGlucosePeaks == rhs.showGlucosePeaks &&
             lhs.thresholdLines == rhs.thresholdLines &&
             lhs.visibleSeconds == rhs.visibleSeconds &&
             lhs.windowStart == rhs.windowStart &&

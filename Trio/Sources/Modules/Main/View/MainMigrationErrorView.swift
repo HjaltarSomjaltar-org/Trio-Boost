@@ -15,26 +15,17 @@ extension Main {
 
         var body: some View {
             ZStack(alignment: .bottom) {
-                LinearGradient(
-                    gradient: Gradient(colors: [Color.bgDarkBlue, Color.bgDarkerDarkBlue]),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
+                DarkFireStartupBackground()
 
                 ScrollView {
                     VStack {
                         Spacer().frame(maxHeight: 20)
 
-                        Image(.trioCircledNoBackground)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 80, height: 80)
-                            .shadow(color: Color.white.opacity(0.1), radius: 5, x: 0, y: 0)
+                        DarkFireStartupLogo(flameSize: 80, titleSize: 32)
 
                         Text("Trio v\(versionNumber)")
                             .fontWeight(.heavy)
-                            .foregroundStyle(Color(red: 148 / 255, green: 102 / 255, blue: 234 / 255))
+                            .foregroundStyle(Color.white.opacity(0.75))
                             .padding(.vertical)
 
                         Spacer().frame(maxHeight: 20)
