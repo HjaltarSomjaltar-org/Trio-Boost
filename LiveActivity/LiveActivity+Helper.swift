@@ -140,7 +140,7 @@ func bgAndTrend(
     // and everything has to be squeezed together to some degree
     // only display the first arrow character and make it red in case there were more characters
     var directionText: String?
-    if let direction = context.state.direction {
+    if let direction = context.state.direction, !direction.isEmpty {
         if size == .compact || size == .minimal {
             directionText = String(direction[direction.startIndex ... direction.startIndex])
         } else {
@@ -235,7 +235,7 @@ struct LiveActivityModifiers: ViewModifier {
             .environment(\.colorScheme, .dark)
             .background {
                 if isWatchOS {
-                    BackgroundStyle.background
+                    Rectangle().fill(BackgroundStyle.background)
                 } else {
                     DarkFireLiveActivityBackground()
                 }
