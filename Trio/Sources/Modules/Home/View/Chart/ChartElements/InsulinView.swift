@@ -57,13 +57,6 @@ struct InsulinView: ChartContent {
                         spacing: MainChartHelper.Config.bolusBarSpacing
                     ) {
                         VStack(spacing: MainChartHelper.Config.bolusAnnotationSpacing) {
-                            if dose >= bolusDisplayThreshold.rawValue {
-                                Text(dose.formatted(.insulin))
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(bolusColor)
-                                    .fixedSize()
-                            }
-
                             DownArrowBarShape()
                                 .fill(bolusColor)
                                 .frame(

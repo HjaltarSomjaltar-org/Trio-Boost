@@ -39,7 +39,17 @@ struct GlassPanelBackground: ViewModifier {
     func body(content: Content) -> some View {
         // Reduce Transparency / Increase Contrast skip the glass and material paths entirely
         // for a fully opaque panel; the glass path in particular cannot be made opaque.
-        if prefersOpaque {
+        if colorScheme == .dark {
+            content.modifier(
+                DarkFireWidgetGlass(
+                    shape: GlassChrome.panelShape,
+                    tint: tint,
+                    tintOpacity: tintOpacity,
+                    strokeOpacity: strokeOpacity,
+                    strokeWidth: strokeWidth
+                )
+            )
+        } else if prefersOpaque {
             content.background(opaquePanel)
         } else if #available(iOS 26.0, *) {
             content
@@ -85,11 +95,20 @@ struct GlassPanelBackground: ViewModifier {
 struct GlassMaterialFill<S: InsettableShape>: ViewModifier {
     let shape: S
 
+    @Environment(\.colorScheme) private var colorScheme
+
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     func body(content: Content) -> some View {
-        if reduceTransparency || colorSchemeContrast == .increased {
+        if colorScheme == .dark {
+            content.modifier(
+                DarkFireWidgetGlass(
+                    shape: shape,
+                    compact: true
+                )
+            )
+        } else if reduceTransparency || colorSchemeContrast == .increased {
             content.background(shape.fill(Color(.secondarySystemBackground)))
         } else {
             content.background(shape.fill(.ultraThinMaterial))
@@ -142,27 +161,30 @@ struct DarkFireAmbientBackground: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        if colorScheme == .dark &&
-            !reduceTransparency && contrast != .increased {
+        if colorScheme == .dark {
+            ZStack {
+                Color.black
 
-            Canvas { context, size in
+                if !reduceTransparency && contrast != .increased {
+                    Canvas { context, size in
                 let w = size.width
                 let h = size.height
 
-                for (x, y) in [
+                let centers: [(CGFloat, CGFloat)] = [
                     (0.08, 0.18),
                     (0.92, 0.40),
                     (0.12, 0.68),
                     (0.88, 0.90)
-                ] {
+                ]
+                for (x, y) in centers {
                     let center = CGPoint(x: w * x, y: h * y)
 
                     context.fill(
                         Path(CGRect(origin: .zero, size: size)),
                         with: .radialGradient(
                             Gradient(colors: [
-                                Color.red.opacity(0.20),
-                                Color.orange.opacity(0.07),
+                                Color.red.opacity(0.24),
+                                Color.orange.opacity(0.08),
                                 Color.clear
                             ]),
                             center: center,
@@ -172,54 +194,64 @@ struct DarkFireAmbientBackground: View {
                     )
                 }
 
-                var flames: [(Path, GraphicsContext.Shading)] = []
+                var flows: [(Path, GraphicsContext.Shading)] = []
 
-                for (index, level) in [
-                    0.19, 0.35, 0.48, 0.76, 0.89
-                ].enumerated() {
+                let levels: [CGFloat] = [
+                    0.06, 0.23, 0.39, 0.55, 0.77, 0.93
+                ]
+                for (index, level) in levels.enumerated() {
                     let y = h * level
-                    let a = w * 0.055
-                    let direction: CGFloat = index.isMultiple(of: 2) ? 1 : -1
+                    let a = w * 0.12
+                    let d: CGFloat = index.isMultiple(of: 2) ? 1 : -1
 
-                    var flame = Path()
-
-                    flame.move(to: CGPoint(x: -10, y: y))
-
-                    flame.addCurve(
-                        to: CGPoint(x: w + 10, y: y - a),
-                        control1: CGPoint(x: w * 0.30, y: y - a * 2 * direction),
-                        control2: CGPoint(x: w * 0.65, y: y + a * 2 * direction)
+                    var flow = Path()
+                    flow.move(to: CGPoint(x: -20, y: y))
+                    flow.addCurve(
+                        to: CGPoint(x: w * 0.52, y: y + a * d),
+                        control1: CGPoint(x: w * 0.18, y: y - a * 2 * d),
+                        control2: CGPoint(x: w * 0.34, y: y + a * 2 * d)
+                    )
+                    flow.addCurve(
+                        to: CGPoint(x: w + 20, y: y - a * d),
+                        control1: CGPoint(x: w * 0.73, y: y - a * 2 * d),
+                        control2: CGPoint(x: w * 0.86, y: y + a * d)
                     )
 
-                    flame.addCurve(
-                        to: CGPoint(x: -10, y: y + a * 0.55),
-                        control1: CGPoint(x: w * 0.68, y: y + a * 3 * direction),
-                        control2: CGPoint(x: w * 0.25, y: y - a * direction)
-                    )
-
-                    flame.closeSubpath()
-
-                    let shading = GraphicsContext.Shading.linearGradient(
+                    let heat = GraphicsContext.Shading.linearGradient(
                         Gradient(colors: [
                             Color.red.opacity(0.12),
-                            Color.orange.opacity(0.65),
-                            Color(red: 1, green: 0.22, blue: 0.01).opacity(0.50),
-                            Color.red.opacity(0.10)
+                            Color.red.opacity(0.85),
+                            Color.orange,
+                            Color.yellow.opacity(0.9),
+                            Color.red.opacity(0.75),
+                            Color.clear
                         ]),
                         startPoint: CGPoint(x: 0, y: y),
                         endPoint: CGPoint(x: w, y: y)
                     )
 
-                    flames.append((flame, shading))
+                    flows.append((flow, heat))
                 }
 
-                for radius in [9.0, 1.8] {
-                    context.drawLayer { layer in
-                        layer.addFilter(.blur(radius: CGFloat(radius)))
-                        for (flame, shading) in flames {
-                            layer.fill(flame, with: shading)
-                        }
+                context.drawLayer { layer in
+                    layer.addFilter(.blur(radius: 14))
+                    for (flow, heat) in flows {
+                        layer.stroke(flow, with: heat, lineWidth: 18)
                     }
+                }
+
+                context.drawLayer { layer in
+                    layer.addFilter(.blur(radius: 4))
+                    for (flow, heat) in flows {
+                        layer.stroke(flow, with: heat, lineWidth: 6)
+                    }
+                }
+
+                for (flow, heat) in flows {
+                    context.stroke(flow, with: heat, lineWidth: 1.4)
+                }
+
+            }
                 }
             }
             .allowsHitTesting(false)
@@ -233,7 +265,15 @@ struct DarkFireAmbientBackground: View {
 struct DarkFireMenuBackground: View {
     var body: some View {
         Color.clear
-            .darkFireWidgetGlass(cornerRadius: 16)
+            .modifier(
+                DarkFireWidgetGlass(
+                    shape: RoundedRectangle(
+                        cornerRadius: 16,
+                        style: .continuous
+                    ),
+                    compact: true
+                )
+            )
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -244,126 +284,205 @@ struct DarkFireMenuBackground: View {
 
 struct DarkFireWidgetGlass<S: InsettableShape>: ViewModifier {
     let shape: S
+    var compact: Bool = false
+    var chartFlames: Bool = false
+    var tint: Color? = nil
+    var tintOpacity: Double = 0.12
+    var strokeOpacity: Double = 0.35
+    var strokeWidth: CGFloat = 1
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
-    @ViewBuilder
-    private func smokedGlass<V: View>(_ view: V) -> some View {
-        if #available(iOS 26.0, *) {
-            view.glassEffect(
-                .regular.tint(Color.black.opacity(0.20)),
-                in: shape
-            )
-        } else {
-            view
-        }
+    init(
+        shape: S,
+        compact: Bool = false,
+        chartFlames: Bool = false,
+        tint: Color? = nil,
+        tintOpacity: Double = 0.12,
+        strokeOpacity: Double = 0.35,
+        strokeWidth: CGFloat = 1
+    ) {
+        self.shape = shape
+        self.compact = compact
+        self.chartFlames = chartFlames
+        self.tint = tint
+        self.tintOpacity = tintOpacity
+        self.strokeOpacity = strokeOpacity
+        self.strokeWidth = strokeWidth
+    }
+
+    private var rim: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color(red: 1, green: 0.96, blue: 0.55),
+                Color(red: 1, green: 0.68, blue: 0.04),
+                Color(red: 1, green: 0.30, blue: 0.01),
+                Color(red: 1, green: 0.04, blue: 0.01),
+                Color(red: 0.85, green: 0.01, blue: 0.01)
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
+
+    private var innerHeat: LinearGradient {
+        LinearGradient(
+            stops: [
+                .init(color: Color(red: 1, green: 0.65, blue: 0.01), location: 0),
+                .init(color: Color(red: 1, green: 0.20, blue: 0), location: 0.16),
+                .init(color: Color.red.opacity(0.35), location: 0.40),
+                .init(color: Color.red.opacity(0.08), location: 1)
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
+
+    private var activeRim: LinearGradient {
+        guard let tint else { return rim }
+        return LinearGradient(
+            colors: [tint, tint.opacity(0.65)],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
+
+    private var activeHeat: LinearGradient {
+        guard let tint else { return innerHeat }
+        return LinearGradient(
+            colors: [tint.opacity(0.65), tint.opacity(0.05)],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
+
+    private var glowEnabled: Bool {
+        !reduceTransparency && contrast != .increased
     }
 
     func body(content: Content) -> some View {
-        if colorScheme != .dark ||
-            reduceTransparency || contrast == .increased {
-            content.background(shape.fill(Color.chart))
-        } else {
-            smokedGlass(content)
+        if colorScheme == .dark {
+            content
                 .background {
                     ZStack {
-                        shape.fill(Color(red: 0.025, green: 0.008, blue: 0.004))
+                        if glowEnabled && strokeOpacity > 0 {
+                            shape.strokeBorder(activeRim, lineWidth: compact ? 4 : 9)
+                                .blur(radius: compact ? 6 : 12)
+                                .opacity(compact ? 0.45 : 0.85)
 
-                        GeometryReader { geo in
-                            let w = geo.size.width
-                            let h = geo.size.height
-
-                            Canvas { context, size in
-                                var flames: [(Path, GraphicsContext.Shading)] = []
-
-                                for index in 0..<4 {
-                                    let offset = CGFloat(index) * 0.08
-                                    var flame = Path()
-
-                                    flame.move(to: CGPoint(x: 0, y: h))
-
-                                    flame.addCurve(
-                                        to: CGPoint(x: w * (0.32 + offset), y: h),
-                                        control1: CGPoint(x: w * 0.38, y: h * 0.48),
-                                        control2: CGPoint(x: w * 0.02, y: h * (0.20 + offset))
-                                    )
-
-                                    flame.addCurve(
-                                        to: CGPoint(x: 0, y: h * 0.42),
-                                        control1: CGPoint(x: w * 0.12, y: h * 0.84),
-                                        control2: CGPoint(x: w * 0.25, y: h * 0.60)
-                                    )
-
-                                    flame.closeSubpath()
-
-                                    let shading = GraphicsContext.Shading.linearGradient(
-                                        Gradient(colors: [
-                                            Color.red.opacity(0.08),
-                                            Color.red.opacity(0.55),
-                                            Color.orange.opacity(0.80),
-                                            Color.yellow.opacity(0.95)
-                                        ]),
-                                        startPoint: CGPoint(x: 0, y: h * 0.25),
-                                        endPoint: CGPoint(x: w * 0.15, y: h)
-                                    )
-
-                                    flames.append((flame, shading))
-                                }
-
-                                context.drawLayer { layer in
-                                    layer.addFilter(.blur(radius: 3))
-                                    for (flame, shading) in flames {
-                                        layer.fill(flame, with: shading)
-                                    }
-                                }
-
-                                for (flame, shading) in flames {
-                                    context.fill(flame, with: shading)
-                                }
-                            }
-                            .overlay {
-                                DarkFireAmbientBackground()
-                                    .opacity(0.35)
-                            }
+                            shape.strokeBorder(activeRim, lineWidth: 5)
+                                .blur(radius: 4)
                         }
 
-                        shape.fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.20),
-                                    Color.white.opacity(0.03),
-                                    Color.clear,
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
+                        ZStack {
+                            shape.fill(Color.black)
+
+                            if chartFlames && glowEnabled {
+                                LiquidChartFlames()
+                            }
+
+                            if glowEnabled && strokeOpacity > 0 {
+                                shape.strokeBorder(tint ?? Color.red, lineWidth: compact ? 4 : 9)
+                                    .blur(radius: 6)
+                                    .opacity(0.75)
+
+                                shape.strokeBorder(activeHeat, lineWidth: compact ? 22 : 38)
+                                    .blur(radius: compact ? 6 : 12)
+
+                                shape.strokeBorder(activeHeat, lineWidth: compact ? 8 : 14)
+                                    .blur(radius: 5)
+
+                                GeometryReader { geo in
+                                    let w = geo.size.width
+                                    let h = geo.size.height
+
+                                    Path { path in
+                                        path.move(to: CGPoint(x: 0, y: h * 0.30))
+                                        path.addQuadCurve(
+                                            to: CGPoint(x: w, y: h * 0.32),
+                                            control: CGPoint(x: w * 0.5, y: -h * 0.30)
+                                        )
+                                        path.addQuadCurve(
+                                            to: CGPoint(x: 0, y: h * 0.30),
+                                            control: CGPoint(x: w * 0.52, y: h * 0.13)
+                                        )
+                                        path.closeSubpath()
+                                    }
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [
+                                                (tint ?? Color.orange).opacity(compact ? 0.12 : 0.25),
+                                                Color.white.opacity(compact ? 0.07 : 0.15),
+                                                Color.red.opacity(0.08)
+                                            ],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                    .blur(radius: 1.5)
+                                }
+
+                                shape.strokeBorder(
+                                    LinearGradient(
+                                        colors: [
+                                            (tint ?? Color.yellow).opacity(0.9),
+                                            Color.white.opacity(0.30),
+                                            Color.clear
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    lineWidth: 3
+                                )
+                                .blur(radius: 0.8)
+
+
+                            }
+                            if let tint {
+                                shape.fill(tint.opacity(tintOpacity))
+                            }
+
+                            if chartFlames {
+                                GeometryReader { geo in
+                                    let radius = min(geo.size.width, geo.size.height) / 2
+                                    let verticalInset = max(30, radius * 0.18 + 8)
+                                    let horizontalInset = max(52, radius * 0.44 + 8)
+
+                                    Rectangle()
+                                        .fill(Color.black)
+                                        .padding(.vertical, max(0, verticalInset - 5))
+                                        .padding(.horizontal, max(0, horizontalInset - 5))
+                                }
+                            }
+                        }
+                        .clipShape(shape)
                     }
-                    .clipShape(shape)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
                 .overlay {
-                    shape.strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.65),
-                                Color(red: 1, green: 0.78, blue: 0.30),
-                                Color.orange,
-                                Color.red,
-                                Color(red: 1, green: 0.60, blue: 0.08)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.2
-                    )
+                    ZStack {
+                        if tint == nil && strokeOpacity > 0 {
+                            shape.strokeBorder(
+                                rim,
+                                lineWidth: contrast == .increased ? 3 : (compact ? 1.2 : 1.8)
+                            )
+                        }
+
+                        if let tint {
+                            shape.strokeBorder(
+                                tint.opacity(contrast == .increased ? max(strokeOpacity, 0.8) : strokeOpacity),
+                                lineWidth: strokeWidth + 1
+                            )
+                        }
+                    }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
+        } else {
+            content.background(shape.fill(Color.chart))
         }
     }
 }
@@ -400,7 +519,7 @@ struct DarkFireStartupBackground: View {
     }
 }
 
-// MARK: - Dark Fire V4 Startup Logo
+// MARK: - Liquid Fire V5 Startup Logo
 
 struct DarkFireStartupLogo: View {
     var flameSize: CGFloat = 110
@@ -409,16 +528,7 @@ struct DarkFireStartupLogo: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: "flame.fill")
-                .font(.system(size: flameSize, weight: .black))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [.red, .orange, .yellow],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .shadow(color: .orange.opacity(0.65), radius: 12)
+            LiquidFireFlame(size: flameSize)
                 .rotationEffect(.degrees(flameRotation))
 
             HStack(spacing: 7) {
@@ -428,19 +538,248 @@ struct DarkFireStartupLogo: View {
                 Text("Boost")
                     .foregroundStyle(
                         LinearGradient(
-                            colors: [.orange, .red],
+                            colors: [Color(red: 1, green: 0.25, blue: 0.12), .red],
                             startPoint: .top,
                             endPoint: .bottom
                         )
                     )
             }
-            .font(.system(size: titleSize, weight: .black))
-            .tracking(-1.3)
+            .font(.system(size: titleSize, weight: .semibold))
+            .tracking(-0.5)
             .lineLimit(1)
             .minimumScaleFactor(0.65)
+
+            Text("LIQUID FIRE")
+                .font(.system(size: 10, weight: .medium))
+                .tracking(3)
+                .foregroundStyle(Color.orange)
         }
         .padding(.horizontal, 24)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Trio Boost")
+    }
+}
+
+struct LiquidFireFlame: View {
+    var size: CGFloat = 110
+
+    var body: some View {
+        ZStack {
+            flame.blur(radius: size * 0.08)
+                .opacity(0.75)
+            flame
+            innerFlame
+        }
+        .frame(width: size * 0.84, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private var innerFlame: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            Path { p in
+                p.move(to: CGPoint(x: w*0.44, y: h*0.49))
+                p.addCurve(
+                    to: CGPoint(x: w*0.72, y: h*0.81),
+                    control1: CGPoint(x: w*0.48, y: h*0.72),
+                    control2: CGPoint(x: w*0.83, y: h*0.65)
+                )
+                p.addCurve(
+                    to: CGPoint(x: w*0.29, y: h*0.82),
+                    control1: CGPoint(x: w*0.67, y: h*1.02),
+                    control2: CGPoint(x: w*0.26, y: h)
+                )
+                p.addQuadCurve(
+                    to: CGPoint(x: w*0.44, y: h*0.49),
+                    control: CGPoint(x: w*0.26, y: h*0.68)
+                )
+                p.closeSubpath()
+            }
+            .fill(
+                LinearGradient(
+                    colors: [.orange, .yellow,
+                        Color(red: 1, green: 0.97, blue: 0.72)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+        }
+    }
+
+    private var flame: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+
+            Path { p in
+                p.move(to: CGPoint(x: w*0.49, y: 0))
+                p.addCurve(
+                    to: CGPoint(x: w*0.57, y: h*0.54),
+                    control1: CGPoint(x: w*0.78, y: h*0.30),
+                    control2: CGPoint(x: w*0.30, y: h*0.38)
+                )
+                p.addQuadCurve(
+                    to: CGPoint(x: w*0.72, y: h*0.23),
+                    control: CGPoint(x: w*0.81, y: h*0.42)
+                )
+                p.addCurve(
+                    to: CGPoint(x: w*0.53, y: h*0.99),
+                    control1: CGPoint(x: w*1.22, y: h*0.64),
+                    control2: CGPoint(x: w*0.99, y: h)
+                )
+                p.addCurve(
+                    to: CGPoint(x: w*0.09, y: h*0.51),
+                    control1: CGPoint(x: w*0.05, y: h),
+                    control2: CGPoint(x: -w*0.12, y: h*0.72)
+                )
+                p.addQuadCurve(
+                    to: CGPoint(x: w*0.49, y: 0),
+                    control: CGPoint(x: w*0.40, y: h*0.28)
+                )
+                p.closeSubpath()
+            }
+            .fill(
+                LinearGradient(
+                    colors: [.red, .orange, .yellow],
+                    startPoint: .topTrailing,
+                    endPoint: .bottomLeading
+                )
+            )
+        }
+    }
+}
+
+private struct LiquidChartFlames: View {
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let edge = min(w, h) * 0.15
+
+            let flame = Path { p in
+                p.move(to: CGPoint(x: 0, y: h))
+                p.addCurve(
+                    to: CGPoint(x: edge, y: h * 0.48),
+                    control1: CGPoint(x: edge * 2, y: h * 0.85),
+                    control2: CGPoint(x: 0, y: h * 0.65)
+                )
+                p.addCurve(
+                    to: CGPoint(x: edge * 2, y: 0),
+                    control1: CGPoint(x: edge * 2, y: h * 0.25),
+                    control2: CGPoint(x: 0, y: h * 0.18)
+                )
+                p.addCurve(
+                    to: CGPoint(x: 0, y: h),
+                    control1: CGPoint(x: -edge, y: h * 0.30),
+                    control2: CGPoint(x: edge, y: h * 0.75)
+                )
+                p.closeSubpath()
+            }
+
+            ZStack {
+                ForEach(0..<2, id: \.self) { index in
+                    Path { p in
+                        let y = index == 0 ? h * 0.035 : h * 0.965
+                        let d: CGFloat = index == 0 ? 1 : -1
+                        p.move(to: CGPoint(x: 0, y: y))
+                        p.addCurve(
+                            to: CGPoint(x: w, y: y),
+                            control1: CGPoint(x: w * 0.30, y: y + 18 * d),
+                            control2: CGPoint(x: w * 0.65, y: y - 12 * d)
+                        )
+                    }
+                    .stroke(
+                        LinearGradient(
+                            colors: [.yellow, .orange, .red, .clear],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        lineWidth: 3
+                    )
+                    .blur(radius: 2)
+                    .opacity(0.65)
+                }
+
+                flame.fill(Color.red)
+                    .blur(radius: 12)
+                flame.fill(Color.orange)
+                    .blur(radius: 5)
+                flame.fill(
+                    LinearGradient(
+                        colors: [.yellow, .orange, .red],
+                        startPoint: .bottomLeading,
+                        endPoint: .topTrailing
+                    )
+                )
+                .opacity(0.85)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+
+// MARK: - Liquid Fire V5 Action Glass
+
+struct LiquidFireActionBackground: View {
+    let color: Color
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8)
+
+        if colorScheme == .dark {
+            shape.fill(Color.black)
+                .overlay {
+                    shape.fill(color.opacity(0.35))
+                }
+                .overlay {
+                    if !reduceTransparency && contrast != .increased {
+                        shape.strokeBorder(color, lineWidth: 12)
+                            .blur(radius: 8)
+                            .opacity(0.65)
+                            .clipShape(shape)
+                    }
+                }
+                .overlay {
+                    if !reduceTransparency && contrast != .increased {
+                        GeometryReader { geo in
+                            Path { path in
+                                let w = geo.size.width
+                                let h = geo.size.height
+                                path.move(to: CGPoint(x: 0, y: h * 0.4))
+                                path.addQuadCurve(
+                                    to: CGPoint(x: w, y: h * 0.4),
+                                    control: CGPoint(x: w * 0.5, y: -h * 0.3)
+                                )
+                                path.addQuadCurve(
+                                    to: CGPoint(x: 0, y: h * 0.4),
+                                    control: CGPoint(x: w * 0.5, y: h * 0.15)
+                                )
+                                path.closeSubpath()
+                            }
+                            .fill(Color.white.opacity(0.14))
+                        }
+                        .clipShape(shape)
+                    }
+                }
+                .overlay {
+                    shape.strokeBorder(
+                        color,
+                        lineWidth: contrast == .increased ? 3 : 1.8
+                    )
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else {
+            shape.fill(color)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }

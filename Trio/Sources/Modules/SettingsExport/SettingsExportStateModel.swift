@@ -941,7 +941,7 @@ extension SettingsExport {
                 )
 
                 // Appearance setting from UserDefaults
-                let colorSchemePreference = UserDefaults.standard.string(forKey: "colorSchemePreference") ?? "systemDefault"
+                let colorSchemePreference = UserDefaults.standard.string(forKey: "colorSchemePreference") ?? "dark"
                 let appearanceValue: String
                 switch colorSchemePreference {
                 case "systemDefault":

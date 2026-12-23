@@ -427,9 +427,21 @@ extension CGMSettings {
             ZStack {
                 Rectangle()
                     .frame(height: 120)
-                    .foregroundStyle(colorScheme == .dark ? Color.bgDarkerDarkBlue : Color.white)
-                    .background(.thinMaterial)
-                    .opacity(0.8)
+                    .foregroundStyle(Color.clear)
+                    .background {
+                        if colorScheme == .dark {
+                            Color.clear
+                                .modifier(DarkFireWidgetGlass(
+                                    shape: RoundedRectangle(cornerRadius: 18),
+                                    compact: true
+                                ))
+                        } else {
+                            Rectangle()
+                                .fill(Color.white)
+                                .background(.thinMaterial)
+                                .opacity(0.8)
+                        }
+                    }
                     .clipShape(Rectangle())
                     .padding(.bottom, -55)
                     .ignoresSafeArea(edges: .horizontal)

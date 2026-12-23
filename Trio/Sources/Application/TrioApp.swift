@@ -16,7 +16,7 @@ extension Notification.Name {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     // Read the color scheme preference from UserDefaults; defaults to system default setting
-    @AppStorage("colorSchemePreference") private var colorSchemePreference: ColorSchemeOption = .systemDefault
+    @AppStorage("colorSchemePreference") private var colorSchemePreference: ColorSchemeOption = .dark
 
     let coreDataStack = CoreDataStack.shared
     let onboardingManager = OnboardingManager.shared
@@ -450,14 +450,15 @@ extension Notification.Name {
 
     func configureTabBarAppearance() {
         let appearance = UITabBarAppearance()
-        appearance.configureWithDefaultBackground()
-        appearance.backgroundEffect = UIBlurEffect(style: .systemChromeMaterial)
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundEffect = nil
         appearance.backgroundColor = UIColor { traits in
             if traits.userInterfaceStyle == .dark {
-                return UIColor(red: 0.18, green: 0.025, blue: 0.01, alpha: 0.22)
+                return UIColor.black
             }
-            return UIColor.clear
+            return UIColor.systemBackground
         }
+        appearance.shadowColor = UIColor.clear
 
         UITabBar.appearance().standardAppearance = appearance
         UITabBar.appearance().scrollEdgeAppearance = appearance

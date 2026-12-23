@@ -28,6 +28,7 @@ struct MainChartView: View {
     /// Height allocated to the chart stack by the Home layout (the flexible
     /// remainder after the fixed zones).
     var chartHeight: CGFloat
+    var availableWidth: CGFloat? = nil
     var units: GlucoseUnits
     var highGlucose: Decimal
     var lowGlucose: Decimal
@@ -240,7 +241,7 @@ struct MainChartView: View {
 // MARK: - Layout metrics
 
 extension MainChartView {
-    private var viewportWidth: CGFloat { max(geo.size.width - 64, 1) }
+    private var viewportWidth: CGFloat { max(availableWidth ?? (geo.size.width - 64), 1) }
 
     // Pane splits of the chart's own allocation, preserving the proportions
     // of the previous screen-height fractions (0.05 / 0.33 / 0.12 = 10% /
@@ -370,7 +371,7 @@ extension MainChartView {
     @ViewBuilder private var nowOffscreenGradient: some View {
         let trailingEdge = scrollPosition.addingTimeInterval(visibleSeconds)
         let secondsBehindNow = Date.now.timeIntervalSince(trailingEdge)
-        let color: Color = (colorScheme == .dark ? Color.bgDarkerDarkBlue : Color.black.opacity(0.25))
+        let color: Color = (colorScheme == .dark ? Color.black : Color.black.opacity(0.25))
         if secondsBehindNow > 0 {
             let strength = min(1.0, secondsBehindNow / 1800)
             LinearGradient(
@@ -980,13 +981,12 @@ extension MainChartCanvas {
         .chartYScale(domain: glucoseYDomain)
         .chartLegend(.hidden)
         .chartOverlay { proxy in
-            if showGlucosePeaks {
                 PeakLabelsOverlay(
                     proxy: proxy,
-                    peaks: PeakPicker.pick(
+                    peaks: showGlucosePeaks ? PeakPicker.pick(
                         data: state.glucoseFromPersistence,
                         windowHours: visibleSeconds / 14400
-                    ).filter { $0.date >= windowStart && $0.date <= windowEnd },
+                    ).filter { $0.date >= windowStart && $0.date <= windowEnd } : [],
                     glucoseData: glucose,
                     insulinData: insulin,
                     carbData: carbs,
@@ -996,9 +996,10 @@ extension MainChartCanvas {
                     glucoseColorScheme: glucoseColorScheme,
                     currentGlucoseTarget: currentGlucoseTarget,
                     screenHours: Int16(max(1, min(24, (visibleSeconds / 3600).rounded(.up)))),
-                    isSmoothingEnabled: state.isSmoothingEnabled
+                    isSmoothingEnabled: state.isSmoothingEnabled,
+                    showGlucosePeaks: showGlucosePeaks,
+                    bolusDisplayThreshold: state.bolusDisplayThreshold
                 )
-            }
         }
         .chartForegroundStyleScale([
             "iob": Color(red: 0.216, green: 0.812, blue: 1),

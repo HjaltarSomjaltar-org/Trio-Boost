@@ -179,7 +179,7 @@ struct MealPresetView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
         }
         .disabled(noPresetChosen)
-        .listRowBackground(noPresetChosen ? Color(.systemGray3) : Color(.systemBlue))
+        .listRowBackground(LiquidFireActionBackground(color: noPresetChosen ? Color(.systemGray3) : Color(.systemBlue)))
         .shadow(radius: 3)
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }

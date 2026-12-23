@@ -20,6 +20,8 @@ struct PeakLabelsOverlay: View {
     let currentGlucoseTarget: Decimal
     let screenHours: Int16
     let isSmoothingEnabled: Bool
+    var showGlucosePeaks: Bool = true
+    var bolusDisplayThreshold: BolusDisplayThreshold? = nil
 
     private static let labelMargin: CGFloat = 4
     private static let labelDesiredOffset: CGFloat = 30
@@ -32,10 +34,28 @@ struct PeakLabelsOverlay: View {
         GeometryReader { geo in
             if let plotAnchor = proxy.plotFrame {
                 let plotRect = geo[plotAnchor]
-                let obstacles = computeObstacles(plotRect: plotRect)
-                let placed = computePlacements(obstacles: obstacles, plotRect: plotRect)
+                let layout = computeLabelLayout(plotRect: plotRect)
+                let obstacles = layout.obstacles
+                let boluses = layout.boluses
+                let placed = showGlucosePeaks ? computePlacements(obstacles: obstacles, plotRect: plotRect) : []
 
                 ZStack(alignment: .topLeading) {
+                    ForEach(boluses.indices, id: \.self) { i in
+                        let b = boluses[i]
+                        Path { path in
+                            path.move(to: b.anchor)
+                            path.addLine(to: connectorAnchor(rect: b.rect, peakY: b.anchor.y))
+                        }
+                        .stroke(b.color, lineWidth: 0.6)
+                        .opacity(0.65)
+
+                        Text(b.text)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(b.color)
+                            .fixedSize()
+                            .position(x: b.rect.midX, y: b.rect.midY)
+                    }
+
                     ForEach(placed.indices, id: \.self) { i in
                         let p = placed[i]
                         // Connector from peak point on the curve to the label edge.
@@ -60,6 +80,13 @@ struct PeakLabelsOverlay: View {
 
     // MARK: - Placement
 
+    private struct PlacedBolus {
+        let rect: CGRect
+        let anchor: CGPoint
+        let text: String
+        let color: Color
+    }
+
     private struct PlacedPeak {
         let rect: CGRect
         let peakX: CGFloat
@@ -74,6 +101,74 @@ struct PeakLabelsOverlay: View {
     private func connectorAnchor(rect: CGRect, peakY: CGFloat) -> CGPoint {
         let y = rect.midY <= peakY ? rect.maxY : rect.minY
         return CGPoint(x: rect.midX, y: y)
+    }
+
+    private func bolusAnchor(_ insulin: PumpEventStored, amount: Decimal) -> CGPoint? {
+        guard let date = insulin.timestamp,
+              let glucose = MainChartHelper.timeToNearestGlucose(
+                  glucoseValues: glucoseData,
+                  time: date.timeIntervalSince1970
+              )?.glucose else { return nil }
+
+        let value = units == .mgdL ? Decimal(glucose) : Decimal(glucose).asMmolL
+        guard let x = proxy.position(forX: date),
+              let y = proxy.position(forY: value) else { return nil }
+
+        let height = MainChartHelper.bolusBarHeight(
+            amount: amount,
+            maxAmount: maxBolusValue
+        )
+
+        return CGPoint(
+            x: x,
+            y: y - height - MainChartHelper.Config.bolusBarSpacing
+        )
+    }
+
+    private func computeLabelLayout(
+        plotRect: CGRect
+    ) -> (obstacles: [CGRect], boluses: [PlacedBolus]) {
+        var obstacles = computeObstacles(plotRect: plotRect)
+        let boluses = computeBolusPlacements(
+            occupied: &obstacles, plotRect: plotRect
+        )
+        return (obstacles, boluses)
+    }
+
+    private func computeBolusPlacements(
+        occupied: inout [CGRect],
+        plotRect: CGRect
+    ) -> [PlacedBolus] {
+        guard let threshold = bolusDisplayThreshold else { return [] }
+        let bounds = CGRect(origin: .zero, size: plotRect.size).insetBy(dx: 2, dy: 2)
+        var result: [PlacedBolus] = []
+
+        for insulin in insulinData {
+            guard let bolus = insulin.bolus,
+                  bolus.isExternal != true,
+                  let amount = bolus.amount,
+                  amount.decimalValue != 0,
+                  amount.decimalValue >= threshold.rawValue,
+                  let anchor = bolusAnchor(insulin, amount: amount.decimalValue)
+            else { continue }
+
+            let text = amount.decimalValue.formatted(.insulin)
+            let width = max(CGFloat(24), CGFloat(text.count) * 7 + 4)
+
+            guard let rect = placeBolusLabel(
+                x: anchor.x, y: anchor.y,
+                width: width, bounds: bounds,
+                occupied: occupied
+            ) else { continue }
+
+            occupied.append(rect.insetBy(dx: -2, dy: -2))
+            result.append(PlacedBolus(
+                rect: rect, anchor: anchor,
+                text: text,
+                color: DarkFirePalette.tbr(amount.doubleValue)
+            ))
+        }
+        return result
     }
 
     private func computePlacements(obstacles: [CGRect], plotRect: CGRect) -> [PlacedPeak] {
@@ -233,12 +328,17 @@ struct PeakLabelsOverlay: View {
                 screenHours: screenHours
             )
             let barHeight = MainChartHelper.bolusBarHeight(amount: amount, maxAmount: maxBolus)
-            let totalHeight = MainChartHelper.Config.bolusBarSpacing + barHeight + MainChartHelper.Config
-                .bolusAnnotationSpacing + Self.barLabelHeight
+            let labelHeight = bolusDisplayThreshold == nil
+                ? MainChartHelper.Config.bolusAnnotationSpacing + Self.barLabelHeight
+                : 0
+            let totalHeight = MainChartHelper.Config.bolusBarSpacing + barHeight + labelHeight
+            let obstacleWidth = bolusDisplayThreshold == nil
+                ? max(barWidth, 34)
+                : barWidth + 4
             rects.append(CGRect(
-                x: x - max(barWidth, 34) / 2, // widen a bit so rotated labels aren't tightly clipped
+                x: x - obstacleWidth / 2,
                 y: y - totalHeight,
-                width: max(barWidth, 34),
+                width: obstacleWidth,
                 height: totalHeight
             ))
         }
@@ -343,5 +443,23 @@ struct PeakFlameShape: Shape {
                       control2: p(0.54, 0.23))
         path.closeSubpath()
         return path
+    }
+}
+
+
+private extension PeakLabelsOverlay {
+    func placeBolusLabel(
+        x: CGFloat, y: CGFloat, width: CGFloat,
+        bounds: CGRect, occupied: [CGRect]
+    ) -> CGRect? {
+        let desired = CGRect(x: x - width / 2, y: y - 16, width: width, height: 14)
+        let candidates = [
+            desired,
+            occupied.placeLabelCenter(desiredRect: desired, verticalSide: .above, maxDistance: 60, verticalWeight: 0.8),
+            occupied.placeLabelCenter(desiredRect: desired, verticalSide: .both, maxDistance: 60)
+        ].compactMap { $0 }
+        return candidates.first { rect in
+            bounds.contains(rect) && !occupied.contains { $0.intersects(rect) }
+        }
     }
 }

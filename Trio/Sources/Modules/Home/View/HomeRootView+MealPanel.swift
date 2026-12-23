@@ -36,7 +36,11 @@ extension Home.RootView {
                     lowGlucose: state.lowGlucose,
                     currentGlucoseTarget: state.currentGlucoseTarget,
                     glucoseColorScheme: state.glucoseColorScheme,
-                    isSmoothingEnabled: state.settingsManager.settings.smoothGlucose
+                    isSmoothingEnabled: state.settingsManager.settings.smoothGlucose,
+                    selectedBoluses: ChartSelectionLookup.boluses(
+                        at: readoutDate,
+                        in: state.insulinFromPersistence
+                    )
                 )
                 .padding(.horizontal)
                 .opacity(isChartReadoutVisible ? 1 : 0)
@@ -91,7 +95,7 @@ extension Home.RootView {
     }
 
     private var liveMealPanel: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             darkFireMetric(
                 title: "IOB",
                 value: state.currentIOB.formattedIOB() + " U",
@@ -102,7 +106,7 @@ extension Home.RootView {
             )
             darkFireBasalPanel
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
     }
 
     private func darkFireMetric(
@@ -118,16 +122,16 @@ extension Home.RootView {
                 Image(systemName: icon)
                 Text(title)
             }
-            .font(.system(size: 12, weight: .bold))
+            .font(.system(size: 13, weight: .semibold))
             Text(value)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 26, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
         }
         .foregroundStyle(color)
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity)
-        .frame(height: 46)
+        .frame(height: 52)
         .flamePanel()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(spokenLabel))

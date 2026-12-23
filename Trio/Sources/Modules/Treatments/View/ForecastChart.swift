@@ -49,8 +49,17 @@ struct ForecastChart: View {
             .foregroundStyle(.blue)
             .padding(8)
             .background {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.blue.opacity(0.2))
+                if colorScheme == .dark {
+                    Color.clear.modifier(DarkFireWidgetGlass(
+                        shape: RoundedRectangle(cornerRadius: 10),
+                        compact: true,
+                        tint: Color.blue,
+                        tintOpacity: 0.12
+                    ))
+                } else {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.blue.opacity(0.2))
+                }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Insulin on board"))
@@ -66,8 +75,17 @@ struct ForecastChart: View {
             .foregroundStyle(.orange)
             .padding(8)
             .background {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.orange.opacity(0.2))
+                if colorScheme == .dark {
+                    Color.clear.modifier(DarkFireWidgetGlass(
+                        shape: RoundedRectangle(cornerRadius: 10),
+                        compact: true,
+                        tint: Color.orange,
+                        tintOpacity: 0.12
+                    ))
+                } else {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.orange.opacity(0.2))
+                }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Carbs on board"))
@@ -251,7 +269,7 @@ struct ForecastChart: View {
             .padding(7)
             .background {
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.chart.opacity(0.85))
+                    .fill(colorScheme == .dark ? Color.black : Color.chart.opacity(0.85))
                     .shadow(color: Color.secondary, radius: 2)
                     .overlay(
                         RoundedRectangle(cornerRadius: 4)

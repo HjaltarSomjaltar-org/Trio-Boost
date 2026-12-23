@@ -74,14 +74,23 @@ extension Home {
 
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
             // the chart is the only flexible zone: it takes what the fixed slots leave over
-            let chartHeight = max(
+            let availableHeight = max(
                 geo.size.height - 76 - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - HomeLayout.bottomZoneHeight + (HomeLayout.bottomPanelHeight - darkFireAdjustmentHeight) + (HomeLayout.statsBannerHeight - darkFireStatsHeight),
                 HomeLayout.chartMinHeight
             )
+            let panelWidth = max(geo.size.width - 16, 1)
+            let chartHeight = min(availableHeight, panelWidth * 0.80)
+            let radius = min(panelWidth, chartHeight) / 2
+            let verticalInset = max(30, radius * 0.18 + 8)
+            let horizontalInset = max(52, radius * 0.44 + 8)
+            let innerWidth = max(panelWidth - 2 * horizontalInset, 1)
+            let innerHeight = max(chartHeight - 2 * verticalInset, 1)
+
             ZStack {
                 MainChartView(
                     geo: geo,
-                    chartHeight: chartHeight - 28,
+                    chartHeight: innerHeight,
+                    availableWidth: innerWidth,
                     units: state.units,
                     highGlucose: state.highGlucose,
                     lowGlucose: state.lowGlucose,
@@ -95,15 +104,13 @@ extension Home {
                     selection: $chartSelection
                 )
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 14)
+
             .frame(width: max(geo.size.width - 16, 1), height: chartHeight)
-            .flamePanel()
-            .overlay(alignment: .bottomTrailing) {
+            .modifier(DarkFireWidgetGlass(shape: Capsule(), chartFlames: true))
+            .overlay(alignment: .trailing) {
                 chartInfoButton
-                    .offset(x: 0, y: -18)
             }
-            .overlay(alignment: .topLeading) {
+            .overlay(alignment: .top) {
                 if let profileName = state.activeTherapyProfileName {
                     HStack(spacing: 3) {
                         Image(systemName: "person.crop.circle")
@@ -118,7 +125,8 @@ extension Home {
                     .padding(.vertical, 3)
                     .glassMaterialFill(Capsule())
                     .frame(height: chartHeight * 0.10)
-                    .padding(.leading, 16)
+                    .padding(.horizontal, horizontalInset)
+                    .padding(.top, 2)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Active profile \(profileName)"))
                 }
@@ -143,9 +151,7 @@ extension Home {
             }
             .buttonStyle(.plain)
             .contentShape(Circle())
-            .padding(.bottom, 6)
-            // same trailing inset as the alarm bell in the meal row
-            .padding(.trailing, 16)
+            .padding(.trailing, 10)
         }
 
         @ViewBuilder func mainViewElements(_ geo: GeometryProxy) -> some View {
@@ -228,16 +234,7 @@ extension Home {
 
         private var darkFireLogo: some View {
             HStack(spacing: 7) {
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 39, weight: .black))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.red, .orange, .yellow],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .shadow(color: .orange.opacity(0.85), radius: 5)
+                LiquidFireFlame(size: 29)
 
                 HStack(spacing: 3) {
                     Text("Trio")
@@ -245,15 +242,15 @@ extension Home {
                     Text("Boost")
                         .foregroundStyle(
                             LinearGradient(
-                                colors: [Color.orange, Color(red: 1, green: 0.12, blue: 0.03)],
+                                colors: [Color(red: 1, green: 0.25, blue: 0.12), Color.red],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
                         .shadow(color: .red.opacity(0.65), radius: 5)
                 }
-                .font(.system(size: 34, weight: .black))
-                .tracking(-1.3)
+                .font(.system(size: 26, weight: .semibold))
+                .tracking(-0.5)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
@@ -275,17 +272,17 @@ extension Home {
                     {
                         BluetoothRequiredView()
                     } else {
-                        VStack(spacing: 12) {
-                            HStack(alignment: .center, spacing: 12) {
+                        VStack(spacing: 10) {
+                            HStack(alignment: .center, spacing: 10) {
                                 pumpView
                                     .frame(maxWidth: .infinity)
                                 rightHeaderPanel()
                                     .frame(maxWidth: .infinity)
                             }
                             glucoseView
-                                .frame(maxWidth: 240)
+                                .frame(maxWidth: 280)
                         }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 16)
                     }
                 }
                 // fixed slot: header state changes never reflow the zones below
@@ -474,13 +471,19 @@ extension Home {
                         Capsule()
                             .strokeBorder(
                                 LinearGradient(
-                                    colors: [.orange, .red.opacity(0.65)],
+                                    colors: [
+                                        Color(red: 1, green: 0.96, blue: 0.55),
+                                        Color(red: 1, green: 0.65, blue: 0.02),
+                                        Color(red: 1, green: 0.20, blue: 0.01),
+                                        Color.red
+                                    ],
                                     startPoint: .leading,
                                     endPoint: .trailing
                                 ),
-                                lineWidth: 1.2
+                                lineWidth: 1.8
                             )
-                            .shadow(color: .red.opacity(0.45), radius: 3)
+                            .shadow(color: .orange.opacity(0.65), radius: 4)
+                            .shadow(color: .red.opacity(0.85), radius: 9)
                             .frame(width: max(geo.size.width - 32, 1), height: 62)
                             .position(x: geo.size.width / 2, y: geo.size.height - 52)
                             .allowsHitTesting(false)
@@ -534,18 +537,38 @@ extension Home {
         }
 
         private var treatmentButton: some View {
-            Image(systemName: "flame.fill")
-                .font(.system(size: 46, weight: .black))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [.red, .orange, .yellow],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .shadow(color: .orange.opacity(0.85), radius: 5)
-                .padding(.vertical, 2)
-                .padding(.horizontal, 24)
+            Image(systemName: "plus")
+                .font(.system(size: 27, weight: .semibold))
+                .foregroundStyle(Color.white)
+                .frame(width: 54, height: 54)
+                .background {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.65, green: 0.03, blue: 0),
+                                    Color(red: 1, green: 0.18, blue: 0),
+                                    Color(red: 1, green: 0.55, blue: 0.02)
+                                ],
+                                center: .center,
+                                startRadius: 4,
+                                endRadius: 29
+                            )
+                        )
+                }
+                .overlay {
+                    Circle()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [.yellow, .orange, .red],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.8
+                        )
+                }
+                .shadow(color: .red.opacity(0.85), radius: 8)
+                .shadow(color: .orange.opacity(0.45), radius: 4)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     state.showModal(for: .treatmentView)

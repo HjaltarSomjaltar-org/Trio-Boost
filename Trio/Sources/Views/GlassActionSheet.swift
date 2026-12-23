@@ -114,6 +114,8 @@ private struct GlassActionSheetView: View {
     let onCancel: (() -> Void)?
     @Binding var isPresented: Bool
 
+    @Environment(\.colorScheme) private var colorScheme
+
     @State private var visible = false
     @State private var dimmed = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -194,7 +196,12 @@ private struct GlassActionSheetView: View {
     }
 
     @ViewBuilder private var panelBackground: some View {
-        if reduceTransparency {
+        if colorScheme == .dark {
+            Color.clear
+                .modifier(DarkFireWidgetGlass(shape: panelShape))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else if reduceTransparency {
             panelShape.fill(GlassChrome.opaqueFill)
         } else if #available(iOS 26.0, *) {
             panelShape.fill(.clear).glassEffect(.regular, in: panelShape)

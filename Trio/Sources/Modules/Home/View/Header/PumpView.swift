@@ -40,8 +40,8 @@ struct PumpView: View {
             pumpDetails
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: 108)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 88)
         .flamePanel()
         .contentShape(Capsule())
     }

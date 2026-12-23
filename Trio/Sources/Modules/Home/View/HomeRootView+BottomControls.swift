@@ -332,8 +332,8 @@ extension Home.RootView {
             if isConcurrent {
                 // halved tint layer the single-tint glass chrome can't express
                 HStack(spacing: 0) {
-                    Color.purple.opacity(0.12)
-                    Color.loopGreen.opacity(0.12)
+                    Color.purple.opacity(0.20)
+                    Color.loopGreen.opacity(0.20)
                 }
                 .clipShape(GlassChrome.panelShape)
             }
@@ -416,7 +416,7 @@ extension Home.RootView {
             isConcurrent
                 ? GlassChrome.panelShape.strokeBorder(
                     LinearGradient(
-                        colors: [Color.purple.opacity(0.30), Color.loopGreen.opacity(0.30)],
+                        colors: [Color.purple.opacity(0.85), Color.loopGreen.opacity(0.85)],
                         startPoint: .leading,
                         endPoint: .trailing
                     ),

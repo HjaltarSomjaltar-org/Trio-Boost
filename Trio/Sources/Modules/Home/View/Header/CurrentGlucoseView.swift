@@ -96,8 +96,8 @@ struct CurrentGlucoseView: View {
             }
         }
         .padding(.horizontal, 18)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: 116)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, minHeight: 96)
         .flamePanel()
         .overlay(alignment: .bottom) {
             if let tag = tagLabel {
@@ -415,7 +415,16 @@ struct CircleShape: View {
     var body: some View {
         Circle()
             .stroke(gradient, lineWidth: 6)
-            .background(Circle().fill(Color.chart))
+            .background {
+                if colorScheme == .dark {
+                    Color.clear.modifier(DarkFireWidgetGlass(
+                        shape: Circle(),
+                        compact: true
+                    ))
+                } else {
+                    Circle().fill(Color.chart)
+                }
+            }
             .frame(width: 130, height: 130)
     }
 }
@@ -428,7 +437,7 @@ struct TriangleShape: View {
 
     var body: some View {
         Triangle().fill(color)
-            .overlay { CutArrow(cutouts: cutouts).fill(colorScheme == .dark ? Color.bgDarkBlue : Color(.systemGray6)) }
+            .overlay { CutArrow(cutouts: cutouts).fill(colorScheme == .dark ? Color.black : Color(.systemGray6)) }
             .frame(width: 35, height: 35)
             .rotationEffect(.degrees(90))
             .offset(x: 85)

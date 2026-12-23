@@ -16,7 +16,7 @@ extension UserInterfaceSettings {
         @State private var displayPickerLowThreshold: Bool = false
         @State private var displayPickerHighThreshold: Bool = false
 
-        @AppStorage("colorSchemePreference") private var colorSchemePreference: ColorSchemeOption = .systemDefault
+        @AppStorage("colorSchemePreference") private var colorSchemePreference: ColorSchemeOption = .dark
 
         @Environment(\.colorScheme) var colorScheme
         @Environment(AppState.self) var appState

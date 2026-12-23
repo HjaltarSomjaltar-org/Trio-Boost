@@ -268,6 +268,19 @@ struct LiveActivityExpandedBottomView: View {
                     LiveActivityBoostView(boost: boost)
                 }
             }
+            .overlay(alignment: .bottom) {
+                Capsule()
+                    .fill(LinearGradient(
+                        colors: [.yellow, .orange, .red, .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ))
+                    .frame(height: 1.5)
+                    .padding(.horizontal, 12)
+                    .offset(y: 3)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         }
     }
 }

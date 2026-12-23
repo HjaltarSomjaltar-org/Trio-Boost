@@ -38,6 +38,22 @@ enum ChartSelectionLookup {
     /// two cadences, so a hole is bridged but a jump elsewhere on the chart is not.
     static let determinationHold: TimeInterval = 600
 
+    static func boluses(
+        at date: Date,
+        in events: [PumpEventStored]
+    ) -> [PumpEventStored] {
+        events.filter { event in
+            guard let timestamp = event.timestamp,
+                  let amount = event.bolus?.amount,
+                  amount.decimalValue != 0 else { return false }
+            let delta = timestamp.timeIntervalSince(date)
+            return delta >= -window && delta < window
+        }
+        .sorted {
+            ($0.timestamp ?? .distantPast) < ($1.timestamp ?? .distantPast)
+        }
+    }
+
     static func glucose(at date: Date, in readings: [GlucoseStored]) -> GlucoseStored? {
         let range = date.addingTimeInterval(-window) ... date.addingTimeInterval(window)
         return readings.first { $0.date.map(range.contains) ?? false }
@@ -66,6 +82,7 @@ struct ChartSelectionRow: View {
     let currentGlucoseTarget: Decimal
     let glucoseColorScheme: GlucoseColorScheme
     let isSmoothingEnabled: Bool
+    var selectedBoluses: [PumpEventStored] = []
 
     private var pointMarkColor: Color {
         selectionMarkColor(
@@ -89,10 +106,32 @@ struct ChartSelectionRow: View {
     var body: some View {
         // Nothing may truncate — SwiftUI ellipsised the glucose value — so the whole row
         // steps down a type size until it fits.
-        ViewThatFits(in: .horizontal) {
-            row(font: .callout)
-            row(font: .subheadline)
-            row(font: .footnote)
+        VStack(spacing: 2) {
+            ViewThatFits(in: .horizontal) {
+                row(font: .callout)
+                row(font: .subheadline)
+                row(font: .footnote)
+            }
+
+            if !selectedBoluses.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(selectedBoluses) { event in
+                            if let amount = event.bolus?.amount {
+                                let external = event.bolus?.isExternal == true
+                                let name = external ? "External" : "Bolus"
+                                let dose = amount.decimalValue.formatted(.insulin)
+                                let time = event.timestamp?.formatted(.timeOfDay) ?? ""
+                                Text(verbatim: "\(name) \(dose) U · \(time)")
+                                    .foregroundStyle(external ? Color.purple : DarkFirePalette.tbr(amount.doubleValue))
+                            }
+                        }
+                    }
+                    .font(.system(size: 10, weight: .semibold))
+                    .monospacedDigit()
+                }
+                .frame(height: 14)
+            }
         }
         // Scrubbing changes these several times a second; animating them smears the digits.
         .animation(nil, value: selectedGlucose.date)

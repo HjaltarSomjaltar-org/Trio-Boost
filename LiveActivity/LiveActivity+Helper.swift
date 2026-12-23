@@ -347,12 +347,12 @@ struct DarkFireLiveActivityBackground: View {
         )
 
         shape
-            .fill(Color(red: 0.02, green: 0.02, blue: 0.02))
+            .fill(Color.black)
             .overlay {
                 shape.fill(
                     RadialGradient(
                         colors: [
-                            Color.orange.opacity(0.16),
+                            Color.orange.opacity(0.38),
                             Color.clear
                         ],
                         center: .topLeading,
@@ -366,7 +366,7 @@ struct DarkFireLiveActivityBackground: View {
                     RadialGradient(
                         colors: [
                             Color(red: 0.55, green: 0.19, blue: 0.04)
-                                .opacity(0.18),
+                                .opacity(0.08),
                             Color.clear
                         ],
                         center: .bottomTrailing,
@@ -379,15 +379,40 @@ struct DarkFireLiveActivityBackground: View {
                 shape.strokeBorder(
                     LinearGradient(
                         colors: [
-                            Color(red: 1.0, green: 0.769, blue: 0.361),
-                            Color(red: 0.659, green: 0.357, blue: 0.125),
-                            Color(red: 0.467, green: 0.188, blue: 0.106)
+                            Color(red: 1.0, green: 0.96, blue: 0.55),
+                            Color.orange,
+                            Color.red
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 1.2
+                    lineWidth: 1.7
                 )
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.yellow.opacity(0.65), .orange.opacity(0.25), .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ),
+                    lineWidth: 5
+                )
+                .blur(radius: 3)
+                .clipShape(shape)
+            }
+            .overlay(alignment: .top) {
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [.clear, .white.opacity(0.22), .clear],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(height: 1.5)
+                    .padding(.horizontal, 28)
+                    .padding(.top, 3)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)

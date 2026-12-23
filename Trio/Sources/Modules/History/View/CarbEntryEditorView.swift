@@ -95,9 +95,21 @@ struct CarbEntryEditorView: View {
         ZStack {
             Rectangle()
                 .frame(height: 65)
-                .foregroundStyle(colorScheme == .dark ? Color.bgDarkerDarkBlue : Color.white)
-                .background(.thinMaterial)
-                .opacity(0.8)
+                .foregroundStyle(Color.clear)
+                .background {
+                    if colorScheme == .dark {
+                        Color.clear
+                            .modifier(DarkFireWidgetGlass(
+                                shape: RoundedRectangle(cornerRadius: 18),
+                                compact: true
+                            ))
+                    } else {
+                        Rectangle()
+                            .fill(Color.white)
+                            .background(.thinMaterial)
+                            .opacity(0.8)
+                    }
+                }
                 .clipShape(Rectangle())
                 .ignoresSafeArea(edges: .horizontal)
 
@@ -124,7 +136,7 @@ struct CarbEntryEditorView: View {
             .containerRelativeFrame(.horizontal) { width, _ in width * 0.9 }
             .frame(height: 40)
             .disabled(isButtonDisabled)
-            .background(buttonBackgroundColor)
+            .background(LiquidFireActionBackground(color: buttonBackgroundColor))
             .tint(.white)
             .clipShape(RoundedRectangle(cornerRadius: 8))
         }

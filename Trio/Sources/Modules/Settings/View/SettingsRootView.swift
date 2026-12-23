@@ -382,7 +382,17 @@ extension Settings {
                         .foregroundColor(.white)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(.ultraThinMaterial, in: Capsule())
+                        .background {
+                            if colorScheme == .dark {
+                                Color.clear
+                                    .modifier(DarkFireWidgetGlass(
+                                        shape: Capsule(),
+                                        compact: true
+                                    ))
+                            } else {
+                                Capsule().fill(.ultraThinMaterial)
+                            }
+                        }
                         .padding(.bottom, 32)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }

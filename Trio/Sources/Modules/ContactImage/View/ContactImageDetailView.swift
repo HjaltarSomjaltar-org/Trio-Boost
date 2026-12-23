@@ -173,9 +173,21 @@ struct ContactImageDetailView: View {
         return ZStack {
             Rectangle()
                 .frame(height: 65)
-                .foregroundStyle(colorScheme == .dark ? Color.bgDarkerDarkBlue : Color.white)
-                .background(.thinMaterial)
-                .opacity(0.8)
+                .foregroundStyle(Color.clear)
+                .background {
+                    if colorScheme == .dark {
+                        Color.clear
+                            .modifier(DarkFireWidgetGlass(
+                                shape: RoundedRectangle(cornerRadius: 18),
+                                compact: true
+                            ))
+                    } else {
+                        Rectangle()
+                            .fill(Color.white)
+                            .background(.thinMaterial)
+                            .opacity(0.8)
+                    }
+                }
                 .clipShape(Rectangle())
                 .ignoresSafeArea(edges: .horizontal)
 

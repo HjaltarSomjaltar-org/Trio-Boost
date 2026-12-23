@@ -10,7 +10,7 @@ jobs:
   algorithm-package:
     name: Algorithm Package (swift test)
     runs-on: xcode-27
-    if: github.repository_owner == 'nightscout' || (github.ref_name == 'dark-fire-v4' && github.event_name == 'workflow_dispatch')
+    if: github.repository_owner == 'nightscout' || ((github.ref_name == 'dark-fire-v4' || github.ref_name == 'dark-fire-v5') && github.event_name == 'workflow_dispatch')
 
     steps:
       - name: Select Xcode version
@@ -71,7 +71,7 @@ jobs:
   test:
     name: Run Unit Tests
     runs-on: xcode-27
-    if: github.repository_owner == 'nightscout' || (github.ref_name == 'dark-fire-v4' && github.event_name == 'workflow_dispatch')
+    if: github.repository_owner == 'nightscout' || ((github.ref_name == 'dark-fire-v4' || github.ref_name == 'dark-fire-v5') && github.event_name == 'workflow_dispatch')
 
     env:
       DESTINATION: "platform=iOS Simulator,name=iPhone 17,OS=27.0"

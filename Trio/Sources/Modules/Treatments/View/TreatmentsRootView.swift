@@ -674,7 +674,7 @@ extension Treatments {
                         .frame(height: 35)
                     }
                     .disabled(disableTaskButton)
-                    .listRowBackground(treatmentButtonBackground)
+                    .listRowBackground(LiquidFireActionBackground(color: treatmentButtonBackground))
                     .shadow(radius: 3)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .glassActionSheet(
@@ -721,20 +721,15 @@ extension Treatments {
             let bolusLabel = state.bolusStatus == .inProgress ? String(localized: "Bolusing") : String(localized: "Initiating…")
 
             ZStack {
-                // background card
-                RoundedRectangle(cornerRadius: 15)
-                    .fill(
-                        colorScheme == .dark
-                            ? Color(red: 0.03921568627, green: 0.133333333, blue: 0.2156862745)
-                            : Color.insulin.opacity(0.2)
-                    )
+                // Liquid Fire bolus progress card
+                Color.clear
                     .frame(height: 56)
-                    .shadow(
-                        color: colorScheme == .dark
-                            ? Color(red: 0.02745098039, green: 0.1098039216, blue: 0.1411764706)
-                            : Color.black.opacity(0.33),
-                        radius: 3
-                    )
+                    .modifier(DarkFireWidgetGlass(
+                        shape: RoundedRectangle(cornerRadius: 15),
+                        tint: Color.insulin,
+                        tintOpacity: 0.18,
+                        strokeOpacity: 0.65
+                    ))
 
                 // bolus content
                 HStack {
