@@ -303,7 +303,7 @@ struct DarkFireStartupLogo: View {
             .lineLimit(1)
             .minimumScaleFactor(0.65)
 
-            Text("LIQUID FIRE V15")
+            Text("OBSIDIAN NOVA")
                 .font(.system(size: 10, weight: .medium))
                 .tracking(3)
                 .foregroundStyle(Color.orange)

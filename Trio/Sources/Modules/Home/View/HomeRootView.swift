@@ -79,10 +79,11 @@ extension Home {
                 HomeLayout.chartMinHeight
             )
             let panelWidth = max(geo.size.width - 16, 1)
-            let chartHeight = min(availableHeight, panelWidth * 0.80)
-            let radius = min(panelWidth, chartHeight) / 2
-            let verticalInset = max(30, radius * 0.18 + 8)
-            let horizontalInset = max(52, radius * 0.44 + 8)
+            let chartHeight = min(availableHeight, panelWidth * 1.10)
+            // Obsidian's near-rectangular chart has no decorative oval margins.
+            // Retain room for labels, profile caption and the existing info button.
+            let verticalInset: CGFloat = 20
+            let horizontalInset: CGFloat = 27
             let innerWidth = max(panelWidth - 2 * horizontalInset, 1)
             let innerHeight = max(chartHeight - 2 * verticalInset, 1)
 
@@ -242,15 +243,15 @@ extension Home {
                     Text("Boost")
                         .foregroundStyle(
                             LinearGradient(
-                                colors: [Color(red: 1, green: 0.25, blue: 0.12), Color.red],
+                                colors: [Color(red: 1, green: 0.66, blue: 0.12), Color(red: 1, green: 0.24, blue: 0.025)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
                         .shadow(color: .red.opacity(0.65), radius: 5)
                 }
-                .font(.system(size: 26, weight: .semibold))
-                .tracking(-0.5)
+                .font(.system(size: 28, weight: .bold))
+                .tracking(-0.6)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
@@ -258,6 +259,7 @@ extension Home {
                 alarmsPill
             }
             .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: 52)
         }
 
@@ -280,7 +282,7 @@ extension Home {
                                     .frame(maxWidth: .infinity)
                             }
                             glucoseView
-                                .frame(maxWidth: 280)
+                                .frame(maxWidth: .infinity)
                         }
                         .padding(.horizontal, 16)
                     }
@@ -527,7 +529,7 @@ extension Home {
                 .foregroundStyle(Color.white)
                 .frame(width: 54, height: 54)
                 .background {
-                    LiquidFireV15MenuBackground(animated: true, fallback: Color(red: 0.65, green: 0.03, blue: 0))
+                    LiquidFireV15MenuBackground(animated: true, fallback: Color(red: 0.65, green: 0.03, blue: 0), treatment: true)
                 }
                 .contentShape(Rectangle())
                 .onTapGesture {

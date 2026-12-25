@@ -91,21 +91,20 @@ struct LoopView: View {
 
     var body: some View {
         VStack(spacing: 5) {
-            HStack(spacing: 6) {
+            HStack(spacing: 7) {
                 loopStatus
-                Text("Loop")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(Color.primary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Loop")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Color.primary)
+                    Text(flameStatusText)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(flameStatusColor)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
+                }
+                Spacer(minLength: 0)
             }
-            Text(flameStatusText)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(flameStatusColor)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(flameStatusColor, lineWidth: 1.3))
-
             Text(flameDetailText)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Color.primary.opacity(0.9))

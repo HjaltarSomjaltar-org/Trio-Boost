@@ -32,18 +32,35 @@ struct PumpView: View {
     }
 
     var body: some View {
-        VStack(alignment: .center, spacing: 5) {
-            Text("Pump")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(Color.primary)
-                .accessibilityHidden(true)
-            pumpDetails
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 9) {
+                Image(systemName: "syringe")
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(Color.primary)
+                    .accessibilityHidden(true)
+                Divider()
+                    .frame(height: 46)
+                    .accessibilityHidden(true)
+                pumpReadout
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            pumpReadout
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 88)
         .flamePanel()
         .contentShape(Capsule())
+    }
+
+    private var pumpReadout: some View {
+        VStack(alignment: .center, spacing: 5) {
+            Text("Pump")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.primary)
+                .accessibilityHidden(true)
+            pumpDetails
+        }
     }
 
     @ViewBuilder private var pumpDetails: some View {

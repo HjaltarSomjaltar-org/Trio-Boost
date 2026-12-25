@@ -95,7 +95,7 @@ extension Home.RootView {
     }
 
     private var liveMealPanel: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 0) {
             darkFireMetric(
                 title: "IOB",
                 value: state.currentIOB.formattedIOB() + " U",
@@ -104,8 +104,13 @@ extension Home.RootView {
                 spokenLabel: "Insulin on board",
                 spokenValue: state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U")
             )
+            Divider()
+                .frame(height: 30)
+                .overlay(Color.secondary.opacity(0.30))
+                .accessibilityHidden(true)
             darkFireBasalPanel
         }
+        .flamePanel()
         .padding(.horizontal, 16)
     }
 
@@ -132,7 +137,6 @@ extension Home.RootView {
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity)
         .frame(height: 52)
-        .flamePanel()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(spokenLabel))
         .accessibilityValue(Text(spokenValue))

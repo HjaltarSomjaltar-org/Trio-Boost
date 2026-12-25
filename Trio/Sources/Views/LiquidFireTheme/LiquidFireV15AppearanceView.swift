@@ -28,13 +28,13 @@ struct LiquidFireV15AppearanceView: View {
             } header: {
                 Text("Visual preferences")
             } footer: {
-                Text("Liquid Fire applies in Dark Mode. Reduced transparency and increased contrast preserve the original Trio surfaces. These options do not control therapy.")
+                Text("Obsidian Nova applies in Dark Mode. Reduced transparency and increased contrast preserve the original Trio surfaces. These options do not control therapy.")
             }
             .listRowBackground(LiquidFireV15MenuBackground())
         }
         .scrollContentBackground(.hidden)
         .background(LiquidFireV15ScreenBackground(fallback: Color(.systemGroupedBackground)))
-        .navigationTitle("Liquid Fire V15")
+        .navigationTitle("Obsidian Nova")
     }
 
     private func slider(_ label: String, value: Binding<Double>) -> some View {

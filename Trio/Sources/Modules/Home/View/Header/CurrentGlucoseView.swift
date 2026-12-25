@@ -93,10 +93,12 @@ struct CurrentGlucoseView: View {
                 .padding(.horizontal, 4)
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 5)
-        .frame(maxWidth: .infinity, minHeight: 96)
-        .flamePanel()
+        .padding(.horizontal, 25)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 112)
+        .background {
+            ObsidianNovaSurface(kind: .hero, animated: true)
+        }
         .overlay(alignment: .bottom) {
             if let tag = tagLabel {
                 SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
@@ -179,34 +181,42 @@ struct CurrentGlucoseView: View {
     }
 
     @ViewBuilder private func bobbleContent() -> some View {
-        VStack(spacing: 2) {
+        HStack(alignment: .center, spacing: 12) {
             if let glucoseValue = glucose.last?.glucose, isReadingFresh {
                 let displayGlucose = Decimal(glucoseValue).formatted(for: units)
                 let bgColor = glucoseColor(for: glucoseValue)
 
                 Text(glucoseValue == 400 ? "HIGH" : displayGlucose)
-                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                    .font(.system(size: 68, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(bgColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.52)
+                    .layoutPriority(1)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
+                        if let arrow = flameTrendArrow { Text(arrow) }
+                        Text(delta)
+                    }
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
                     .foregroundStyle(bgColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
-
-                HStack(spacing: 6) {
-                    if let arrow = flameTrendArrow {
-                        Text(arrow)
-                    }
-                    Text(delta)
-                }
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .foregroundStyle(bgColor)
-
-                if let date = glucose.last?.date {
-                    Text(date.formattedTimeAgo())
-                        .font(.system(size: 13, weight: .medium))
+                    Text(units.rawValue)
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(Color.secondary)
+                    if let date = glucose.last?.date {
+                        Text(date.formattedTimeAgo())
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(Color.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
                 }
             } else {
                 Text("– –")
-                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                    .font(.system(size: 62, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.secondary)
             }
         }
