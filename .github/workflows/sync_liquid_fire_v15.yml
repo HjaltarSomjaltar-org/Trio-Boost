@@ -1,0 +1,39 @@
+name: Sync Liquid Fire V15 with Diabettech (review branch)
+run-name: Liquid Fire V15 upstream sync review
+on:
+  push:
+    branches: [liquid-fire-v15-sync]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: liquid-fire-v15-upstream-review
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'HjaltarSomjaltar-org/Trio-Boost' && github.ref == 'refs/heads/liquid-fire-v15-sync'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout latest staging branch
+        uses: actions/checkout@v5
+        with:
+          ref: liquid-fire-v15-sync
+          fetch-depth: 0
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Merge upstream only into staging
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/sync-liquid-fire-v15.sh --push | tee "$RUNNER_TEMP/v15-sync-summary.txt"
+      - name: Record staging HEAD
+        if: always()
+        run: |
+          echo "Staging commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Review: https://github.com/$GITHUB_REPOSITORY/compare/liquid-fire-v15...liquid-fire-v15-sync" >> "$GITHUB_STEP_SUMMARY"
