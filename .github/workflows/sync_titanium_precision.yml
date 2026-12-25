@@ -1,0 +1,39 @@
+name: Sync Titanium Precision with Diabettech (review branch)
+run-name: Titanium Precision upstream sync review
+on:
+  push:
+    branches: [titanium-precision-sync]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: titanium-precision-upstream-review
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'HjaltarSomjaltar-org/Trio-Boost' && github.ref == 'refs/heads/titanium-precision-sync'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout latest staging branch
+        uses: actions/checkout@v5
+        with:
+          ref: titanium-precision-sync
+          fetch-depth: 0
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Merge upstream only into staging
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/sync-titanium-precision.sh --push | tee "$RUNNER_TEMP/titanium-sync-summary.txt"
+      - name: Record staging HEAD
+        if: always()
+        run: |
+          echo "Staging commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Review: https://github.com/$GITHUB_REPOSITORY/compare/titanium-precision...titanium-precision-sync" >> "$GITHUB_STEP_SUMMARY"
