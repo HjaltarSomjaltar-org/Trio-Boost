@@ -106,7 +106,7 @@ extension Home {
             }
 
             .frame(width: max(geo.size.width - 16, 1), height: chartHeight)
-            .modifier(DarkFireWidgetGlass(shape: Capsule(), chartFlames: true))
+            .modifier(DarkFireWidgetGlass(shape: RoundedRectangle(cornerRadius: 8, style: .continuous), chartFlames: true))
             .overlay(alignment: .trailing) {
                 chartInfoButton
             }
@@ -460,7 +460,7 @@ extension Home {
                             systemImage: "gear"
                         ).accessibilityLabel(Text("Settings")) }.tag(3)
                 }
-                .tint(Color(red: 1.0, green: 0.188, blue: 0.125))
+                .tint(Color.liquidFireV15TabTint(colorScheme))
 
                 // fixed distance from the physical screen bottom; immune to
                 // safe-area changes (keyboard, accessories)
@@ -468,22 +468,7 @@ extension Home {
                     if colorScheme == .dark &&
                         UIDevice.current.userInterfaceIdiom == .phone &&
                         geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing == 0 {
-                        Capsule()
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [
-                                        Color(red: 1, green: 0.96, blue: 0.55),
-                                        Color(red: 1, green: 0.65, blue: 0.02),
-                                        Color(red: 1, green: 0.20, blue: 0.01),
-                                        Color.red
-                                    ],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                ),
-                                lineWidth: 1.8
-                            )
-                            .shadow(color: .orange.opacity(0.65), radius: 4)
-                            .shadow(color: .red.opacity(0.85), radius: 9)
+                        LiquidFireV15NavigationRim()
                             .frame(width: max(geo.size.width - 32, 1), height: 62)
                             .position(x: geo.size.width / 2, y: geo.size.height - 52)
                             .allowsHitTesting(false)
@@ -542,33 +527,8 @@ extension Home {
                 .foregroundStyle(Color.white)
                 .frame(width: 54, height: 54)
                 .background {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    Color(red: 0.65, green: 0.03, blue: 0),
-                                    Color(red: 1, green: 0.18, blue: 0),
-                                    Color(red: 1, green: 0.55, blue: 0.02)
-                                ],
-                                center: .center,
-                                startRadius: 4,
-                                endRadius: 29
-                            )
-                        )
+                    LiquidFireV15MenuBackground(animated: true, fallback: Color(red: 0.65, green: 0.03, blue: 0))
                 }
-                .overlay {
-                    Circle()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [.yellow, .orange, .red],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1.8
-                        )
-                }
-                .shadow(color: .red.opacity(0.85), radius: 8)
-                .shadow(color: .orange.opacity(0.45), radius: 4)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     state.showModal(for: .treatmentView)
@@ -660,7 +620,7 @@ extension Home {
                             systemImage: "gear"
                         ) }.tag(3)
                 }
-                .tint(Color(red: 1.0, green: 0.188, blue: 0.125))
+                .tint(Color.liquidFireV15TabTint(colorScheme))
 
                 treatmentButton
             }.ignoresSafeArea(.keyboard, edges: .bottom).blur(radius: state.waitForSuggestion ? 8 : 0)

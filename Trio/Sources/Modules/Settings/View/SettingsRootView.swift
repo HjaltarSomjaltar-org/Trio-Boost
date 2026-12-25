@@ -282,6 +282,15 @@ extension Settings {
                     )
                     .listRowBackground(DarkFireMenuBackground())
 
+                    Section {
+                        NavigationLink(destination: LiquidFireV15AppearanceView()) {
+                            Label("Liquid Fire V15", systemImage: "flame.fill")
+                        }
+                    } header: {
+                        Text("Appearance")
+                    }
+                    .listRowBackground(DarkFireMenuBackground())
+
                     Section(
                         content: {
                             NavigationLink(destination: ReportProblemView(state: state)) {

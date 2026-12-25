@@ -104,7 +104,7 @@ struct LoopView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
-                .overlay(Capsule().strokeBorder(flameStatusColor, lineWidth: 1.3))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(flameStatusColor, lineWidth: 1.3))
 
             Text(flameDetailText)
                 .font(.system(size: 12, weight: .medium))

@@ -189,7 +189,7 @@ extension Home.RootView {
                     .padding(.horizontal, 10)
                     .foregroundStyle(.secondary)
                     .overlay(
-                        Capsule()
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .stroke(Color.primary.opacity(0.4), lineWidth: 2)
                     )
                 } else {
