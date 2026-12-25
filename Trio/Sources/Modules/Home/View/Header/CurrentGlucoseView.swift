@@ -82,17 +82,15 @@ struct CurrentGlucoseView: View {
 
     @ViewBuilder private func bobbleAndTag() -> some View {
         VStack(spacing: 3) {
-            HStack(spacing: 6) {
-                bobbleContent()
+            bobbleContent()
 
-                if let progress = cgmProgress, shouldShowArc {
-                    SensorLifecycleArcView(
-                        progress: progress.percentComplete,
-                        progressState: progress.progressState
-                    )
-                    .scaleEffect(0.30)
-                    .frame(width: 48, height: 48)
-                }
+            if let progress = cgmProgress, shouldShowArc {
+                SensorLifecycleArcView(
+                    progress: progress.percentComplete,
+                    progressState: progress.progressState
+                )
+                .frame(height: 4)
+                .padding(.horizontal, 4)
             }
         }
         .padding(.horizontal, 18)
@@ -413,16 +411,13 @@ struct CircleShape: View {
     let gradient: AngularGradient
 
     var body: some View {
-        Circle()
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
             .stroke(gradient, lineWidth: 6)
             .background {
                 if colorScheme == .dark {
-                    Color.clear.modifier(DarkFireWidgetGlass(
-                        shape: Circle(),
-                        compact: true
-                    ))
+                    LiquidFireV15MenuBackground()
                 } else {
-                    Circle().fill(Color.chart)
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.chart)
                 }
             }
             .frame(width: 130, height: 130)

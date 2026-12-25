@@ -2,16 +2,14 @@ import LoopKit
 import LoopKitUI
 import SwiftUI
 
-/// Concentric outer ring around the glucose bobble that counts down: the arc
-/// starts full and drains back toward 12 o'clock as the phase elapses, since
-/// warmup, grace period, and lifetime are all countdowns. A faint track stays
-/// behind the arc so the footprint remains visible when nearly depleted.
+/// Flat V15 sensor lifecycle bar. The countdown fraction and state colors
+/// match the previous arc; no sensor logic or thresholds change.
 struct SensorLifecycleArcView: View {
     /// Elapsed fraction of the lifecycle phase (LoopKit `percentComplete`).
     let progress: Double
     let progressState: DeviceLifecycleProgressState
 
-    /// Outer diameter — bobble is ~130pt; arc sits 10pt outside the ring stroke.
+    /// Retained for compatibility with existing callers; V15 uses a 4pt bar.
     static let diameter: CGFloat = 146
     static let strokeWidth: CGFloat = 4
 
@@ -29,24 +27,25 @@ struct SensorLifecycleArcView: View {
     }
 
     var body: some View {
-        ZStack {
-            Circle()
-                .stroke(Color.secondary.opacity(0.4), lineWidth: Self.strokeWidth)
-
-            Circle()
-                .trim(from: 0, to: 1 - max(0, min(1, progress)))
-                .stroke(arcColor, style: StrokeStyle(lineWidth: Self.strokeWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                // mirror: the arc extends counterclockwise and drains back into 12 o'clock
-                .scaleEffect(x: -1)
-                .animation(.easeInOut(duration: 0.25), value: progress)
+        GeometryReader { geo in
+            let remaining = 1 - max(0, min(1, progress))
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Color.secondary.opacity(0.4))
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(arcColor)
+                    .frame(width: geo.size.width * CGFloat(remaining))
+                    .animation(.easeInOut(duration: 0.25), value: progress)
+            }
         }
-        .frame(width: Self.diameter, height: Self.diameter)
+        .frame(height: Self.strokeWidth)
         .allowsHitTesting(false)
+        .accessibilityLabel(Text("Sensor lifecycle progress"))
+        .accessibilityValue(Text(1 - max(0, min(1, progress)), format: .percent.precision(.fractionLength(0))))
     }
 }
 
-#Preview("Arc — progress states") {
+#Preview("Bar — progress states") {
     VStack(spacing: 24) {
         SensorLifecycleArcView(progress: 0.15, progressState: .normalCGM) // nearly full
         SensorLifecycleArcView(progress: 0.55, progressState: .normalCGM)
