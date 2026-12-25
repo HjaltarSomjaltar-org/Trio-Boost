@@ -119,15 +119,15 @@ struct ChartLegendView: View {
                                             "Colored dots represent original CGM glucose readings. The gray line represents glucose smoothed using Adaptive Smoothing (UKF). Smoothed values may differ from actual CGM readings."
                                         )
                                         Text(
-                                            "Glucose values use the Dark Fire dynamic color palette."
+                                            "Glucose values use the existing dynamic glucose color palette."
                                         )
                                     } else {
                                         Text(
-                                            "Displays real-time glucose readings from your CGM. Glucose values use the Dark Fire dynamic color palette."
+                                            "Displays real-time glucose readings from your CGM. Glucose values use the existing dynamic glucose color palette."
                                         )
                                     }
                                     Text(
-                                        "Dark Fire uses the same glucose colors across the dashboard and chart."
+                                        "Titanium Precision uses the same glucose colors across the dashboard and chart."
                                     )
                                     if state.settingsManager.settings.smoothGlucose {
                                         Text(
@@ -161,12 +161,17 @@ struct ChartLegendView: View {
                             )
 
                             DefinitionRow(
-                                term: String(localized: "Bolus / SMB"),
-                                definition: Text(
-                                    "Shows insulin delivered by the pump, including automated super-micro-boluses and manual boluses. Downward blue arrows represent these doses."
-                                ),
+                                term: String(localized: "Bolus"),
+                                definition: Text("Downward arrow markers represent non-SMB insulin doses delivered by the pump."),
                                 color: Color.insulin,
                                 iconString: "arrowtriangle.down.fill"
+                            )
+
+                            DefinitionRow(
+                                term: String(localized: "SMB"),
+                                definition: Text("Hexagonal bolt markers represent automated super-micro-boluses. The marker height and dose color retain the same meaning as the original chart."),
+                                color: Color.insulin,
+                                iconString: "hexagon"
                             )
 
                             DefinitionRow(

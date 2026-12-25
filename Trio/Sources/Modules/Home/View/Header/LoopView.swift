@@ -91,10 +91,10 @@ struct LoopView: View {
 
     var body: some View {
         VStack(spacing: 5) {
-            HStack(spacing: 6) {
+            HStack(spacing: 3) {
                 loopStatus
                 Text("Loop")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.primary)
             }
             Text(flameStatusText)
@@ -102,21 +102,19 @@ struct LoopView: View {
                 .foregroundStyle(flameStatusColor)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(flameStatusColor, lineWidth: 1.3))
+                .minimumScaleFactor(0.75)
 
-            Text(flameDetailText)
-                .font(.system(size: 12, weight: .medium))
+            Text(flameDetailText.replacingOccurrences(of: " · ", with: "\n"))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Color.primary.opacity(0.9))
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
                 .minimumScaleFactor(0.75)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 3)
         .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 88)
-        .flamePanel()
-        .contentShape(Capsule())
+        .frame(maxWidth: .infinity, minHeight: 100)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(loopAccessibilityLabel + ", Eventual glucose " + eventualGlucoseSpoken))
     }

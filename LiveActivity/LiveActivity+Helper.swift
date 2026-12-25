@@ -339,82 +339,51 @@ enum DarkFireLiveActivityPalette {
 
 // MARK: - Dark Fire V4 Live Activity Background
 
+// Titanium Precision lock-screen bezel. Keep system-compatible corner
+// geometry and all existing medical foreground colors and expiry states.
 struct DarkFireLiveActivityBackground: View {
-    var body: some View {
-        let shape = RoundedRectangle(
-            cornerRadius: 24,
-            style: .continuous
-        )
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
-        shape
-            .fill(Color.black)
-            .overlay {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return ZStack {
+            shape.fill(Color.black)
+            if !reduceTransparency && contrast != .increased {
                 shape.fill(
-                    RadialGradient(
-                        colors: [
-                            Color.orange.opacity(0.38),
-                            Color.clear
-                        ],
-                        center: .topLeading,
-                        startRadius: 0,
-                        endRadius: 150
-                    )
+                    LinearGradient(colors: [
+                        Color(white: 0.36), Color(white: 0.14), Color(white: 0.43),
+                        Color(white: 0.12)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing)
                 )
-            }
-            .overlay {
-                shape.fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.55, green: 0.19, blue: 0.04)
-                                .opacity(0.08),
-                            Color.clear
-                        ],
-                        center: .bottomTrailing,
-                        startRadius: 0,
-                        endRadius: 120
-                    )
-                )
-            }
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 1.0, green: 0.96, blue: 0.55),
-                            Color.orange,
-                            Color.red
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.7
-                )
-            }
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [.yellow.opacity(0.65), .orange.opacity(0.25), .clear],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    lineWidth: 5
-                )
-                .blur(radius: 3)
+                Canvas { context, size in
+                    var grain = Path()
+                    for x in stride(from: -size.height, through: size.width, by: 3.5) {
+                        grain.move(to: CGPoint(x: x, y: size.height))
+                        grain.addLine(to: CGPoint(x: x + size.height, y: 0))
+                    }
+                    context.stroke(grain, with: .color(Color.white.opacity(0.055)), lineWidth: 0.5)
+                }
                 .clipShape(shape)
+                shape.fill(
+                    LinearGradient(colors: [
+                        Color(white: 0.075), Color(white: 0.025), Color(white: 0.06)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
+                .padding(3.2)
+                shape.strokeBorder(
+                    LinearGradient(colors: [
+                        Color(white: 0.76), Color(white: 0.28), Color(white: 0.52)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1.2
+                )
+                shape.strokeBorder(Color.black.opacity(0.85), lineWidth: 1)
+                    .padding(3.2)
+            } else {
+                shape.strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
             }
-            .overlay(alignment: .top) {
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [.clear, .white.opacity(0.22), .clear],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(height: 1.5)
-                    .padding(.horizontal, 28)
-                    .padding(.top, 3)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

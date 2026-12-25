@@ -131,3 +131,27 @@ half4 moltenLava(
         color.a
     );
 }
+
+
+// Titanium Precision: static directional micrograin and satin-metal sheen.
+// The shader affects decorative surfaces only and preserves source alpha.
+[[ stitchable ]]
+half4 titaniumBrushedMetal(float2 position, half4 color, float2 size,
+                           float textureAmount, float sheen, float mode) {
+    float2 uv = position / max(size, float2(1.0));
+    // Long diagonal grain, physically suggestive of machined brushed titanium.
+    float2 grainUV = float2(position.x * 0.75 + position.y * 0.42,
+                            position.y * 0.78 - position.x * 0.36);
+    float longGrain = lavaNoise(float2(grainUV.x * 0.055, grainUV.y * 3.9));
+    float fineGrain = lavaHash(floor(grainUV * 2.7));
+    float micro = (longGrain - 0.5) * 0.085 + (fineGrain - 0.5) * 0.016;
+    float lightCenter = uv.x * 0.78 + uv.y * 0.37 - 0.50;
+    float satin = exp(-lightCenter * lightCenter * 14.0);
+    float secondary = exp(-pow((uv.x - uv.y * 0.42 - 0.68) * 3.1, 2.0));
+    float base = mode < 0.5 ? 0.021 : (mode > 1.9 ? 0.29 : (mode > 1.4 ? 0.15 : 0.055));
+    float specular = mode < 0.5 ? 0.065 : (mode > 1.9 ? 0.23 : 0.085);
+    float gray = base + (specular * satin + secondary * 0.022) * sheen
+        + micro * clamp(textureAmount, 0.0, 1.0);
+    float3 titanium = float3(gray * 1.006, gray, gray * 0.99);
+    return half4(half3(clamp(titanium, 0.0, 1.0)) * color.a, color.a);
+}

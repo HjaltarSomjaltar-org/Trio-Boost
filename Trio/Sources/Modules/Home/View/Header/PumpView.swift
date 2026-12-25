@@ -33,17 +33,19 @@ struct PumpView: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: 5) {
-            Text("Pump")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(Color.primary)
-                .accessibilityHidden(true)
+            HStack(spacing: 3) {
+                Image(systemName: "cross.vial.fill")
+                    .font(.system(size: 12, weight: .medium))
+                Text("Pump").font(.system(size: 15, weight: .semibold))
+            }
+            .foregroundStyle(Color.primary)
+            .accessibilityHidden(true)
             pumpDetails
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 3)
         .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 88)
-        .flamePanel()
-        .contentShape(Capsule())
+        .frame(maxWidth: .infinity, minHeight: 100)
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder private var pumpDetails: some View {
@@ -76,20 +78,22 @@ struct PumpView: View {
                     HStack {
                         if reservoir == 0xDEAD_BEEF {
                             Text("50+ " + String(localized: "U", comment: "Insulin unit"))
-                                .font(.system(size: 23))
+                                .font(.system(size: 21))
                                 .fontWeight(.bold)
-                                .fontDesign(.rounded)
+                                .fontDesign(.default)
                         } else {
                             Text(
                                 Formatter.integerFormatter
                                     .string(from: reservoir as NSNumber)! + String(localized: " U", comment: "Insulin unit")
                             )
-                            .font(.system(size: 23))
+                            .font(.system(size: 21))
                             .fontWeight(.bold)
-                            .fontDesign(.rounded)
+                            .fontDesign(.default)
                         }
                     }
                     .foregroundStyle(reservoirColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Reservoir"))
                     .accessibilityValue(Text(reservoirAccessibilityValue))
@@ -101,7 +105,7 @@ struct PumpView: View {
                             .font(.callout)
                             .foregroundStyle(batteryColor)
                         Text(((battery.first?.percent ?? 100) / 100).formatted(.wholePercent))
-                            .font(.callout).fontWeight(.bold).fontDesign(.rounded)
+                            .font(.callout).fontWeight(.bold).fontDesign(.default)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Pump battery"))
@@ -127,7 +131,7 @@ struct PumpView: View {
             Text(remainingTimeString)
                 .font(date.timeIntervalSince(timerDate) > 0 ? .callout : .subheadline)
                 .fontWeight(.bold)
-                .fontDesign(.rounded)
+                .fontDesign(.default)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(timerColor)

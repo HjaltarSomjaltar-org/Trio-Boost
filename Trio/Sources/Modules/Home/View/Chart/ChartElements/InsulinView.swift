@@ -57,19 +57,21 @@ struct InsulinView: ChartContent {
                         spacing: MainChartHelper.Config.bolusBarSpacing
                     ) {
                         VStack(spacing: MainChartHelper.Config.bolusAnnotationSpacing) {
-                            DownArrowBarShape()
-                                .fill(bolusColor)
-                                .frame(
-                                    width: MainChartHelper.bolusBarWidth(
-                                        amount: dose,
-                                        minimumSMB: MainChartHelper.Config.smbWidthThreshold,
-                                        screenHours: screenHours
-                                    ),
-                                    height: MainChartHelper.bolusBarHeight(
-                                        amount: dose,
-                                        maxAmount: maxBolusValue
-                                    )
-                                )
+                            let width = MainChartHelper.bolusBarWidth(
+                                amount: dose,
+                                minimumSMB: MainChartHelper.Config.smbWidthThreshold,
+                                screenHours: screenHours
+                            )
+                            let height = MainChartHelper.bolusBarHeight(amount: dose, maxAmount: maxBolusValue)
+                            if insulin.bolus?.isSMB == true {
+                                TitaniumSMBBoltShape(stemWidth: width)
+                                    .fill(bolusColor, style: FillStyle(eoFill: true))
+                                    .frame(width: min(width * (screenHours <= 3 ? 1.8 : 1.15), 6), height: height)
+                            } else {
+                                DownArrowBarShape()
+                                    .fill(bolusColor)
+                                    .frame(width: width, height: height)
+                            }
                         }
                     }
                 }

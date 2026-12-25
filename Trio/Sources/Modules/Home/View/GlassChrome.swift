@@ -282,7 +282,7 @@ struct DarkFireStartupLogo: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            LiquidFireFlame(size: flameSize)
+            TitaniumPrecisionLogo(size: flameSize)
                 .rotationEffect(.degrees(flameRotation))
 
             HStack(spacing: 7) {
@@ -292,7 +292,7 @@ struct DarkFireStartupLogo: View {
                 Text("Boost")
                     .foregroundStyle(
                         LinearGradient(
-                            colors: [Color(red: 1, green: 0.25, blue: 0.12), .red],
+                            colors: [Color(white: 0.92), Color(red: 0.69, green: 0.60, blue: 0.49), Color(white: 0.70)],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -303,7 +303,7 @@ struct DarkFireStartupLogo: View {
             .lineLimit(1)
             .minimumScaleFactor(0.65)
 
-            Text("LIQUID FIRE V15")
+            Text("TITANIUM PRECISION")
                 .font(.system(size: 10, weight: .medium))
                 .tracking(3)
                 .foregroundStyle(Color.orange)
@@ -410,61 +410,26 @@ struct LiquidFireFlame: View {
 
 struct LiquidFireActionBackground: View {
     let color: Color
-
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 8)
-
-        if colorScheme == .dark {
-            shape.fill(Color.black)
-                .overlay {
-                    shape.fill(color.opacity(0.35))
-                }
-                .overlay {
-                    if !reduceTransparency && contrast != .increased {
-                        shape.strokeBorder(color, lineWidth: 12)
-                            .blur(radius: 8)
-                            .opacity(0.65)
-                            .clipShape(shape)
+        Group {
+            if colorScheme == .dark {
+                TitaniumPrecisionSurface(kind: .key)
+                    .overlay {
+                        TitaniumPrecisionShape(kind: .key).fill(color.opacity(0.23))
                     }
-                }
-                .overlay {
-                    if !reduceTransparency && contrast != .increased {
-                        GeometryReader { geo in
-                            Path { path in
-                                let w = geo.size.width
-                                let h = geo.size.height
-                                path.move(to: CGPoint(x: 0, y: h * 0.4))
-                                path.addQuadCurve(
-                                    to: CGPoint(x: w, y: h * 0.4),
-                                    control: CGPoint(x: w * 0.5, y: -h * 0.3)
-                                )
-                                path.addQuadCurve(
-                                    to: CGPoint(x: 0, y: h * 0.4),
-                                    control: CGPoint(x: w * 0.5, y: h * 0.15)
-                                )
-                                path.closeSubpath()
-                            }
-                            .fill(Color.white.opacity(0.14))
-                        }
-                        .clipShape(shape)
+                    .overlay {
+                        TitaniumPrecisionShape(kind: .key)
+                            .stroke(color, lineWidth: contrast == .increased ? 3 : 1.8)
+                            .padding(1)
                     }
-                }
-                .overlay {
-                    shape.strokeBorder(
-                        color,
-                        lineWidth: contrast == .increased ? 3 : 1.8
-                    )
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        } else {
-            shape.fill(color)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            } else {
+                RoundedRectangle(cornerRadius: 8).fill(color)
+            }
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

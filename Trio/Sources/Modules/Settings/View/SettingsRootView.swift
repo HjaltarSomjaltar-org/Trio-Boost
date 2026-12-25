@@ -284,7 +284,7 @@ extension Settings {
 
                     Section {
                         NavigationLink(destination: LiquidFireV15AppearanceView()) {
-                            Label("Liquid Fire V15", systemImage: "flame.fill")
+                            Label("Titanium Precision", systemImage: "hexagon")
                         }
                     } header: {
                         Text("Appearance")

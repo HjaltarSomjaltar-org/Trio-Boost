@@ -271,7 +271,7 @@ struct LiveActivityExpandedBottomView: View {
             .overlay(alignment: .bottom) {
                 Capsule()
                     .fill(LinearGradient(
-                        colors: [.yellow, .orange, .red, .clear],
+                        colors: [.clear, Color(white: 0.72), Color(white: 0.32), .clear],
                         startPoint: .leading,
                         endPoint: .trailing
                     ))

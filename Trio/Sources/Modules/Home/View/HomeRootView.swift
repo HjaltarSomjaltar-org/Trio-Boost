@@ -79,12 +79,11 @@ extension Home {
                 HomeLayout.chartMinHeight
             )
             let panelWidth = max(geo.size.width - 16, 1)
-            let chartHeight = min(availableHeight, panelWidth * 0.80)
-            let radius = min(panelWidth, chartHeight) / 2
-            let verticalInset = max(30, radius * 0.18 + 8)
-            let horizontalInset = max(52, radius * 0.44 + 8)
+            let chartHeight = min(availableHeight, panelWidth * 1.65)
+            // Flat rectangular plotting area; eliminate the V5 oval's large margins.
+            let horizontalInset: CGFloat = 14
             let innerWidth = max(panelWidth - 2 * horizontalInset, 1)
-            let innerHeight = max(chartHeight - 2 * verticalInset, 1)
+            let innerHeight = max(chartHeight - 44, 1)
 
             ZStack {
                 MainChartView(
@@ -105,31 +104,29 @@ extension Home {
                 )
             }
 
-            .frame(width: max(geo.size.width - 16, 1), height: chartHeight)
+            .padding(.bottom, 12)
+            .frame(width: panelWidth, height: chartHeight, alignment: .bottom)
             .modifier(DarkFireWidgetGlass(shape: RoundedRectangle(cornerRadius: 8, style: .continuous), chartFlames: true))
-            .overlay(alignment: .trailing) {
-                chartInfoButton
-            }
             .overlay(alignment: .top) {
-                if let profileName = state.activeTherapyProfileName {
-                    HStack(spacing: 3) {
-                        Image(systemName: "person.crop.circle")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text(profileName)
-                            .font(.system(size: 13, weight: .semibold))
-                            .fontDesign(.rounded)
-                            .lineLimit(1)
+                HStack(spacing: 6) {
+                    darkFireBasalPanel
+                        .layoutPriority(1)
+                    Spacer(minLength: 4)
+                    if let profileName = state.activeTherapyProfileName {
+                        HStack(spacing: 3) {
+                            Image(systemName: "person.crop.circle")
+                            Text(profileName).lineLimit(1).minimumScaleFactor(0.70)
+                        }
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("Active profile \(profileName)"))
                     }
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .glassMaterialFill(Capsule())
-                    .frame(height: chartHeight * 0.10)
-                    .padding(.horizontal, horizontalInset)
-                    .padding(.top, 2)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("Active profile \(profileName)"))
+                    chartInfoButton
                 }
+                .padding(.leading, 14)
+                .padding(.trailing, 4)
+                .frame(height: 32)
             }
         }
 
@@ -142,7 +139,7 @@ extension Home {
                     .font(.callout)
                     .fontWeight(.semibold)
                     .foregroundStyle(.primary)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 27, height: 27)
                     .overlay(
                         Circle()
                             .stroke(Color.primary.opacity(0.4), lineWidth: 2)
@@ -234,7 +231,7 @@ extension Home {
 
         private var darkFireLogo: some View {
             HStack(spacing: 7) {
-                LiquidFireFlame(size: 29)
+                TitaniumPrecisionLogo(size: 35)
 
                 HStack(spacing: 3) {
                     Text("Trio")
@@ -242,22 +239,22 @@ extension Home {
                     Text("Boost")
                         .foregroundStyle(
                             LinearGradient(
-                                colors: [Color(red: 1, green: 0.25, blue: 0.12), Color.red],
+                                colors: [Color(white: 0.90), Color(red: 0.69, green: 0.60, blue: 0.49), Color(white: 0.70)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
-                        .shadow(color: .red.opacity(0.65), radius: 5)
+                        .shadow(color: .black.opacity(0.8), radius: 1, y: 1)
                 }
-                .font(.system(size: 26, weight: .semibold))
+                .font(.system(size: 28, weight: .bold))
                 .tracking(-0.5)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
                 Spacer(minLength: 8)
-                alarmsPill
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: 52)
         }
 
@@ -272,17 +269,25 @@ extension Home {
                     {
                         BluetoothRequiredView()
                     } else {
-                        VStack(spacing: 10) {
-                            HStack(alignment: .center, spacing: 10) {
-                                pumpView
-                                    .frame(maxWidth: .infinity)
-                                rightHeaderPanel()
-                                    .frame(maxWidth: .infinity)
-                            }
+                        HStack(alignment: .center, spacing: 0) {
+                            pumpView
+                                .frame(maxWidth: .infinity)
+                            TitaniumPrecisionSeparator()
+                                .frame(height: 90)
                             glucoseView
-                                .frame(maxWidth: 280)
+                                .frame(width: max(105, min(geo.size.width * 0.40, 260)))
+                            TitaniumPrecisionSeparator()
+                                .frame(height: 90)
+                            rightHeaderPanel()
+                                .frame(maxWidth: .infinity)
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .frame(minHeight: 126)
+                        .background {
+                            TitaniumPrecisionSurface(kind: .instrument)
+                        }
+                        .padding(.horizontal, 8)
                     }
                 }
                 // fixed slot: header state changes never reflow the zones below
@@ -525,9 +530,9 @@ extension Home {
             Image(systemName: "plus")
                 .font(.system(size: 27, weight: .semibold))
                 .foregroundStyle(Color.white)
-                .frame(width: 54, height: 54)
+                .frame(width: 62, height: 50)
                 .background {
-                    LiquidFireV15MenuBackground(animated: true, fallback: Color(red: 0.65, green: 0.03, blue: 0))
+                    LiquidFireV15MenuBackground(fallback: Color(white: 0.30), key: true)
                 }
                 .contentShape(Rectangle())
                 .onTapGesture {

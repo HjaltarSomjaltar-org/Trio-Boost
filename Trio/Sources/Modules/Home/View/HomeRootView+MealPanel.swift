@@ -95,7 +95,13 @@ extension Home.RootView {
     }
 
     private var liveMealPanel: some View {
-        HStack(spacing: 10) {
+        let cob = (
+            Formatter.decimalFormatterWithTwoFractionDigits.string(
+                from: NSNumber(value: state.enactedAndNonEnactedDeterminations.first?.cob ?? 0)
+            ) ?? "0"
+        ) + String(localized: " g", comment: "gram of carbs")
+
+        return HStack(spacing: 7) {
             darkFireMetric(
                 title: "IOB",
                 value: state.currentIOB.formattedIOB() + " U",
@@ -104,9 +110,21 @@ extension Home.RootView {
                 spokenLabel: "Insulin on board",
                 spokenValue: state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U")
             )
-            darkFireBasalPanel
+            .frame(maxWidth: .infinity)
+            TitaniumPrecisionSeparator().frame(height: 28)
+            darkFireMetric(
+                title: "COB", value: cob, icon: "fork.knife", color: .loopYellow,
+                spokenLabel: "Carbs on board", spokenValue: cob
+            )
+            .frame(maxWidth: .infinity)
+            TitaniumPrecisionSeparator().frame(height: 28)
+            alarmsPill
+                .fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
+        .frame(height: 44)
+        .background { TitaniumPrecisionSurface() }
+        .padding(.horizontal, 8)
     }
 
     private func darkFireMetric(
@@ -117,28 +135,26 @@ extension Home.RootView {
         spokenLabel: String,
         spokenValue: String
     ) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 5) {
-                Image(systemName: icon)
-                Text(title)
-            }
-            .font(.system(size: 13, weight: .semibold))
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(color)
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.secondary)
             Text(value)
-                .font(.system(size: 26, weight: .bold, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
+                .font(.system(size: 15, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(title == "COB" ? Color.primary : color)
         }
-        .foregroundStyle(color)
-        .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity)
-        .frame(height: 52)
-        .flamePanel()
+        .lineLimit(1)
+        .minimumScaleFactor(0.65)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(spokenLabel))
         .accessibilityValue(Text(spokenValue))
     }
 
-    @ViewBuilder private var darkFireBasalPanel: some View {
+    @ViewBuilder var darkFireBasalPanel: some View {
         switch state.activeBasalDelivery {
         case .none:
             darkFireMetric(title: "Basal", value: "--", icon: "waveform.path", color: .secondary, spokenLabel: "Basal delivery", spokenValue: "Unavailable")
