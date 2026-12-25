@@ -339,82 +339,49 @@ enum DarkFireLiveActivityPalette {
 
 // MARK: - Dark Fire V4 Live Activity Background
 
+// Obsidian Nova: restrained volcanic glass, with concentrated amber glints.
+// Static WidgetKit-safe artwork. No animation or clinical layer changes.
 struct DarkFireLiveActivityBackground: View {
-    var body: some View {
-        let shape = RoundedRectangle(
-            cornerRadius: 24,
-            style: .continuous
-        )
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
-        shape
-            .fill(Color.black)
-            .overlay {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return ZStack {
+            shape.fill(Color.black)
+            if !reduceTransparency && contrast != .increased {
                 shape.fill(
-                    RadialGradient(
-                        colors: [
-                            Color.orange.opacity(0.38),
-                            Color.clear
-                        ],
-                        center: .topLeading,
-                        startRadius: 0,
-                        endRadius: 150
-                    )
+                    LinearGradient(stops: [
+                        .init(color: Color(white: 0.26), location: 0),
+                        .init(color: Color(white: 0.07), location: 0.14),
+                        .init(color: Color.black, location: 0.46),
+                        .init(color: Color(white: 0.09), location: 0.81),
+                        .init(color: Color(red: 0.26, green: 0.09, blue: 0.025), location: 1)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing)
                 )
-            }
-            .overlay {
-                shape.fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.55, green: 0.19, blue: 0.04)
-                                .opacity(0.08),
-                            Color.clear
-                        ],
-                        center: .bottomTrailing,
-                        startRadius: 0,
-                        endRadius: 120
-                    )
-                )
-            }
-            .overlay {
+                shape.fill(Color.black.opacity(0.93)).padding(4.0)
                 shape.strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 1.0, green: 0.96, blue: 0.55),
-                            Color.orange,
-                            Color.red
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.7
+                    LinearGradient(stops: [
+                        .init(color: Color.white.opacity(0.62), location: 0),
+                        .init(color: Color.orange, location: 0.19),
+                        .init(color: Color(white: 0.16), location: 0.32),
+                        .init(color: Color(white: 0.50), location: 0.57),
+                        .init(color: Color(red: 1.0, green: 0.58, blue: 0.08), location: 0.88),
+                        .init(color: Color(red: 1.0, green: 0.24, blue: 0.02), location: 1)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 2.7
                 )
-            }
-            .overlay {
                 shape.strokeBorder(
-                    LinearGradient(
-                        colors: [.yellow.opacity(0.65), .orange.opacity(0.25), .clear],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    lineWidth: 5
+                    LinearGradient(colors: [.white.opacity(0.36), .clear, .white.opacity(0.24)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 0.8
                 )
-                .blur(radius: 3)
-                .clipShape(shape)
+                .padding(3.9)
+            } else {
+                shape.strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
             }
-            .overlay(alignment: .top) {
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [.clear, .white.opacity(0.22), .clear],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(height: 1.5)
-                    .padding(.horizontal, 28)
-                    .padding(.top, 3)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
