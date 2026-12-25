@@ -339,82 +339,60 @@ enum DarkFireLiveActivityPalette {
 
 // MARK: - Dark Fire V4 Live Activity Background
 
+// Static V15 molten-metal border for the system Live Activity viewport.
+// System corner clipping, foreground semantics and ActivityKit payload remain intact.
 struct DarkFireLiveActivityBackground: View {
-    var body: some View {
-        let shape = RoundedRectangle(
-            cornerRadius: 24,
-            style: .continuous
-        )
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
-        shape
-            .fill(Color.black)
-            .overlay {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return ZStack {
+            shape.fill(Color.black)
+            if !reduceTransparency && contrast != .increased {
                 shape.fill(
-                    RadialGradient(
-                        colors: [
-                            Color.orange.opacity(0.38),
-                            Color.clear
-                        ],
-                        center: .topLeading,
-                        startRadius: 0,
-                        endRadius: 150
-                    )
+                    LinearGradient(colors: [
+                        Color(red: 0.085, green: 0.032, blue: 0.013), .black,
+                        Color(red: 0.025, green: 0.009, blue: 0.004)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing)
                 )
-            }
-            .overlay {
-                shape.fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.55, green: 0.19, blue: 0.04)
-                                .opacity(0.08),
-                            Color.clear
-                        ],
-                        center: .bottomTrailing,
-                        startRadius: 0,
-                        endRadius: 120
-                    )
-                )
-            }
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 1.0, green: 0.96, blue: 0.55),
-                            Color.orange,
-                            Color.red
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.7
-                )
-            }
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [.yellow.opacity(0.65), .orange.opacity(0.25), .clear],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    lineWidth: 5
-                )
-                .blur(radius: 3)
+                // Shallow, irregular lava filaments stay at the edges, below all data.
+                Canvas { context, size in
+                    let w = size.width, h = size.height
+                    let colors: [Color] = [
+                        Color(red: 0.42, green: 0.028, blue: 0.003),
+                        Color(red: 0.87, green: 0.10, blue: 0.003),
+                        Color(red: 1.0, green: 0.35, blue: 0.015),
+                        Color(red: 1.0, green: 0.58, blue: 0.08)
+                    ]
+                    for band in 0..<4 {
+                        let shift = CGFloat(band) * 2.4
+                        var p = Path()
+                        p.move(to: CGPoint(x: -8, y: 4 + shift))
+                        p.addCurve(to: CGPoint(x: w * 0.50, y: 5 + shift),
+                                   control1: CGPoint(x: w * 0.13, y: 24 - shift),
+                                   control2: CGPoint(x: w * 0.34, y: -7 + shift))
+                        p.addCurve(to: CGPoint(x: w + 8, y: 6 + shift),
+                                   control1: CGPoint(x: w * 0.73, y: 12 - shift),
+                                   control2: CGPoint(x: w * 0.82, y: -3 + shift))
+                        p.move(to: CGPoint(x: -8, y: h - 4 - shift))
+                        p.addCurve(to: CGPoint(x: w + 8, y: h - 6 - shift),
+                                   control1: CGPoint(x: w * 0.35, y: h - 18 + shift),
+                                   control2: CGPoint(x: w * 0.65, y: h + 4 - shift))
+                        context.stroke(p, with: .color(colors[band].opacity(0.65)), lineWidth: 0.75)
+                    }
+                }
                 .clipShape(shape)
+                shape.strokeBorder(
+                    LinearGradient(colors: [.orange.opacity(0.8), .red.opacity(0.55), .orange.opacity(0.65)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1.2
+                )
+            } else {
+                shape.strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
             }
-            .overlay(alignment: .top) {
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [.clear, .white.opacity(0.22), .clear],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(height: 1.5)
-                    .padding(.horizontal, 28)
-                    .padding(.top, 3)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
