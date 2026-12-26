@@ -33,10 +33,14 @@ struct PumpView: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: 5) {
-            Text("Pump")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(Color.primary)
-                .accessibilityHidden(true)
+            HStack(spacing: 5) {
+                Image(systemName: "syringe")
+                    .foregroundStyle(Color.orange)
+                Text("Pump")
+                    .foregroundStyle(Color.primary)
+            }
+            .font(.system(size: 16, weight: .semibold))
+            .accessibilityHidden(true)
             pumpDetails
         }
         .padding(.horizontal, 12)

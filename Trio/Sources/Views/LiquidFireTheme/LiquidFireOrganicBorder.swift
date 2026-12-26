@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LiquidFireOrganicBorder: Shape {
-    var radius: CGFloat = 8
+    var radius: CGFloat = 18
     var phase: Double = 0
 
     var animatableData: Double {
@@ -13,10 +13,10 @@ struct LiquidFireOrganicBorder: Shape {
         let outer = rect.insetBy(dx: 1, dy: 1)
         let t = phase * 0.35
 
-        let left = CGFloat(4.55 + 2.34 * sin(t))
-        let right = CGFloat(4.55 + 2.34 * cos(t * 0.8))
-        let top = CGFloat(4.55 + 2.08 * sin(t + 1.4))
-        let bottom = CGFloat(4.55 + 2.08 * cos(t + 2.1))
+        let left = CGFloat(2.15 + 0.65 * sin(t))
+        let right = CGFloat(2.15 + 0.65 * cos(t * 0.8))
+        let top = CGFloat(2.15 + 0.55 * sin(t + 1.4))
+        let bottom = CGFloat(2.15 + 0.55 * cos(t + 2.1))
 
         let inner = CGRect(
             x: outer.minX + left,
@@ -31,7 +31,7 @@ struct LiquidFireOrganicBorder: Shape {
 
         path.addPath(
             LiquidFireOrganicShape(
-                radius: max(2, radius - 3)
+                radius: max(2, radius - 2)
             ).path(in: inner)
         )
 

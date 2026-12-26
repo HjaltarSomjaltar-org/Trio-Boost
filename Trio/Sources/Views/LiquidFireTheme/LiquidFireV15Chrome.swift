@@ -20,8 +20,12 @@ struct LiquidFireV15ScreenBackground<Fallback: View>: View {
                     // Always paint V15 in dark mode, including opaque/high-contrast
                     // accessibility modes. Dim the shader rather than removing it.
                     LiquidFireBackground(
-                        brightnessScale: contrast == .increased ? 0.36 : 0.64,
+                        brightnessScale: contrast == .increased ? 0.26 : 0.46,
                         forceStatic: reduceTransparency || contrast == .increased || scenePhase != .active
+                    )
+                    LinearGradient(
+                        colors: [.black.opacity(0.10), .black.opacity(0.34), .black.opacity(0.14)],
+                        startPoint: .top, endPoint: .bottom
                     )
                 }
             } else {
@@ -81,7 +85,7 @@ struct LiquidFireV15CardSurface: View {
         let shader = ShaderLibrary.moltenLava(
             .float2(geo.size),
             .float(Float(time)),
-            .float(Float(strength * (chart ? 0.64 : 1.0))),
+            .float(Float(strength * (chart ? 0.45 : 0.86))),
             .float(reflections && !chart && !prefersOpaque ? 1.0 : 0.0),
             .float2(Float(origin.x), Float(origin.y)),
             .float(LiquidFireConfiguration.cardHeat)
@@ -91,7 +95,7 @@ struct LiquidFireV15CardSurface: View {
             shape.fill(
                 LinearGradient(
                     colors: chart || contrast == .increased ? [.black, .black] : [
-                        Color(red: 0.075, green: 0.035, blue: 0.022),
+                        Color(red: 0.10, green: 0.048, blue: 0.03),
                         Color(red: 0.018, green: 0.012, blue: 0.010),
                         Color.black,
                         Color(red: 0.035, green: 0.015, blue: 0.008)
@@ -112,8 +116,8 @@ struct LiquidFireV15CardSurface: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.79, green: 0.19, blue: 0.025),
-                            Color(red: 0.29, green: 0.035, blue: 0.008),
+                            Color(red: 0.94, green: 0.43, blue: 0.12),
+                            Color(red: 0.35, green: 0.075, blue: 0.02),
                             Color(red: 0.96, green: 0.38, blue: 0.04),
                             Color(red: 0.49, green: 0.07, blue: 0.014)
                         ],
@@ -126,7 +130,7 @@ struct LiquidFireV15CardSurface: View {
             border
                 .fill(Color(red: 0.83, green: 0.21, blue: 0.025), style: FillStyle(eoFill: true))
                 .colorEffect(shader)
-                .opacity(chart ? 0.80 : 0.92)
+                .opacity(chart ? 0.62 : 0.84)
             if contrast == .increased {
                 shape.stroke(Color.orange.opacity(max(0.65, strength)), lineWidth: 1.5)
             }
@@ -172,11 +176,11 @@ struct LiquidFireV15NavigationRim: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                LiquidFireOrganicShape(radius: LiquidFireConfiguration.maximumCornerRadius)
-                    .stroke(Color.orange.opacity(max(0, min(1, intensity))), lineWidth: contrast == .increased ? 2.5 : 1.8)
+                Capsule()
+                    .strokeBorder(Color.orange.opacity(max(0, min(1, intensity))), lineWidth: contrast == .increased ? 2.5 : 1.4)
                     .padding(2)
-                LiquidFireOrganicShape(radius: LiquidFireConfiguration.maximumCornerRadius)
-                    .stroke(Color.orange, lineWidth: 1.8)
+                Capsule()
+                    .strokeBorder(Color.orange, lineWidth: 1.4)
                     .colorEffect(
                         ShaderLibrary.moltenLava(
                             .float2(geo.size),
@@ -188,6 +192,47 @@ struct LiquidFireV15NavigationRim: View {
                         )
                     )
                     .padding(2)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The treatment affordance keeps its white plus and existing hit target.
+struct LiquidFireV15TreatmentCore: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @AppStorage("fireIntensity") private var intensity = LiquidFireConfiguration.intensity
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(red: 0.72, green: 0.25, blue: 0.06),
+                            Color(red: 0.40, green: 0.07, blue: 0.015),
+                            Color(red: 0.18, green: 0.025, blue: 0.012)
+                        ],
+                        center: .topLeading,
+                        startRadius: 2,
+                        endRadius: 56
+                    )
+                )
+            Circle()
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.orange, Color(red: 0.46, green: 0.08, blue: 0.02), Color(red: 1, green: 0.54, blue: 0.15)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ),
+                    lineWidth: contrast == .increased ? 2.5 : 1.5
+                )
+                .opacity(contrast == .increased ? 1 : max(0.6, min(1, intensity)))
+        }
+        .background {
+            if colorScheme == .dark && contrast != .increased {
+                Circle().fill(Color.orange.opacity(0.18)).blur(radius: 5)
             }
         }
         .allowsHitTesting(false)

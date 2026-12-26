@@ -1,13 +1,13 @@
 import SwiftUI
 
 struct LiquidFireOrganicShape: Shape {
-    var radius: CGFloat = 8
+    var radius: CGFloat = 18
 
     func path(in rect: CGRect) -> Path {
         let w = rect.width
         let h = rect.height
         let r = min(radius, min(w, h) / 4)
-        let d = min(4.5, h * 0.065)
+        let d = min(1.65, h * 0.025)
 
         var p = Path()
 
@@ -15,7 +15,7 @@ struct LiquidFireOrganicShape: Shape {
 
         p.addQuadCurve(
             to: CGPoint(x: w - r, y: 0),
-            control: CGPoint(x: w * 0.37, y: -d)
+            control: CGPoint(x: w * 0.37, y: 0)
         )
 
         p.addQuadCurve(

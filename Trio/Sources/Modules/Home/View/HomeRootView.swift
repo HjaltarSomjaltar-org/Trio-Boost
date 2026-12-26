@@ -73,20 +73,41 @@ extension Home {
         }
 
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
-            // the chart is the only flexible zone: it takes what the fixed slots leave over
-            let availableHeight = max(
+            // Use the flexible space left by the fixed dashboard zones, not
+            // an oval's inscribed rectangle. Keep the plot and legend separate.
+            let chartHeight = max(
                 geo.size.height - 76 - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - HomeLayout.bottomZoneHeight + (HomeLayout.bottomPanelHeight - darkFireAdjustmentHeight) + (HomeLayout.statsBannerHeight - darkFireStatsHeight),
                 HomeLayout.chartMinHeight
             )
             let panelWidth = max(geo.size.width - 16, 1)
-            let chartHeight = min(availableHeight, panelWidth * 0.80)
-            let radius = min(panelWidth, chartHeight) / 2
-            let verticalInset = max(30, radius * 0.18 + 8)
-            let horizontalInset = max(52, radius * 0.44 + 8)
+            let horizontalInset: CGFloat = 10
+            let verticalInset: CGFloat = 6
+            let headerHeight: CGFloat = 36
             let innerWidth = max(panelWidth - 2 * horizontalInset, 1)
-            let innerHeight = max(chartHeight - 2 * verticalInset, 1)
+            let innerHeight = max(chartHeight - headerHeight - 2 * verticalInset - 4, 1)
 
-            ZStack {
+            VStack(spacing: 4) {
+                HStack(spacing: 6) {
+                    if let profileName = state.activeTherapyProfileName {
+                        HStack(spacing: 4) {
+                            Image(systemName: "person.crop.circle")
+                                .font(.system(size: 11, weight: .semibold))
+                            Text(profileName)
+                                .font(.system(size: 13, weight: .semibold))
+                                .fontDesign(.rounded)
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .glassMaterialFill(Capsule())
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("Active profile \(profileName)"))
+                    }
+                    Spacer(minLength: 0)
+                    chartInfoButton
+                }
+                .frame(height: headerHeight)
                 MainChartView(
                     geo: geo,
                     chartHeight: innerHeight,
@@ -103,41 +124,19 @@ extension Home {
                     state: state,
                     selection: $chartSelection
                 )
+                    .frame(width: innerWidth, height: innerHeight)
             }
-
-            .frame(width: max(geo.size.width - 16, 1), height: chartHeight)
-            .modifier(DarkFireWidgetGlass(shape: RoundedRectangle(cornerRadius: 8, style: .continuous), chartFlames: true))
-            .overlay(alignment: .trailing) {
-                chartInfoButton
-            }
-            .overlay(alignment: .top) {
-                if let profileName = state.activeTherapyProfileName {
-                    HStack(spacing: 3) {
-                        Image(systemName: "person.crop.circle")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text(profileName)
-                            .font(.system(size: 13, weight: .semibold))
-                            .fontDesign(.rounded)
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .glassMaterialFill(Capsule())
-                    .frame(height: chartHeight * 0.10)
-                    .padding(.horizontal, horizontalInset)
-                    .padding(.top, 2)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("Active profile \(profileName)"))
-                }
-            }
+            .padding(.horizontal, horizontalInset)
+            .padding(.vertical, verticalInset)
+            .frame(width: panelWidth, height: chartHeight)
+            .modifier(DarkFireWidgetGlass(shape: RoundedRectangle(cornerRadius: 18, style: .continuous), chartFlames: true))
         }
 
         @ViewBuilder private var chartInfoButton: some View {
             Button {
                 state.isLegendPresented.toggle()
             } label: {
-                // styled to match the alarm bell pill in the meal row
+                // Keep legend access outside the plotting area.
                 Image(systemName: "info")
                     .font(.callout)
                     .fontWeight(.semibold)
@@ -151,7 +150,7 @@ extension Home {
             }
             .buttonStyle(.plain)
             .contentShape(Circle())
-            .padding(.trailing, 10)
+            .padding(.trailing, 2)
         }
 
         @ViewBuilder func mainViewElements(_ geo: GeometryProxy) -> some View {
@@ -209,7 +208,12 @@ extension Home {
                 .minimumScaleFactor(0.65)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background {
+                    RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(colorScheme == .dark ? 0.82 : 0))
+                }
+                .padding(.horizontal, 16)
                 .accessibilityLabel(Text(boost.phase + " · " + boost.dose))
             }
         }
@@ -242,12 +246,12 @@ extension Home {
                     Text("Boost")
                         .foregroundStyle(
                             LinearGradient(
-                                colors: [Color(red: 1, green: 0.25, blue: 0.12), Color.red],
+                                colors: [Color(red: 1, green: 0.64, blue: 0.22), Color(red: 0.95, green: 0.23, blue: 0.07)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
-                        .shadow(color: .red.opacity(0.65), radius: 5)
+                        .shadow(color: .orange.opacity(0.28), radius: 3)
                 }
                 .font(.system(size: 26, weight: .semibold))
                 .tracking(-0.5)
@@ -272,7 +276,7 @@ extension Home {
                     {
                         BluetoothRequiredView()
                     } else {
-                        VStack(spacing: 10) {
+                        VStack(spacing: 8) {
                             HStack(alignment: .center, spacing: 10) {
                                 pumpView
                                     .frame(maxWidth: .infinity)
@@ -280,7 +284,7 @@ extension Home {
                                     .frame(maxWidth: .infinity)
                             }
                             glucoseView
-                                .frame(maxWidth: 280)
+                                .frame(maxWidth: .infinity)
                         }
                         .padding(.horizontal, 16)
                     }
@@ -527,7 +531,7 @@ extension Home {
                 .foregroundStyle(Color.white)
                 .frame(width: 54, height: 54)
                 .background {
-                    LiquidFireV15MenuBackground(animated: true, fallback: Color(red: 0.65, green: 0.03, blue: 0))
+                    LiquidFireV15TreatmentCore()
                 }
                 .contentShape(Rectangle())
                 .onTapGesture {

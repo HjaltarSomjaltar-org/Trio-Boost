@@ -94,8 +94,8 @@ struct CurrentGlucoseView: View {
             }
         }
         .padding(.horizontal, 18)
-        .padding(.vertical, 5)
-        .frame(maxWidth: .infinity, minHeight: 96)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 98)
         .flamePanel()
         .overlay(alignment: .bottom) {
             if let tag = tagLabel {
@@ -179,38 +179,47 @@ struct CurrentGlucoseView: View {
     }
 
     @ViewBuilder private func bobbleContent() -> some View {
-        VStack(spacing: 2) {
-            if let glucoseValue = glucose.last?.glucose, isReadingFresh {
-                let displayGlucose = Decimal(glucoseValue).formatted(for: units)
-                let bgColor = glucoseColor(for: glucoseValue)
+        if let glucoseValue = glucose.last?.glucose, isReadingFresh {
+            let displayGlucose = Decimal(glucoseValue).formatted(for: units)
+            let bgColor = glucoseColor(for: glucoseValue)
 
+            HStack(spacing: 14) {
                 Text(glucoseValue == 400 ? "HIGH" : displayGlucose)
-                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                    .font(.system(size: 54, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(bgColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.60)
+                    .layoutPriority(1)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
+                        if let arrow = flameTrendArrow {
+                            Text(arrow)
+                        }
+                        Text(delta)
+                            .monospacedDigit()
+                    }
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
                     .foregroundStyle(bgColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
 
-                HStack(spacing: 6) {
-                    if let arrow = flameTrendArrow {
-                        Text(arrow)
+                    if let date = glucose.last?.date {
+                        Text(date.formattedTimeAgo())
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Color.secondary)
+                            .lineLimit(1)
                     }
-                    Text(delta)
                 }
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .foregroundStyle(bgColor)
-
-                if let date = glucose.last?.date {
-                    Text(date.formattedTimeAgo())
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color.secondary)
-                }
-            } else {
-                Text("– –")
-                    .font(.system(size: 52, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.secondary)
             }
+            .frame(maxWidth: .infinity)
+        } else {
+            Text("– –")
+                .font(.system(size: 52, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.secondary)
+                .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
     }
 
     private var flameTrendArrow: String? {

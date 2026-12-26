@@ -21,11 +21,11 @@ enum LiquidFireConfiguration {
 
     // Card geometry
     static let defaultCornerRadius: CGFloat = 12
-    static let maximumCornerRadius: CGFloat = 8
+    static let maximumCornerRadius: CGFloat = 18
 
     // Reflections
-    static let reflectionBlur: CGFloat = 4
-    static let reflectionOpacity = 0.46
+    static let reflectionBlur: CGFloat = 3
+    static let reflectionOpacity = 0.30
 
     static var frameInterval: Double {
         1.0 / framesPerSecond

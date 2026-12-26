@@ -117,14 +117,15 @@ extension Home.RootView {
         spokenLabel: String,
         spokenValue: String
     ) -> some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 2) {
             HStack(spacing: 5) {
                 Image(systemName: icon)
                 Text(title)
             }
             .font(.system(size: 13, weight: .semibold))
             Text(value)
-                .font(.system(size: 26, weight: .bold, design: .rounded))
+                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
         }

@@ -1,7 +1,9 @@
 name: 4. Build Trio
 run-name: Build Trio (${{ github.ref_name }})
 on:
-  # No schedule: GitHub disables scheduled build workflows in forks. Start by hand.
+  # Automatically build new Liquid Fire V15 commits; other branches are unchanged.
+  push:
+    branches: [liquid-fire-v15]
   # workflow_call and run_type "weekly" are kept for a future scheduled caller.
   workflow_dispatch:
   workflow_call:
