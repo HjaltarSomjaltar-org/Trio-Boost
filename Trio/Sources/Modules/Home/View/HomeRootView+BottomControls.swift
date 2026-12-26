@@ -281,25 +281,26 @@ extension Home.RootView {
 
     @ViewBuilder func noActiveAdjustmentsView() -> some View {
         Group {
-            adjustmentIcon("slider.horizontal.2.gobackward", tint: Color.secondary)
+            adjustmentIcon("slider.horizontal.2.gobackward", tint: Color.tabBar)
+                .overlay { BlackGoldRim(shape: Circle(), intensity: 0.85) }
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("No Active Adjustment")
-                    .font(.subheadline).fontWeight(.medium)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline).fontWeight(.semibold)
+                    .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("Profile at \(1.0.formatted(.wholePercent))")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Spacer()
 
-            // clear icon keeps text aligned with the cancel-button states
-            Image(systemName: "xmark.app")
-                .font(.title)
-                .foregroundStyle(Color.clear)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(Color.tabBar)
+                .accessibilityHidden(true)
         }
     }
 
@@ -602,8 +603,8 @@ extension Home.RootView {
         let segments: [(color: Color, fraction: CGFloat)] = hasData ? [
             (.red, CGFloat(stats.veryLowPct / 100)),
             (.orange, CGFloat(stats.lowPct / 100)),
-            (.loopGreen, CGFloat(stats.inRangePct / 100)),
-            (.purple, CGFloat((stats.highPct + stats.veryHighPct) / 100))
+            (colorScheme == .dark ? Color(red: 0.025, green: 0.90, blue: 0.27) : .loopGreen, CGFloat(stats.inRangePct / 100)),
+            (colorScheme == .dark ? Color(red: 0.90, green: 0.03, blue: 0.92) : .purple, CGFloat((stats.highPct + stats.veryHighPct) / 100))
         ] : [(Color.secondary.opacity(0.3), 1)]
 
         Button {
@@ -626,13 +627,13 @@ extension Home.RootView {
                                         + Text(range.scopeName)
                                 )
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                             }
 
                             statsDistributionBar(segments)
-                                .frame(height: 6)
+                                .frame(height: 8)
                         }
                     case .distributionBar:
                         VStack(alignment: .leading, spacing: 6) {
@@ -647,7 +648,7 @@ extension Home.RootView {
                             .minimumScaleFactor(0.8)
 
                             statsDistributionBar(segments)
-                                .frame(height: 6)
+                                .frame(height: 8)
                         }
                     case .averages:
                         VStack(alignment: .leading, spacing: 6) {
@@ -673,8 +674,8 @@ extension Home.RootView {
                     Spacer(minLength: 8)
 
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Color.tabBar)
                 }
                 .padding(.horizontal, 16)
             }
@@ -729,8 +730,8 @@ extension Home.RootView {
                     Spacer(minLength: 8)
 
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Color.tabBar)
                 }
                 .padding(.horizontal, 16)
             }

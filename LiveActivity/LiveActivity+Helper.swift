@@ -284,6 +284,116 @@ public extension EnvironmentValues {
     }
 }
 
+enum DarkFireLiveActivityPalette {
+    private static let iobStops: [(Double, Double, Double, Double)] = [
+        (-1.5, 220, 0, 0),
+        (-0.5, 220, 0, 0),
+        (-0.3, 255, 55, 45),
+        (-0.1, 255, 145, 135),
+        (0, 181, 233, 255),
+        (1, 130, 202, 255),
+        (2, 66, 181, 255),
+        (3, 45, 130, 250),
+        (4, 34, 101, 245),
+        (5, 25, 57, 183)
+    ]
+
+    private static let tbrStops: [(Double, Double, Double, Double)] = [
+        (0, 181, 233, 255),
+        (1, 66, 181, 255),
+        (2, 34, 101, 245),
+        (3.5, 25, 57, 183)
+    ]
+
+    static func iob(_ value: Double) -> Color {
+        interpolate(value, stops: iobStops)
+    }
+
+    static func tbr(_ value: Double) -> Color {
+        interpolate(value, stops: tbrStops)
+    }
+
+    private static func interpolate(
+        _ value: Double,
+        stops: [(Double, Double, Double, Double)]
+    ) -> Color {
+        guard value.isFinite else { return .secondary }
+        let x = min(stops[stops.count - 1].0, max(stops[0].0, value))
+        for index in 1..<stops.count {
+            let a = stops[index - 1]
+            let b = stops[index]
+            if x <= b.0 {
+                let t = (x - a.0) / (b.0 - a.0)
+                let r = (a.1 + (b.1 - a.1) * t) / 255
+                let g = (a.2 + (b.2 - a.2) * t) / 255
+                let blue = (a.3 + (b.3 - a.3) * t) / 255
+                return Color(uiColor: UIColor { traits in
+                    let dark = traits.userInterfaceStyle == .dark
+                    let backdrop = dark ? 0.045 : 0.88
+                    let end: Double = dark ? 1 : 0
+                    func linear(_ channel: Double) -> Double {
+                        channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+                    }
+                    for step in 0...20 {
+                        let amount = Double(step) / 20
+                        let rr = r + (end - r) * amount
+                        let gg = g + (end - g) * amount
+                        let bb = blue + (end - blue) * amount
+                        let luminance = 0.2126 * linear(rr) + 0.7152 * linear(gg) + 0.0722 * linear(bb)
+                        let ratio = (max(backdrop, luminance) + 0.05) / (min(backdrop, luminance) + 0.05)
+                        if ratio >= 4.5 {
+                            return UIColor(red: CGFloat(rr), green: CGFloat(gg), blue: CGFloat(bb), alpha: 1)
+                        }
+                    }
+                    return dark ? .white : .black
+                })
+            }
+        }
+        return .secondary
+    }
+
+    private static let glucoseStops: [(Double, Double, Double, Double)] = [
+        (40, 255, 0, 0),
+        (50, 255, 35, 15),
+        (54, 255, 55, 20),
+        (60, 255, 95, 0),
+        (65, 255, 135, 0),
+        (70, 255, 174, 35),
+        (80, 190, 205, 40),
+        (90, 65, 215, 65),
+        (120, 85, 225, 75),
+        (150, 170, 215, 30),
+        (180, 255, 190, 0),
+        (250, 255, 100, 0),
+        (300, 255, 40, 20),
+        (400, 220, 20, 20)
+    ]
+
+    static func glucose(_ value: Double) -> Color {
+        guard value.isFinite else { return .secondary }
+
+        let x = min(400.0, max(40.0, value))
+
+        for index in 1..<glucoseStops.count {
+            let a = glucoseStops[index - 1]
+            let b = glucoseStops[index]
+
+            if x <= b.0 {
+                let t = (x - a.0) / (b.0 - a.0)
+
+                return Color(
+                    red: (a.1 + (b.1 - a.1) * t) / 255,
+                    green: (a.2 + (b.2 - a.2) * t) / 255,
+                    blue: (a.3 + (b.3 - a.3) * t) / 255
+                )
+            }
+        }
+
+        return Color(red: 220.0 / 255, green: 20.0 / 255, blue: 20.0 / 255)
+    }
+}
+
+
 extension View {
     @ViewBuilder func addIsWatchOS() -> some View {
         if #available(iOS 18, *) {
@@ -302,9 +412,11 @@ struct LiveActivityModifiers: ViewModifier {
     let isWatchOS: Bool
     var verticalPadding: CGFloat? = nil
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var blackGoldActivityBackground: Color {
-        Color(red: 0.053, green: 0.047, blue: 0.040)
+        Color.black
     }
 
     func body(content: Content) -> some View {
@@ -323,10 +435,23 @@ struct LiveActivityModifiers: ViewModifier {
             .background(BackgroundStyle.background.opacity(isWatchOS ? 1 : (colorScheme == .dark ? 0 : 0.4)))
             .overlay {
                 if !isWatchOS && colorScheme == .dark {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Color(red: 0.77, green: 0.64, blue: 0.44).opacity(0.48), lineWidth: 0.8)
-                        .padding(2)
-                        .allowsHitTesting(false)
+                    let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    ZStack {
+                        if contrast != .increased && !reduceTransparency {
+                            shape.strokeBorder(Color(red: 1, green: 0.52, blue: 0.025).opacity(0.8), lineWidth: 4)
+                                .blur(radius: 3)
+                        }
+                        shape.strokeBorder(
+                            LinearGradient(colors: [Color(red: 1, green: 0.97, blue: 0.69),
+                                                    Color(red: 1, green: 0.75, blue: 0.08),
+                                                    Color(red: 1, green: 0.89, blue: 0.38)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            lineWidth: 1.65
+                        )
+                    }
+                    .padding(2)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 }
             }
             .activityBackgroundTint(isWatchOS ? .black : (colorScheme == .dark ? blackGoldActivityBackground : .clear))

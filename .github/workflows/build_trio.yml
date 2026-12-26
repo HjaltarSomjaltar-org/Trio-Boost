@@ -1,12 +1,9 @@
 name: 4. Build Trio
 run-name: Build Trio (${{ github.ref_name }})
 on:
-  # First publication of this theme starts its requested TestFlight build.
-  # Only changes to this build file trigger push builds; normal theme commits
-  # still use the existing manual Run workflow. No other branch is affected.
+  # Build every new commit in this test theme only.
   push:
     branches: [original-trio-boost-black-gold]
-    paths: ['.github/workflows/build_trio.yml']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -14,6 +11,10 @@ on:
         description: "manual (always build) or weekly (build only if there are updates or a monthly build is due)"
         type: string
         default: manual
+
+concurrency:
+  group: trio-build-${{ github.ref_name }}
+  cancel-in-progress: false
 
 env:
   GH_PAT: ${{ secrets.GH_PAT }}

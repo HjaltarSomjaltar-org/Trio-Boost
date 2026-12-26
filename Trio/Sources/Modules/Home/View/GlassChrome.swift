@@ -2,17 +2,19 @@ import SwiftUI
 
 /// Black Gold decorative colors. Never use these for a glucose, dose or device-state readout.
 enum BlackGoldChrome {
-    static let charcoal = Color(red: 0.075, green: 0.065, blue: 0.05)
-    static let highlight = Color(red: 0.96, green: 0.87, blue: 0.69)
-    static let champagne = Color(red: 0.80, green: 0.66, blue: 0.43)
-    static let bronze = Color(red: 0.62, green: 0.45, blue: 0.25)
-    static let smokedTop = Color(red: 0.105, green: 0.095, blue: 0.085)
-    static let smokedBottom = Color(red: 0.033, green: 0.033, blue: 0.045)
+    static let charcoal = Color(red: 0.045, green: 0.025, blue: 0.004)
+    static let highlight = Color(red: 1, green: 0.97, blue: 0.69)
+    static let champagne = Color(red: 1, green: 0.80, blue: 0.20)
+    static let bronze = Color(red: 0.82, green: 0.39, blue: 0.015)
+    static let smokedTop = Color(red: 0.022, green: 0.014, blue: 0.003)
+    static let smokedBottom = Color.black
+    static let gold = Color(red: 1, green: 0.75, blue: 0.08)
+    static let ember = Color(red: 1, green: 0.49, blue: 0.015)
 
     static func metal(in scheme: ColorScheme) -> LinearGradient {
         LinearGradient(
             colors: scheme == .dark
-                ? [highlight, champagne, bronze]
+                ? [highlight, gold, champagne, gold, bronze]
                 : [Color(red: 0.51, green: 0.36, blue: 0.16), Color.tabBar],
             startPoint: .topLeading, endPoint: .bottomTrailing
         )
@@ -20,9 +22,117 @@ enum BlackGoldChrome {
 
     static var buttonMetal: LinearGradient {
         LinearGradient(
-            colors: [highlight, champagne, Color(red: 0.72, green: 0.54, blue: 0.32)],
+            colors: [highlight, Color(red: 1, green: 0.84, blue: 0.23), gold, ember, highlight],
             startPoint: .topLeading, endPoint: .bottomTrailing
         )
+    }
+}
+
+/// A luminous, brushed molten-gold edge. All layers are decorative; the solid
+/// central stroke survives Increase Contrast and Reduce Transparency.
+struct BlackGoldRim<S: InsettableShape>: View {
+    let shape: S
+    var intensity: Double = 1
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let line: CGFloat = contrast == .increased ? 2 : 1.65
+        ZStack {
+            if colorScheme == .dark {
+                if contrast != .increased && !reduceTransparency {
+                    shape.strokeBorder(BlackGoldChrome.ember.opacity(0.64 * intensity), lineWidth: 5)
+                        .blur(radius: 5)
+                    shape.strokeBorder(BlackGoldChrome.gold.opacity(0.80 * intensity), lineWidth: 2.8)
+                        .blur(radius: 1.7)
+                }
+                shape.strokeBorder(
+                    LinearGradient(
+                        stops: [
+                            .init(color: BlackGoldChrome.highlight, location: 0),
+                            .init(color: BlackGoldChrome.gold, location: 0.23),
+                            .init(color: Color(red: 1, green: 0.96, blue: 0.71), location: 0.47),
+                            .init(color: BlackGoldChrome.gold, location: 0.66),
+                            .init(color: BlackGoldChrome.highlight, location: 0.84),
+                            .init(color: BlackGoldChrome.ember, location: 1)
+                        ], startPoint: .topLeading, endPoint: .bottomTrailing
+                    ).opacity(contrast == .increased ? 1 : max(0.75, intensity)),
+                    lineWidth: line
+                )
+            } else {
+                shape.strokeBorder(Color.tabBar.opacity(0.75), lineWidth: 1.2)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Folded gold silk, using native paths rather than bitmap decoration. The
+/// curve is confined to the screen margins and cannot obscure values.
+private struct BlackGoldRibbonShape: Shape {
+    var edgeOnly = false
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        p.move(to: CGPoint(x: -0.07 * w, y: -0.16 * h))
+        p.addCurve(to: CGPoint(x: w * 1.08, y: h * 0.60),
+                   control1: CGPoint(x: w * 0.52, y: h * 0.05),
+                   control2: CGPoint(x: w * 0.47, y: h * 1.16))
+        if !edgeOnly {
+            p.addCurve(to: CGPoint(x: -0.07 * w, y: -0.16 * h),
+                       control1: CGPoint(x: w * 0.55, y: h * 1.22),
+                       control2: CGPoint(x: w * 0.55, y: h * 0.40))
+            p.closeSubpath()
+        }
+        return p
+    }
+}
+
+struct BlackGoldRibbon: View {
+    var body: some View {
+        ZStack {
+            BlackGoldRibbonShape()
+                .fill(
+                    LinearGradient(
+                        colors: [.clear, BlackGoldChrome.bronze.opacity(0.22), BlackGoldChrome.gold.opacity(0.85), BlackGoldChrome.ember.opacity(0.18), .black],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
+                )
+            BlackGoldRibbonShape(edgeOnly: true)
+                .stroke(BlackGoldChrome.ember.opacity(0.65), lineWidth: 7)
+                .blur(radius: 8)
+            BlackGoldRibbonShape(edgeOnly: true)
+                .stroke(
+                    LinearGradient(colors: [.clear, BlackGoldChrome.ember, BlackGoldChrome.highlight, BlackGoldChrome.gold, .clear],
+                                   startPoint: .leading, endPoint: .trailing),
+                    lineWidth: 1.6
+                )
+        }
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+struct BlackGoldHomeBackdrop: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if colorScheme == .dark {
+            GeometryReader { geo in
+                ZStack(alignment: .topTrailing) {
+                    Color.black
+                    BlackGoldRibbon()
+                        .frame(width: geo.size.width * 0.68, height: 108)
+                }
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 
@@ -30,7 +140,7 @@ enum BlackGoldChrome {
 /// material approximation below.
 enum GlassChrome {
     /// Black Gold: sculpted, softer corners rather than a full capsule.
-    static let panelCornerRadius: CGFloat = 19
+    static let panelCornerRadius: CGFloat = 18
 
     static var panelShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: panelCornerRadius, style: .continuous)
@@ -97,40 +207,28 @@ struct GlassPanelBackground: ViewModifier {
 
     /// Warm smoked obsidian glass. Active status panels keep their semantic-colored rims.
     private var blackGoldPanel: some View {
-        GlassChrome.panelShape
-            .fill(.ultraThinMaterial)
-            .overlay(
-                GlassChrome.panelShape.fill(
-                    LinearGradient(
-                        colors: [
-                            BlackGoldChrome.smokedTop.opacity(0.96),
-                            BlackGoldChrome.smokedBottom.opacity(0.97)
-                        ],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    )
-                )
-            )
-            .overlay(GlassChrome.panelShape.fill((tint ?? .clear).opacity(tintOpacity)))
-            .overlay {
-                if let tint {
-                    GlassChrome.panelShape.strokeBorder(tint.opacity(strokeOpacity), lineWidth: strokeWidth)
-                } else {
-                    GlassChrome.panelShape.strokeBorder(
-                        BlackGoldChrome.metal(in: colorScheme).opacity(min(strokeOpacity, 0.68)),
-                        lineWidth: strokeWidth
-                    )
-                }
+        ZStack {
+            if let tint {
+                GlassChrome.panelShape.fill(Color.black)
+                GlassChrome.panelShape.fill(tint.opacity(tintOpacity))
+                GlassChrome.panelShape.strokeBorder(tint.opacity(strokeOpacity), lineWidth: strokeWidth)
+            } else if strokeOpacity > 0 {
+                BlackGoldInstrumentPlate(quiet: false, radius: GlassChrome.panelCornerRadius)
+            } else {
+                GlassChrome.panelShape.fill(Color.black)
             }
-            .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// Opaque, higher-contrast panel used when transparency is reduced / contrast increased.
     private var opaquePanel: some View {
         GlassChrome.panelShape
-            .fill(Color(.secondarySystemBackground))
+            .fill(colorScheme == .dark ? BlackGoldChrome.smokedBottom : Color(.secondarySystemBackground))
             .overlay(GlassChrome.panelShape.fill((tint ?? .clear).opacity(min(tintOpacity * 1.5, 0.30))))
             .overlay(GlassChrome.panelShape.strokeBorder(
-                (tint ?? Color.primary).opacity(max(strokeOpacity, 0.6)),
+                (tint ?? (colorScheme == .dark ? BlackGoldChrome.gold : Color.primary)).opacity(max(strokeOpacity, 0.85)),
                 lineWidth: strokeWidth + 0.5
             ))
             .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.10), radius: 3, y: 1)
@@ -173,5 +271,41 @@ extension View {
     /// Reduce Transparency / Increase Contrast.
     func glassMaterialFill(_ shape: some InsettableShape) -> some View {
         modifier(GlassMaterialFill(shape: shape))
+    }
+}
+
+/// Opaque decorative plate behind the nonclinical dashboard chrome. Never
+/// recolors the readings, covers a chart, or changes the control hit regions.
+struct BlackGoldInstrumentPlate: View {
+    var quiet = false
+    var radius: CGFloat = 18
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if colorScheme == .dark {
+            ZStack {
+                shape.fill(Color.black)
+                if !quiet && contrast != .increased && !reduceTransparency {
+                    shape.fill(
+                        RadialGradient(colors: [BlackGoldChrome.ember.opacity(0.44), BlackGoldChrome.gold.opacity(0.11), .clear],
+                                       center: .topLeading, startRadius: 0, endRadius: 72)
+                    )
+                    shape.fill(
+                        RadialGradient(colors: [BlackGoldChrome.gold.opacity(0.30), .clear],
+                                       center: .bottomTrailing, startRadius: 0, endRadius: 64)
+                    )
+                }
+                BlackGoldRim(shape: shape)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        } else {
+            shape.strokeBorder(Color.tabBar.opacity(contrast == .increased ? 0.9 : 0.30), lineWidth: 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }

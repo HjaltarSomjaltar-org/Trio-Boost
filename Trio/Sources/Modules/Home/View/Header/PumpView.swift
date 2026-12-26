@@ -61,6 +61,7 @@ struct PumpView: View {
                     HStack {
                         Image(systemName: "cross.vial.fill")
                             .font(.callout)
+                            .foregroundStyle(colorScheme == .dark && reservoir > 30 ? BlackGoldChrome.gold : reservoirColor)
 
                         if reservoir == 0xDEAD_BEEF {
                             Text("50+ " + String(localized: "U", comment: "Insulin unit"))
@@ -79,12 +80,16 @@ struct PumpView: View {
                     }
                     .padding(.vertical, 5)
                     .padding(.horizontal, 10)
-                    .foregroundStyle(reservoirColor)
-                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(reservoirColor.opacity(0.075)))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .strokeBorder(reservoirColor.opacity(0.65), lineWidth: 1)
-                    )
+                    .foregroundStyle(colorScheme == .dark && reservoir > 30 ? Color.white : reservoirColor)
+                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.black.opacity(colorScheme == .dark ? 1 : 0)))
+                    .overlay {
+                        if colorScheme == .dark && reservoir > 30 {
+                            BlackGoldRim(shape: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        } else {
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .strokeBorder(reservoirColor.opacity(0.8), lineWidth: 1.2)
+                        }
+                    }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Reservoir"))
                     .accessibilityValue(Text(reservoirAccessibilityValue))

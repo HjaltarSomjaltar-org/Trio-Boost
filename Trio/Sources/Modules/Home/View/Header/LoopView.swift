@@ -95,7 +95,7 @@ struct LoopView: View {
                 .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(color.opacity(0.075)))
                 .overlay(
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(color.opacity(0.65), lineWidth: 1)
+                        .strokeBorder(color.opacity(0.95), lineWidth: 1.65)
                 )
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(loopAccessibilityLabel))

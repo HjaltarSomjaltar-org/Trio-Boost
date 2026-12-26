@@ -28,6 +28,7 @@ struct MainChartView: View {
     /// Height allocated to the chart stack by the Home layout (the flexible
     /// remainder after the fixed zones).
     var chartHeight: CGFloat
+    var availableWidth: CGFloat? = nil
     var units: GlucoseUnits
     var highGlucose: Decimal
     var lowGlucose: Decimal
@@ -238,7 +239,7 @@ struct MainChartView: View {
 // MARK: - Layout metrics
 
 extension MainChartView {
-    private var viewportWidth: CGFloat { max(geo.size.width, 1) }
+    private var viewportWidth: CGFloat { max(availableWidth ?? geo.size.width, 1) }
 
     // Pane splits of the chart's own allocation, preserving the proportions
     // of the previous screen-height fractions (0.05 / 0.33 / 0.12 = 10% /

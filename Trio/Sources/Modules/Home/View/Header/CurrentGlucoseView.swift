@@ -74,7 +74,7 @@ struct CurrentGlucoseView: View {
                 // panel + pump view siblings; the compact and empty-state
                 // branches above and below already fit at 1.0.
                 bobbleAndTag(triangleColor: triangleColor)
-                    .scaleEffect(0.9)
+                    .scaleEffect(0.98)
             }
         } else {
             VStack(alignment: .center, spacing: 12) {
@@ -101,8 +101,16 @@ struct CurrentGlucoseView: View {
             Circle()
                 .fill(triangleColor)
                 .frame(width: 124, height: 124)
-                .blur(radius: 19)
+                .blur(radius: 16)
                 .opacity(colorScheme == .dark ? 0.23 : 0.12)
+
+            if colorScheme == .dark {
+                Circle().strokeBorder(triangleColor.opacity(0.88), lineWidth: 5)
+                    .frame(width: 133, height: 133)
+                    .blur(radius: 4)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
 
             if let progress = cgmProgress, shouldShowArc {
                 SensorLifecycleArcView(
@@ -118,12 +126,12 @@ struct CurrentGlucoseView: View {
                 bobbleContent()
             }
         }
-        .overlay(alignment: .bottom) {
-            // Overlay (not VStack) so the tag doesn't push siblings down;
-            // hidden when the trend arrow rotates toward 6 o'clock.
-            if let tag = tagLabel, !trendIsDownward {
+        .overlay(alignment: trendIsDownward ? .top : .bottom) {
+            // Keep the original warning/critical countdown visible even when
+            // the trend arrow points down. Move only the tag, not the arrow.
+            if let tag = tagLabel {
                 SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
-                    .offset(y: 14)
+                    .offset(y: trendIsDownward ? -12 : 14)
                     .zIndex(1)
             }
         }
@@ -222,7 +230,7 @@ struct CurrentGlucoseView: View {
         parts.append(date.formattedSpokenTimeAgo())
         // Fold in the sensor-lifecycle tag (warmup countdown, "expired", "stabilizing") so
         // it is spoken; the visual tag is a child that the ignore above would otherwise drop.
-        if let tag = tagLabel, !trendIsDownward, !tag.text.isEmpty {
+        if let tag = tagLabel, !tag.text.isEmpty {
             parts.append(tag.spoken)
         }
         return parts.joined(separator: ", ")
@@ -461,7 +469,7 @@ struct CircleShape: View {
 
     var body: some View {
         Circle()
-            .stroke(gradient, lineWidth: 4.5)
+            .stroke(gradient, lineWidth: 5.5)
             .background(
                 Circle().fill(
                     LinearGradient(
@@ -472,6 +480,15 @@ struct CircleShape: View {
                     )
                 )
             )
+            .overlay {
+                if colorScheme == .dark {
+                    Circle()
+                        .strokeBorder(gradient.opacity(0.58), lineWidth: 0.9)
+                        .padding(7)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .frame(width: 130, height: 130)
     }
 }
