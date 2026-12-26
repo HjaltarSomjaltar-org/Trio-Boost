@@ -9,6 +9,9 @@ This branch is based on the user's existing **dark-fire-v5** commit `c85d3330fc2
 - Review actual diffs and run full clean-simulator and original functional regression tests, checking all alerts, controls, chart readability, dynamic type, contrast, motion, thermal/battery behavior, background behavior, and Garmin messaging. No production or in-vivo safety claim is made. Do not install an unvalidated build over the app controlling a real pump.
 - The original `boost-in-trio` and `dark-fire-v5` branches remain untouched.
 
+## Accessibility regression fix
+The earlier integration returned the original black/gray fallback whenever Reduce Transparency or Increase Contrast was enabled. Dark-mode neutral panels, menus, screen background and navigation now keep the authentic V15 renderer in those modes, using opaque faces, static lava and stronger contrast where appropriate. Reduce Motion continues to pause animation. Test the dashboard and settings on-device in all accessibility combinations before approval; verify legibility and touch targets. Only decorative rendering changes in this fix.
+
 ## Synchronization
 `boost-in-trio-upstream` is a clean pointer to Diabettech's `boost-in-trio` branch, initially commit `f9641ffc750808703b61c098d548147c721c555b`.
 

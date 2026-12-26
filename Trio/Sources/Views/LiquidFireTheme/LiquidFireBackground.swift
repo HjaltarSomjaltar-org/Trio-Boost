@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct LiquidFireBackground: View {
+    var brightnessScale: Double = 1.0
+    var forceStatic = false
+
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
 
@@ -22,12 +25,12 @@ struct LiquidFireBackground: View {
             TimelineView(
                 .animation(
                     minimumInterval: LiquidFireConfiguration.frameInterval,
-                    paused: reduceMotion ||
+                    paused: forceStatic || reduceMotion ||
                         !animationEnabled || speed == 0
                 )
             ) { frame in
                 let elapsed = LiquidFireClock.elapsed(at: frame.date)
-                let time = (reduceMotion ||
+                let time = (forceStatic || reduceMotion ||
                     !animationEnabled || speed == 0)
                     ? 0.0 : elapsed * speed * LiquidFireConfiguration.timeMultiplier
 
@@ -38,8 +41,8 @@ struct LiquidFireBackground: View {
                         ShaderLibrary.moltenLava(
                             .float2(geometry.size),
                             .float(Float(time)),
-                            .float(Float(ambientIntensity * LiquidFireConfiguration.ambientBrightness)),
-                            .float(reflectionsEnabled ? 1.0 : 0.0),
+                            .float(Float(max(0, min(1, ambientIntensity * LiquidFireConfiguration.ambientBrightness * brightnessScale)))),
+                            .float(reflectionsEnabled && !forceStatic ? 1.0 : 0.0),
                             .float2(Float(geometry.frame(in: .global).minX), Float(geometry.frame(in: .global).minY)),
                             .float(LiquidFireConfiguration.backgroundHeat)
                         )
