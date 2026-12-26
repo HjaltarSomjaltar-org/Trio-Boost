@@ -342,45 +342,43 @@ enum DarkFireLiveActivityPalette {
 // Titanium Precision lock-screen bezel. Keep system-compatible corner
 // geometry and all existing medical foreground colors and expiry states.
 struct DarkFireLiveActivityBackground: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         return ZStack {
             shape.fill(Color.black)
-            if !reduceTransparency && contrast != .increased {
-                shape.fill(
-                    LinearGradient(colors: [
-                        Color(white: 0.36), Color(white: 0.14), Color(white: 0.43),
-                        Color(white: 0.12)
-                    ], startPoint: .topLeading, endPoint: .bottomTrailing)
-                )
-                Canvas { context, size in
-                    var grain = Path()
-                    for x in stride(from: -size.height, through: size.width, by: 3.5) {
-                        grain.move(to: CGPoint(x: x, y: size.height))
-                        grain.addLine(to: CGPoint(x: x + size.height, y: 0))
-                    }
-                    context.stroke(grain, with: .color(Color.white.opacity(0.055)), lineWidth: 0.5)
+            shape.fill(
+                LinearGradient(colors: [
+                    Color(white: 0.36), Color(white: 0.14), Color(white: 0.43),
+                    Color(white: 0.12)
+                ], startPoint: .topLeading, endPoint: .bottomTrailing)
+            )
+            Canvas { context, size in
+                var grain = Path()
+                for x in stride(from: -size.height, through: size.width, by: 3.5) {
+                    grain.move(to: CGPoint(x: x, y: size.height))
+                    grain.addLine(to: CGPoint(x: x + size.height, y: 0))
                 }
-                .clipShape(shape)
-                shape.fill(
-                    LinearGradient(colors: [
-                        Color(white: 0.075), Color(white: 0.025), Color(white: 0.06)
-                    ], startPoint: .topLeading, endPoint: .bottomTrailing)
-                )
+                context.stroke(grain, with: .color(Color.white.opacity(contrast == .increased ? 0.025 : 0.055)), lineWidth: 0.5)
+            }
+            .clipShape(shape)
+            shape.fill(
+                LinearGradient(colors: [
+                    Color(white: 0.075), Color(white: 0.025), Color(white: 0.06)
+                ], startPoint: .topLeading, endPoint: .bottomTrailing)
+            )
+            .padding(3.2)
+            shape.strokeBorder(
+                LinearGradient(colors: [
+                    Color(white: 0.76), Color(white: 0.28), Color(white: 0.52)
+                ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                lineWidth: 1.2
+            )
+            shape.strokeBorder(Color.black.opacity(0.85), lineWidth: 1)
                 .padding(3.2)
-                shape.strokeBorder(
-                    LinearGradient(colors: [
-                        Color(white: 0.76), Color(white: 0.28), Color(white: 0.52)
-                    ], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 1.2
-                )
-                shape.strokeBorder(Color.black.opacity(0.85), lineWidth: 1)
-                    .padding(3.2)
-            } else {
-                shape.strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
+            if contrast == .increased {
+                shape.strokeBorder(Color(white: 0.75), lineWidth: 1.4)
             }
         }
         .allowsHitTesting(false)

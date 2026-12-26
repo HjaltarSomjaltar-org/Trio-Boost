@@ -5,12 +5,10 @@ import SwiftUI
 struct LiquidFireV15ScreenBackground<Fallback: View>: View {
     let fallback: Fallback
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         Group {
-            if colorScheme == .dark && !reduceTransparency && contrast != .increased {
+            if colorScheme == .dark {
                 TitaniumPrecisionAmbient()
             } else {
                 fallback
@@ -37,12 +35,10 @@ struct LiquidFireV15MenuBackground: View {
     var key = false
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         Group {
-            if colorScheme == .dark && !reduceTransparency && contrast != .increased {
+            if colorScheme == .dark {
                 TitaniumPrecisionSurface(kind: key ? .key : (chart ? .chart : .panel))
             } else {
                 fallback

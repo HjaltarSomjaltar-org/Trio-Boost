@@ -76,17 +76,24 @@ private struct TitaniumPrecisionRivet: View {
 }
 
 struct TitaniumPrecisionAmbient: View {
+    @Environment(\.colorSchemeContrast) private var contrast
     @AppStorage("ambientFireIntensity") private var texture = LiquidFireConfiguration.ambientIntensity
     @AppStorage("fireReflections") private var sheen = LiquidFireConfiguration.reflectionsEnabled
 
     var body: some View {
         GeometryReader { geo in
-            Rectangle().fill(Color.white)
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color(white: 0.07), Color(white: 0.022), Color(white: 0.04)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
+                )
                 .colorEffect(
                     ShaderLibrary.titaniumBrushedMetal(
                         .float2(geo.size),
                         .float(Float(max(0, min(1, texture)))),
-                        .float(sheen ? 1.0 : 0.0),
+                        .float(sheen ? (contrast == .increased ? 0.35 : 1.0) : 0.0),
                         .float(0)
                     )
                 )
@@ -127,7 +134,7 @@ struct TitaniumPrecisionSurface: View {
     var body: some View {
         GeometryReader { geo in
             if geo.size.width > 12 && geo.size.height > 12 {
-                if colorScheme != .dark || prefersOpaque {
+                if colorScheme != .dark {
                     if !rimOnly {
                         shape.fill(colorScheme == .dark ? Color.black : Color.chart)
                             .overlay(shape.stroke(Color.primary.opacity(prefersOpaque ? 0.65 : 0.16), lineWidth: 1))
@@ -143,22 +150,36 @@ struct TitaniumPrecisionSurface: View {
 
     private func surface(_ size: CGSize) -> some View {
         let strength = max(0, min(1, texture))
+        let faceSheen: Float = sheen ? (contrast == .increased ? 0.35 : 1.0) : 0.0
         let shader = ShaderLibrary.titaniumBrushedMetal(
             .float2(size), .float(Float(strength)), .float(sheen ? 1.0 : 0.0), .float(2)
         )
         return ZStack {
             if !rimOnly {
                 shape.fill(Color.black)
-                shape.fill(Color.white).colorEffect(shader)
+                // Use a dark titanium base even if the device cannot draw the
+                // Metal effect. It preserves alpha and never exposes a white card.
+                shape.fill(
+                    LinearGradient(
+                        colors: [Color(white: 0.40), Color(white: 0.21), Color(white: 0.34)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
+                )
+                .colorEffect(shader)
                 if kind == .chart || kind == .instrument {
                     shape.fill(Color(white: kind == .chart ? 0.035 : 0.06))
                         .padding(bevel + 1.1)
                 } else {
-                    shape.fill(Color.white)
+                    shape.fill(
+                        LinearGradient(
+                            colors: [Color(white: 0.10), Color(white: 0.045), Color(white: 0.07)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        )
+                    )
                         .colorEffect(
                             ShaderLibrary.titaniumBrushedMetal(
                                 .float2(size), .float(Float(strength * 0.70)),
-                                .float(sheen ? 1.0 : 0.0), .float(kind == .key ? 1.7 : 1.0)
+                                .float(faceSheen), .float(kind == .key ? 1.7 : 1.0)
                             )
                         )
                         .padding(bevel + 1.0)
@@ -174,6 +195,10 @@ struct TitaniumPrecisionSurface: View {
                 lineWidth: detailed ? 1.25 : 0.8
             )
             .padding(0.8)
+            if contrast == .increased {
+                shape.stroke(Color(white: 0.75), lineWidth: 1.4)
+                    .padding(0.8)
+            }
             shape.stroke(Color.black.opacity(0.9), lineWidth: 1.0)
                 .padding(bevel + 0.7)
             shape.stroke(Color.white.opacity(sheen ? 0.24 : 0.10), lineWidth: 0.7)

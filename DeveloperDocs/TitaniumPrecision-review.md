@@ -30,3 +30,6 @@ treatment use. Check small phones, content sizes, stale/expired CGM, pump alerts
 loop status, chart marker legibility at every zoom, manual/external insulin,
 and Live Activity / Dynamic Island / Garmin before approval. Same app identifier
 as the daily app; do not install an unvalidated build over the daily app.
+
+## Opaque accessibility rendering
+Dark-mode screens, chamfered panels, instrument faces, treatment key, navigation rim and the lock-screen Live Activity now retain their opaque static titanium styling when Reduce Transparency or Increase Contrast is enabled. Increased contrast reduces decorative sheen on the faces and increases outline contrast. No medical data, chart geometry, event markers, foreground clinical colors or actions are modified. Check actual device appearance and readability in both accessibility modes before approval.

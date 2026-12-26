@@ -212,7 +212,7 @@ struct DarkFireWidgetGlass<S: InsettableShape>: ViewModifier {
         } else if isSemanticCircle {
             // Preserve the actual glucose ring shape and its semantic stroke.
             content.background(shape.fill(Color.black).allowsHitTesting(false).accessibilityHidden(true))
-        } else if prefersOpaque || tint != nil || strokeOpacity <= 0 {
+        } else if tint != nil || strokeOpacity <= 0 {
             // Flatten only the decorative background; retain the exact tint.
             let flattened = RoundedRectangle(cornerRadius: LiquidFireConfiguration.maximumCornerRadius, style: .continuous)
             content.background {
@@ -224,16 +224,14 @@ struct DarkFireWidgetGlass<S: InsettableShape>: ViewModifier {
                             tint.opacity(prefersOpaque ? max(strokeOpacity, 0.8) : strokeOpacity),
                             lineWidth: strokeWidth + 0.5
                         )
-                    } else if prefersOpaque && strokeOpacity > 0 {
-                        flattened.strokeBorder(Color.white.opacity(0.55), lineWidth: max(1, strokeWidth))
                     }
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
         } else {
-            // Chart remains quiet and opaque under its real clinical tracks;
-            // other neutral V5 panels use animated V15 organic borders.
+            // Titanium panels retain the opaque metal renderer and chamfered
+            // shape even when accessibility contrast or transparency is changed.
             content.background {
                 LiquidFireV15CardSurface(animated: !compact && !chartFlames, chart: chartFlames)
             }

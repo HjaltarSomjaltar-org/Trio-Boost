@@ -21,7 +21,7 @@ struct LiquidFireV15AppearanceView: View {
             } header: {
                 Text("Visual preferences")
             } footer: {
-                Text("Titanium Precision uses static metal surfaces in Dark Mode. Reduced transparency and increased contrast preserve opaque surfaces. These options do not control therapy.")
+                Text("Titanium Precision uses static, opaque metal surfaces in Dark Mode, including with reduced transparency and increased contrast. Increased contrast keeps the bevels and quiets the face reflections. These options do not control therapy.")
             }
             .listRowBackground(LiquidFireV15MenuBackground())
         }
