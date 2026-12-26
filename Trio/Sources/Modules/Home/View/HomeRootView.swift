@@ -26,6 +26,9 @@ extension Home {
         @State var showTreatments = false
         @State var selectedTab: Int = 0
         static let treatmentTabTag = 4
+        // Dedicated brand/message strip, so the Boost text never covers pump,
+        // glucose, or loop controls.
+        private static let boostHeaderHeight: CGFloat = 42
         @State var showQuickPickTreatmentsPicker = false
         @State var showQuickPickTreatmentsNoHistory = false
         @State var showPumpSelection: Bool = false
@@ -75,7 +78,7 @@ extension Home {
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
             // the chart is the only flexible zone: it takes what the fixed slots leave over
             let chartHeight = max(
-                geo.size.height - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - HomeLayout.bottomZoneHeight,
+                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - HomeLayout.bottomZoneHeight,
                 HomeLayout.chartMinHeight
             )
             ZStack {
@@ -239,6 +242,14 @@ extension Home {
 
         @ViewBuilder private func dashboardContent(_ geo: GeometryProxy) -> some View {
             VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    trioBoostWordmark
+                    redBoostMessage
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .frame(height: Self.boostHeaderHeight, alignment: .topLeading)
+
                 ZStack {
                     if let apsManager = state.apsManager, let bluetoothManager = apsManager.bluetoothManager,
                        bluetoothManager.bluetoothAuthorization != .authorized
@@ -256,13 +267,6 @@ extension Home {
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                         }
                         .padding(.horizontal, 20)
-                        .frame(maxHeight: .infinity)
-                        .overlay(alignment: .topLeading) {
-                            trioBoostWordmark
-                                .frame(maxWidth: max(0, (geo.size.width - 170) / 2), alignment: .leading)
-                                .padding(.leading, 20)
-                                .padding(.top, 4)
-                        }
                     }
                 }
                 // fixed slot: header state changes never reflow the zones below
@@ -281,7 +285,50 @@ extension Home {
             .frame(maxWidth: .infinity)
         }
 
-        // Compact wordmark in the existing upper-left header space.
+        @ViewBuilder private var redBoostMessage: some View {
+            if let determination = state.enactedAndNonEnactedDeterminations.first,
+               let boost = BoostRecordStore.shared.record(deliverAt: determination.deliverAt)?.liveActivityLine(
+                   deliveredU: determination.enacted ? determination.smbToDeliver?.doubleValue : nil
+               )
+            {
+                (
+                    Text(boost.phase).fontWeight(.semibold).foregroundColor(redBoostPhaseColor(boost))
+                        + Text(" · ")
+                        + Text(boost.dose).foregroundColor(redBoostDoseColor(boost))
+                )
+                .font(.system(size: 13))
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(boost.phase + " · " + boost.dose))
+            }
+        }
+
+        private func redBoostPhaseColor(_ boost: LiveActivityAttributes.BoostLine) -> Color {
+            // V5 colors are designed for dark backgrounds. Keep the text
+            // readable in light mode as well.
+            if colorScheme == .light { return .primary }
+            switch boost.mealState {
+            case "OBSERVING": return Color(red: 1.0, green: 0.757, blue: 0.027)
+            case "CONFIRMED": return Color(red: 1.0, green: 0.431, blue: 0.251)
+            case "COMMITTED": return Color(red: 1.0, green: 0.596, blue: 0.0)
+            case "RECOVERING": return Color(red: 0.149, green: 0.776, blue: 0.855)
+            default: return Color(red: 0.471, green: 0.565, blue: 0.612)
+            }
+        }
+
+        private func redBoostDoseColor(_ boost: LiveActivityAttributes.BoostLine) -> Color {
+            if colorScheme == .light { return .primary }
+            switch boost.doseTone {
+            case .limited: return Color(red: 0.957, green: 0.843, blue: 0.0)
+            case .raised: return Color(red: 0.259, green: 0.647, blue: 0.961)
+            case .plain: return .primary
+            }
+        }
+
+        // Compact wordmark in the upper-left brand/message strip.
         private var trioBoostWordmark: some View {
             HStack(spacing: 3) {
                 Image(systemName: "flame.fill")
