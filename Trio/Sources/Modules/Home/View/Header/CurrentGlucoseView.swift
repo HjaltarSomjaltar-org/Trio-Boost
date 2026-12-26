@@ -101,8 +101,8 @@ struct CurrentGlucoseView: View {
             Circle()
                 .fill(triangleColor)
                 .frame(width: 124, height: 124)
-                .blur(radius: 19)
-                .opacity(colorScheme == .dark ? 0.23 : 0.12)
+                .blur(radius: 16)
+                .opacity(colorScheme == .dark ? 0.14 : 0.12)
 
             if let progress = cgmProgress, shouldShowArc {
                 SensorLifecycleArcView(
@@ -472,6 +472,15 @@ struct CircleShape: View {
                     )
                 )
             )
+            .overlay {
+                if colorScheme == .dark {
+                    Circle()
+                        .strokeBorder(BlackGoldChrome.metal(in: colorScheme).opacity(0.30), lineWidth: 0.8)
+                        .padding(7)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .frame(width: 130, height: 130)
     }
 }

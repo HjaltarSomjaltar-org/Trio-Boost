@@ -6,8 +6,8 @@ enum BlackGoldChrome {
     static let highlight = Color(red: 0.96, green: 0.87, blue: 0.69)
     static let champagne = Color(red: 0.80, green: 0.66, blue: 0.43)
     static let bronze = Color(red: 0.62, green: 0.45, blue: 0.25)
-    static let smokedTop = Color(red: 0.105, green: 0.095, blue: 0.085)
-    static let smokedBottom = Color(red: 0.033, green: 0.033, blue: 0.045)
+    static let smokedTop = Color(red: 0.082, green: 0.073, blue: 0.062)
+    static let smokedBottom = Color(red: 0.022, green: 0.022, blue: 0.026)
 
     static func metal(in scheme: ColorScheme) -> LinearGradient {
         LinearGradient(
@@ -30,7 +30,7 @@ enum BlackGoldChrome {
 /// material approximation below.
 enum GlassChrome {
     /// Black Gold: sculpted, softer corners rather than a full capsule.
-    static let panelCornerRadius: CGFloat = 19
+    static let panelCornerRadius: CGFloat = 17
 
     static var panelShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: panelCornerRadius, style: .continuous)
@@ -116,7 +116,7 @@ struct GlassPanelBackground: ViewModifier {
                     GlassChrome.panelShape.strokeBorder(tint.opacity(strokeOpacity), lineWidth: strokeWidth)
                 } else {
                     GlassChrome.panelShape.strokeBorder(
-                        BlackGoldChrome.metal(in: colorScheme).opacity(min(strokeOpacity, 0.68)),
+                        BlackGoldChrome.metal(in: colorScheme).opacity(min(strokeOpacity * 1.35, 0.68)),
                         lineWidth: strokeWidth
                     )
                 }
@@ -127,10 +127,10 @@ struct GlassPanelBackground: ViewModifier {
     /// Opaque, higher-contrast panel used when transparency is reduced / contrast increased.
     private var opaquePanel: some View {
         GlassChrome.panelShape
-            .fill(Color(.secondarySystemBackground))
+            .fill(colorScheme == .dark ? BlackGoldChrome.smokedBottom : Color(.secondarySystemBackground))
             .overlay(GlassChrome.panelShape.fill((tint ?? .clear).opacity(min(tintOpacity * 1.5, 0.30))))
             .overlay(GlassChrome.panelShape.strokeBorder(
-                (tint ?? Color.primary).opacity(max(strokeOpacity, 0.6)),
+                (tint ?? (colorScheme == .dark ? BlackGoldChrome.highlight : Color.primary)).opacity(max(strokeOpacity, 0.6)),
                 lineWidth: strokeWidth + 0.5
             ))
             .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.10), radius: 3, y: 1)
@@ -173,5 +173,47 @@ extension View {
     /// Reduce Transparency / Increase Contrast.
     func glassMaterialFill(_ shape: some InsettableShape) -> some View {
         modifier(GlassMaterialFill(shape: shape))
+    }
+}
+
+/// Opaque decorative plate behind the nonclinical dashboard chrome. Never
+/// recolors the readings, covers a chart, or changes the control hit regions.
+struct BlackGoldInstrumentPlate: View {
+    var quiet = false
+    var radius: CGFloat = 18
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if colorScheme == .dark {
+            shape.fill(
+                LinearGradient(
+                    colors: quiet
+                        ? [Color(red: 0.037, green: 0.033, blue: 0.028), BlackGoldChrome.smokedBottom]
+                        : [BlackGoldChrome.smokedTop, BlackGoldChrome.smokedBottom, Color(red: 0.058, green: 0.047, blue: 0.036)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
+            )
+            .overlay {
+                shape.strokeBorder(
+                    BlackGoldChrome.metal(in: colorScheme).opacity(contrast == .increased ? 0.9 : 0.48),
+                    lineWidth: contrast == .increased ? 1.5 : 0.9
+                )
+            }
+            .overlay {
+                if contrast != .increased {
+                    RoundedRectangle(cornerRadius: max(2, radius - 2), style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.055), lineWidth: 0.5)
+                        .padding(3)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        } else {
+            shape.strokeBorder(Color.tabBar.opacity(contrast == .increased ? 0.9 : 0.30), lineWidth: 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }

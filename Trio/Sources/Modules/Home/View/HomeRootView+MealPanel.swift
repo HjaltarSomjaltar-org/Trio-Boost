@@ -102,6 +102,7 @@ extension Home.RootView {
                     String(localized: " g", comment: "gram of carbs")
             )
             .font(.callout).fontWeight(.bold).fontDesign(.rounded)
+            .monospacedDigit()
             .overlay(alignment: .leading) {
                 Image(systemName: "fork.knife")
                     .font(.callout)
@@ -134,7 +135,7 @@ extension Home.RootView {
 
                 alarmsPill
             }
-        }.padding(.horizontal)
+        }.padding(.horizontal, 18)
     }
 
     /// Bell pill matching the header pills; countdown replaces the label while snoozed.

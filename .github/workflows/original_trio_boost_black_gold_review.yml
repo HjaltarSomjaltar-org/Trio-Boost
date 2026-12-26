@@ -1,5 +1,7 @@
 name: Trio Boost Black Gold - Simulator review
 on:
+  push:
+    branches: [original-trio-boost-black-gold]
   workflow_dispatch:
 permissions:
   contents: read
