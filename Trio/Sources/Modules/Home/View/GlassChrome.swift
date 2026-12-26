@@ -65,7 +65,7 @@ struct PrecisionBrushedMetal: View {
                 var line = Path()
                 line.move(to: CGPoint(x: x, y: size.height))
                 line.addLine(to: CGPoint(x: x + size.height, y: 0))
-                context.stroke(line, with: .color(.white.opacity(index.isMultiple(of: 9) ? 0.037 : 0.014)), lineWidth: 0.5)
+                context.stroke(line, with: .color(.white.opacity(index.isMultiple(of: 9) ? 0.063 : 0.025)), lineWidth: 0.5)
             }
         }
         .allowsHitTesting(false)
@@ -358,7 +358,7 @@ struct BlackGoldInstrumentPlate: View {
             ZStack {
                 shape.fill(Color.black)
                 if !quiet && contrast != .increased && !reduceTransparency {
-                    shape.fill(LinearGradient(colors: [Color(white: 0.085), .black, Color(white: 0.065)],
+                    shape.fill(LinearGradient(colors: [Color(white: 0.13), .black, Color(white: 0.10)],
                                               startPoint: .topLeading, endPoint: .bottomTrailing))
                     PrecisionBrushedMetal().clipShape(shape)
 

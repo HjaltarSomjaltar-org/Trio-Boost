@@ -436,6 +436,27 @@ private struct PrecisionActivityBezel: InsettableShape {
     }
 }
 
+private struct PrecisionActivityFasteners: View {
+    private let light = Color(red: 1, green: 0.88, blue: 0.42)
+
+    var body: some View {
+        GeometryReader { geo in
+            ForEach(0..<4) { i in
+                Circle().fill(light)
+                    .overlay {
+                        Capsule().fill(Color.black.opacity(0.75))
+                            .frame(width: 3.2, height: 0.7)
+                            .rotationEffect(.degrees(-40))
+                    }
+                    .frame(width: 5, height: 5)
+                    .position(x: i.isMultiple(of: 2) ? 10 : geo.size.width - 10,
+                              y: i < 2 ? 10 : geo.size.height - 10)
+            }
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
 struct LiveActivityModifiers: ViewModifier {
     let isWatchOS: Bool
     var verticalPadding: CGFloat? = nil
@@ -485,6 +506,7 @@ struct LiveActivityModifiers: ViewModifier {
                                            startPoint: .topLeading, endPoint: .bottomTrailing),
                             lineWidth: 1.65
                         )
+                        PrecisionActivityFasteners()
                     }
                     .padding(2)
                     .allowsHitTesting(false)
