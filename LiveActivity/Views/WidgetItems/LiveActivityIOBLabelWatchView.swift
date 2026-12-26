@@ -19,7 +19,7 @@ struct LiveActivityIOBLabelWatchView: View {
                 Text(" ") + Text(String(localized: "U", comment: "Insulin unit"))
         )
         .font(.callout)
-        .foregroundStyle(context.isStale ? Color.secondary : Color("Insulin"))
+        .foregroundStyle(context.isStale ? Color.secondary : DarkFireLiveActivityPalette.iob(NSDecimalNumber(decimal: additionalState.iob).doubleValue))
         .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
         .minimumScaleFactor(0.5)
         .lineLimit(1)

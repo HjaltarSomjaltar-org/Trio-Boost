@@ -28,7 +28,7 @@ extension Home {
         static let treatmentTabTag = 4
         // Dedicated brand/message strip, so the Boost text never covers pump,
         // glucose, or loop controls.
-        private static let boostHeaderHeight: CGFloat = 46
+        private static let boostHeaderHeight: CGFloat = 49
         @State var showQuickPickTreatmentsPicker = false
         @State var showQuickPickTreatmentsNoHistory = false
         @State var showPumpSelection: Bool = false
@@ -133,30 +133,7 @@ extension Home {
                         .accessibilityLabel(Text("Active profile \(profileName)"))
                     }
                 }
-                .overlay(alignment: .topTrailing) {
-                    // borderless capsule (not a control); centered in the basal
-                    // pane band so it clears the y-axis labels on every device size
-                    if let basal = currentBasalReadout {
-                        HStack(spacing: 3) {
-                            if basal.isManual {
-                                Image(systemName: "hand.raised.fill")
-                                    .font(.system(size: 11, weight: .semibold))
-                            }
-                            Text(basal.label)
-                                .font(.system(size: 14, weight: .semibold))
-                                .fontDesign(.rounded)
-                                .monospacedDigit()
-                        }
-                        .foregroundStyle(basal.color)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .glassMaterialFill(Capsule())
-                        .frame(height: chartHeight * 0.10)
-                        .padding(.trailing, 16)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(basal.accessibilityLabel))
-                    }
-                }
+
             } else {
                 VStack(spacing: 3) {
                     HStack(spacing: 6) {
@@ -174,26 +151,6 @@ extension Home {
                             .accessibilityLabel(Text("Active profile \(profileName)"))
                         }
                         Spacer(minLength: 0)
-                        if let basal = currentBasalReadout {
-                            HStack(spacing: 3) {
-                                if basal.isManual {
-                                    Image(systemName: "hand.raised.fill")
-                                        .font(.system(size: 11, weight: .semibold))
-                                }
-                                Text(basal.label)
-                                    .font(.system(size: 14, weight: .semibold, design: .rounded))
-                                    .monospacedDigit()
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                            }
-                            .foregroundStyle(basal.color)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .glassMaterialFill(Capsule())
-                            .layoutPriority(1)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(basal.accessibilityLabel))
-                        }
                         chartInfoButton
                     }
                     .frame(height: railHeight)
@@ -221,37 +178,6 @@ extension Home {
             }
         }
 
-        /// Rate pill: what the pump delivers, and whether the temp is the user's own.
-        private var currentBasalReadout: (label: String, accessibilityLabel: String, isManual: Bool, color: Color)? {
-            switch state.activeBasalDelivery {
-            case .none:
-                return nil
-            case .suspended:
-                let label = String(localized: "Suspended", comment: "Basal delivery suspended on the pump")
-                return (label, label, false, .insulin)
-            case let .temp(rate):
-                let manual = state.manualTempBasal
-                let label = basalRateLabel(rate)
-                let spoken = manual
-                    ? String(
-                        localized: "Manual basal \(basalRateAccessibilityLabel(rate))",
-                        comment: "Accessibility: manual temp basal rate the user set on the pump"
-                    )
-                    : basalRateAccessibilityLabel(rate)
-                return (label, spoken, manual, manual ? .loopManualTemp : DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue, readoutIn: colorScheme))
-            case let .scheduled(rate):
-                return (basalRateLabel(rate), basalRateAccessibilityLabel(rate), false, DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue, readoutIn: colorScheme))
-            }
-        }
-
-        private func basalRateLabel(_ rate: Decimal) -> String {
-            rate.formatted(.insulin) + String(localized: " U/hr", comment: "Unit per hour with space")
-        }
-
-        private func basalRateAccessibilityLabel(_ rate: Decimal) -> String {
-            rate.formatted(.insulin) + " " + UnitSpelling.spoken("U/hr")
-        }
-
         @ViewBuilder private var chartInfoButton: some View {
             Button {
                 state.isLegendPresented.toggle()
@@ -262,10 +188,7 @@ extension Home {
                     .fontWeight(.semibold)
                     .foregroundStyle(.primary)
                     .frame(width: 32, height: 32)
-                    .overlay(
-                        Circle()
-                            .strokeBorder(Color.tabBar.opacity(0.62), lineWidth: 1.15)
-                    )
+                    .overlay { BlackGoldRim(shape: Circle()) }
                     .accessibilityLabel(Text("Chart legend"))
             }
             .buttonStyle(.plain)
@@ -296,6 +219,7 @@ extension Home {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 bottomControls()
             }
+            .background { BlackGoldHomeBackdrop() }
             .background(appState.trioBackgroundColor(for: colorScheme))
             .onReceive(
                 resolver.resolve(AlertPermissionsChecker.self)!.$notificationsDisabled,
@@ -331,26 +255,27 @@ extension Home {
                                 .frame(maxWidth: .infinity, alignment: .leading)
 
                             glucoseView
-                                .frame(width: 130)
+                                .frame(width: geo.size.width >= 375 ? 140 : 126)
+                                .scaleEffect(geo.size.width >= 375 ? 1 : 0.92)
 
                             rightHeaderPanel()
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                         }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 18)
                     }
                 }
                 // fixed slot: header state changes never reflow the zones below
                 .frame(height: HomeLayout.headerHeight)
                 .background {
                     BlackGoldInstrumentPlate(radius: 22)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
                 }
 
                 mealPanel()
                     .frame(height: HomeLayout.mealSlotHeight)
                     .background {
-                        BlackGoldInstrumentPlate(quiet: true, radius: 13)
+                        BlackGoldInstrumentPlate(quiet: false, radius: 20)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 3)
                     }
@@ -413,15 +338,15 @@ extension Home {
             HStack(spacing: 4) {
                 Image(systemName: "flame.fill")
                     .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
-                    .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.32 : 0), radius: 5)
+                    .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.72 : 0), radius: 7)
                     .accessibilityHidden(true)
                 Text("Trio")
                     .foregroundStyle(.primary)
                 Text("Boost")
                     .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
-                    .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.22 : 0), radius: 4)
+                    .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.48 : 0), radius: 4)
             }
-            .font(.system(size: 20, weight: .heavy, design: .rounded))
+            .font(.system(size: 25, weight: .heavy, design: .rounded))
             .minimumScaleFactor(0.75)
             .lineLimit(1)
             .allowsHitTesting(false)
@@ -557,10 +482,14 @@ extension Home {
                     let carbsRequiredBadge: String? = carbsRequiredBadgeValue
 
                     NavigationStack { mainView() }
+                        .toolbarBackground(colorScheme == .dark ? Color.black : Color(.systemBackground), for: .tabBar)
+                        .toolbarBackground(.visible, for: .tabBar)
                         .tabItem { Label("", systemImage: "chart.xyaxis.line").accessibilityLabel(Text("Main")) }
                         .badge(carbsRequiredBadge).tag(0)
 
                     NavigationStack { History.RootView(resolver: resolver) }
+                        .toolbarBackground(colorScheme == .dark ? Color.black : Color(.systemBackground), for: .tabBar)
+                        .toolbarBackground(.visible, for: .tabBar)
                         .tabItem { Label("", systemImage: historySFSymbol).accessibilityLabel(Text("History")) }.tag(1)
 
                     Spacer()
@@ -574,6 +503,8 @@ extension Home {
                         .tag(RootView.treatmentTabTag)
 
                     NavigationStack { Adjustments.RootView(resolver: resolver) }
+                        .toolbarBackground(colorScheme == .dark ? Color.black : Color(.systemBackground), for: .tabBar)
+                        .toolbarBackground(.visible, for: .tabBar)
                         .tabItem {
                             Label(
                                 "",
@@ -582,6 +513,8 @@ extension Home {
 
                     NavigationStack(path: self.$settingsPath) {
                         Settings.RootView(resolver: resolver) }
+                        .toolbarBackground(colorScheme == .dark ? Color.black : Color(.systemBackground), for: .tabBar)
+                        .toolbarBackground(.visible, for: .tabBar)
                         .environment(settingsSearchHighlight)
                         .tabItem { Label(
                             "",
@@ -593,6 +526,28 @@ extension Home {
                 // fixed distance from the physical screen bottom; immune to
                 // safe-area changes (keyboard, accessories)
                 GeometryReader { geo in
+                    if colorScheme == .dark,
+                       UIDevice.current.userInterfaceIdiom == .phone,
+                       geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing == 0
+                    {
+                        let barWidth = max(geo.size.width - 32, 1)
+                        let slotWidth = barWidth / 5
+                        let selectedSlot = selectedTab < 2 ? selectedTab : selectedTab + 1
+                        BlackGoldRim(shape: Capsule())
+                            .frame(width: barWidth, height: 62)
+                            .position(x: geo.size.width / 2, y: geo.size.height - 52)
+                        if (0...4).contains(selectedSlot) {
+                            BlackGoldRim(shape: Capsule(), intensity: 0.85)
+                                .frame(width: max(slotWidth - 7, 1), height: 53)
+                                .position(x: 16 + (CGFloat(selectedSlot) + 0.5) * slotWidth, y: geo.size.height - 52)
+                        }
+                        BlackGoldRibbon()
+                            .rotationEffect(.degrees(180))
+                            .frame(width: geo.size.width, height: 34)
+                            .position(x: geo.size.width / 2, y: geo.size.height - 10)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
                     treatmentButton
                         .position(treatmentButtonPosition(in: geo))
                 }
@@ -678,11 +633,11 @@ extension Home {
                             .strokeBorder(BlackGoldChrome.bronze.opacity(0.55), lineWidth: 0.7)
                             .padding(3)
                     }
-                    .frame(width: 31, height: 31)
+                    .frame(width: 34, height: 34)
                     .rotationEffect(.degrees(45))
-                    .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.27 : 0.10), radius: 5, y: 1)
+                    .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.88 : 0.12), radius: 8, y: 0)
                 Image(systemName: "plus")
-                    .font(.system(size: 21, weight: .bold, design: .rounded))
+                    .font(.system(size: 23, weight: .bold, design: .rounded))
                     .foregroundStyle(BlackGoldChrome.charcoal)
             }
                 .frame(width: 40, height: 40)

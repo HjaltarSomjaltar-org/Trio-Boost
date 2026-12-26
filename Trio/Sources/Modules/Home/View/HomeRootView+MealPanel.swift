@@ -90,52 +90,75 @@ extension Home.RootView {
         isChartReadoutVisible = false
     }
 
-    @ViewBuilder private var liveMealPanel: some View {
-        ZStack {
-            // the carb value itself sits on the panel's midline; the icon hangs off it
-            Text(
-                (
-                    Formatter.decimalFormatterWithTwoFractionDigits.string(
-                        from: NSNumber(value: state.enactedAndNonEnactedDeterminations.first?.cob ?? 0)
-                    ) ?? "0"
-                ) +
-                    String(localized: " g", comment: "gram of carbs")
-            )
-            .font(.callout).fontWeight(.bold).fontDesign(.rounded)
-            .monospacedDigit()
-            .overlay(alignment: .leading) {
-                Image(systemName: "fork.knife")
-                    .font(.callout)
-                    .foregroundColor(.loopYellow)
-                    .alignmentGuide(.leading) { $0.width + 5 }
+    private var liveMealPanel: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 5) {
+                Image(systemName: "syringe.fill")
                     .accessibilityHidden(true)
+                Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
             }
+            .font(.system(size: 19, weight: .bold, design: .rounded))
+            .foregroundStyle(DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme))
+            .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Carbs on board"))
-            .accessibilityValue(Text(
-                (Formatter.decimalFormatterWithTwoFractionDigits.string(
-                    from: NSNumber(value: state.enactedAndNonEnactedDeterminations.first?.cob ?? 0)
-                ) ?? "0") + String(localized: " g", comment: "gram of carbs")
-            ))
+            .accessibilityLabel(Text("Insulin on board"))
+            .accessibilityValue(Text(state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U")))
 
-            HStack {
-                HStack {
-                    Image(systemName: "syringe.fill")
-                        .font(.callout)
-                    Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
-                        .font(.callout).fontWeight(.bold).fontDesign(.rounded)
-                        .monospacedDigit()
-                }
-                .foregroundStyle(DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Insulin on board"))
-                .accessibilityValue(Text(state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U")))
+            goldMetricDivider
+            blackGoldBasalReadout.frame(maxWidth: .infinity)
+            goldMetricDivider
+            alarmsPill
+                .layoutPriority(1)
+        }
+        .padding(.horizontal, 17)
+    }
 
-                Spacer()
+    private var goldMetricDivider: some View {
+        Rectangle()
+            .fill(Color.tabBar.opacity(0.82))
+            .frame(width: 1, height: 23)
+            .accessibilityHidden(true)
+    }
 
-                alarmsPill
-            }
-        }.padding(.horizontal, 18)
+    @ViewBuilder private var blackGoldBasalReadout: some View {
+        // Use the pump's actual delivery enum, not the suggestion or a
+        // fabricated 0. Keep scheduled, suspended and manual states distinct.
+        switch state.activeBasalDelivery {
+        case .none:
+            basalMetric(title: "Basal", value: "--", color: .secondary,
+                        spokenLabel: "Basal delivery", spokenValue: "Unavailable")
+        case .suspended:
+            basalMetric(title: "Basal", value: String(localized: "Suspended"), color: .loopRed,
+                        spokenLabel: "Basal delivery", spokenValue: "Suspended")
+        case let .temp(rate):
+            basalMetric(title: state.manualTempBasal ? "Manual" : "TBR",
+                        value: rate.formatted(.insulin) + String(localized: " U/hr", comment: "Unit per hour with space"),
+                        color: state.manualTempBasal ? .loopManualTemp : DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue, readoutIn: colorScheme),
+                        spokenLabel: state.manualTempBasal ? "Manual basal" : "Temporary basal",
+                        spokenValue: rate.formatted(.insulin) + " " + UnitSpelling.spoken("U/hr"))
+        case let .scheduled(rate):
+            basalMetric(title: "Basal",
+                        value: rate.formatted(.insulin) + String(localized: " U/hr", comment: "Unit per hour with space"),
+                        color: DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue, readoutIn: colorScheme),
+                        spokenLabel: "Scheduled basal",
+                        spokenValue: rate.formatted(.insulin) + " " + UnitSpelling.spoken("U/hr"))
+        }
+    }
+
+    private func basalMetric(title: String, value: String, color: Color, spokenLabel: String, spokenValue: String) -> some View {
+        HStack(spacing: 4) {
+            Text(title).foregroundStyle(.primary)
+            Text(value).foregroundStyle(color).monospacedDigit()
+        }
+        .font(.system(size: 18, weight: .bold, design: .rounded))
+        .lineLimit(1)
+        .minimumScaleFactor(0.58)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(spokenLabel))
+        .accessibilityValue(Text(spokenValue))
     }
 
     /// Bell pill matching the header pills; countdown replaces the label while snoozed.
@@ -170,10 +193,7 @@ extension Home.RootView {
                         .font(.callout)
                         .foregroundStyle(.primary)
                         .frame(width: 32, height: 32)
-                        .overlay(
-                            Circle()
-                                .strokeBorder(Color.tabBar.opacity(0.58), lineWidth: 1.15)
-                        )
+                        .overlay { BlackGoldRim(shape: Circle()) }
                 }
             }
         }

@@ -74,7 +74,7 @@ struct CurrentGlucoseView: View {
                 // panel + pump view siblings; the compact and empty-state
                 // branches above and below already fit at 1.0.
                 bobbleAndTag(triangleColor: triangleColor)
-                    .scaleEffect(0.9)
+                    .scaleEffect(0.98)
             }
         } else {
             VStack(alignment: .center, spacing: 12) {
@@ -102,7 +102,15 @@ struct CurrentGlucoseView: View {
                 .fill(triangleColor)
                 .frame(width: 124, height: 124)
                 .blur(radius: 16)
-                .opacity(colorScheme == .dark ? 0.14 : 0.12)
+                .opacity(colorScheme == .dark ? 0.23 : 0.12)
+
+            if colorScheme == .dark {
+                Circle().strokeBorder(triangleColor.opacity(0.88), lineWidth: 5)
+                    .frame(width: 133, height: 133)
+                    .blur(radius: 4)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
 
             if let progress = cgmProgress, shouldShowArc {
                 SensorLifecycleArcView(
@@ -461,7 +469,7 @@ struct CircleShape: View {
 
     var body: some View {
         Circle()
-            .stroke(gradient, lineWidth: 4.5)
+            .stroke(gradient, lineWidth: 5.5)
             .background(
                 Circle().fill(
                     LinearGradient(
@@ -475,7 +483,7 @@ struct CircleShape: View {
             .overlay {
                 if colorScheme == .dark {
                     Circle()
-                        .strokeBorder(BlackGoldChrome.metal(in: colorScheme).opacity(0.30), lineWidth: 0.8)
+                        .strokeBorder(gradient.opacity(0.58), lineWidth: 0.9)
                         .padding(7)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
