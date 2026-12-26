@@ -28,7 +28,7 @@ struct LiquidFireV15AppearanceView: View {
             } header: {
                 Text("Visual preferences")
             } footer: {
-                Text("Liquid Fire applies in Dark Mode. Reduced transparency and increased contrast preserve the original Trio surfaces. These options do not control therapy.")
+                Text("Liquid Fire applies in Dark Mode. Reduced transparency and increased contrast retain an opaque, static lava theme. Reduce Motion also pauses the animation. These options do not control therapy.")
             }
             .listRowBackground(LiquidFireV15MenuBackground())
         }

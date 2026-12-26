@@ -14,15 +14,15 @@ struct LiquidFireV15ScreenBackground<Fallback: View>: View {
 
     var body: some View {
         Group {
-            if colorScheme == .dark && !reduceTransparency && contrast != .increased {
+            if colorScheme == .dark {
                 ZStack {
                     Color.black
-                    // The V15 ambient shader is decorative; keep a dark base
-                    // under all existing medical text, controls and charts.
-                    if scenePhase == .active {
-                        LiquidFireBackground()
-                            .opacity(0.52)
-                    }
+                    // Always paint V15 in dark mode, including opaque/high-contrast
+                    // accessibility modes. Dim the shader rather than removing it.
+                    LiquidFireBackground(
+                        brightnessScale: contrast == .increased ? 0.36 : 0.64,
+                        forceStatic: reduceTransparency || contrast == .increased || scenePhase != .active
+                    )
                 }
             } else {
                 fallback
@@ -40,14 +40,18 @@ struct LiquidFireV15CardSurface: View {
     var chart = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("fireAnimations") private var animations = LiquidFireConfiguration.animationsEnabled
     @AppStorage("fireReflections") private var reflections = LiquidFireConfiguration.reflectionsEnabled
     @AppStorage("fireIntensity") private var intensity = LiquidFireConfiguration.intensity
     @AppStorage("fireSpeed") private var speed = LiquidFireConfiguration.speed
 
+    private var prefersOpaque: Bool { reduceTransparency || contrast == .increased }
+
     private var canAnimate: Bool {
-        animated && !reduceMotion && animations && speed > 0 && scenePhase == .active
+        animated && !reduceMotion && !prefersOpaque && animations && speed > 0 && scenePhase == .active
     }
 
     var body: some View {
@@ -78,7 +82,7 @@ struct LiquidFireV15CardSurface: View {
             .float2(geo.size),
             .float(Float(time)),
             .float(Float(strength * (chart ? 0.64 : 1.0))),
-            .float(reflections && !chart ? 1.0 : 0.0),
+            .float(reflections && !chart && !prefersOpaque ? 1.0 : 0.0),
             .float2(Float(origin.x), Float(origin.y)),
             .float(LiquidFireConfiguration.cardHeat)
         )
@@ -86,7 +90,7 @@ struct LiquidFireV15CardSurface: View {
         return ZStack {
             shape.fill(
                 LinearGradient(
-                    colors: chart ? [.black, .black] : [
+                    colors: chart || contrast == .increased ? [.black, .black] : [
                         Color(red: 0.075, green: 0.035, blue: 0.022),
                         Color(red: 0.018, green: 0.012, blue: 0.010),
                         Color.black,
@@ -96,34 +100,52 @@ struct LiquidFireV15CardSurface: View {
                     endPoint: .bottomTrailing
                 )
             )
-            if reflections && !chart {
+            if reflections && !chart && !prefersOpaque {
                 border
                     .fill(Color(red: 0.85, green: 0.12, blue: 0.01), style: FillStyle(eoFill: true))
                     .blur(radius: LiquidFireConfiguration.reflectionBlur)
                     .opacity(LiquidFireConfiguration.reflectionOpacity * strength)
             }
+            // An opaque, warm rim also provides the visual signature if a
+            // device cannot draw the Metal effect. It never changes clinical colors.
             border
-                .fill(Color.white, style: FillStyle(eoFill: true))
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.79, green: 0.19, blue: 0.025),
+                            Color(red: 0.29, green: 0.035, blue: 0.008),
+                            Color(red: 0.96, green: 0.38, blue: 0.04),
+                            Color(red: 0.49, green: 0.07, blue: 0.014)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    style: FillStyle(eoFill: true)
+                )
+                .opacity(strength)
+            border
+                .fill(Color(red: 0.83, green: 0.21, blue: 0.025), style: FillStyle(eoFill: true))
                 .colorEffect(shader)
-                .opacity(chart ? 0.55 : 0.9)
+                .opacity(chart ? 0.80 : 0.92)
+            if contrast == .increased {
+                shape.stroke(Color.orange.opacity(max(0.65, strength)), lineWidth: 1.5)
+            }
         }
     }
 }
 
-/// Neutral menu rows and nonclinical containers only. In light mode and
-/// high-contrast accessibility modes the exact original chart fill is kept.
+/// Neutral menu rows and nonclinical containers only. Accessibility modes
+/// use the same opaque V15 face with static rims; light mode keeps its original fill.
 struct LiquidFireV15MenuBackground: View {
     var animated = false
     var chart = false
     var fallback: Color = .chart
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         Group {
-            if colorScheme == .dark && !reduceTransparency && contrast != .increased {
+            if colorScheme == .dark {
                 LiquidFireV15CardSurface(animated: animated, chart: chart)
             } else {
                 fallback
@@ -144,15 +166,17 @@ extension Color {
 
 /// Organic border only; the native tabs and their hit targets remain untouched.
 struct LiquidFireV15NavigationRim: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @AppStorage("fireIntensity") private var intensity = LiquidFireConfiguration.intensity
 
     var body: some View {
         GeometryReader { geo in
-            if !reduceTransparency && contrast != .increased {
+            ZStack {
                 LiquidFireOrganicShape(radius: LiquidFireConfiguration.maximumCornerRadius)
-                    .stroke(Color.white, lineWidth: 1.8)
+                    .stroke(Color.orange.opacity(max(0, min(1, intensity))), lineWidth: contrast == .increased ? 2.5 : 1.8)
+                    .padding(2)
+                LiquidFireOrganicShape(radius: LiquidFireConfiguration.maximumCornerRadius)
+                    .stroke(Color.orange, lineWidth: 1.8)
                     .colorEffect(
                         ShaderLibrary.moltenLava(
                             .float2(geo.size),
