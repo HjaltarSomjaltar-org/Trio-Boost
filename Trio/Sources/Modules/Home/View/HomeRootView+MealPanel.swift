@@ -121,10 +121,10 @@ extension Home.RootView {
                 HStack {
                     Image(systemName: "syringe.fill")
                         .font(.callout)
-                        .foregroundColor(Color.insulin)
                     Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
                         .font(.callout).fontWeight(.bold).fontDesign(.rounded)
                 }
+                .foregroundStyle(DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Insulin on board"))
                 .accessibilityValue(Text(state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U")))

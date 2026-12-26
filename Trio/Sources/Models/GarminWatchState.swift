@@ -71,8 +71,15 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
     /// Scheduled Profile target currently active
     var targetGlucose: Int16?
 
+    // Boost status for compatible watchfaces
+    var boostPhase: String?
+    var boostDose: String?
+    var boostMealState: String?
+    var boostDoseTone: String?
+    var boostDate: UInt64?
+
     static func == (lhs: GarminWatchState, rhs: GarminWatchState) -> Bool {
-        lhs.date == rhs.date &&
+        guard lhs.date == rhs.date &&
             lhs.glucoseDate == rhs.glucoseDate &&
             lhs.sgv == rhs.sgv &&
             lhs.delta == rhs.delta &&
@@ -88,7 +95,12 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
             lhs.displayPrimaryAttributeChoice == rhs.displayPrimaryAttributeChoice &&
             lhs.displaySecondaryAttributeChoice == rhs.displaySecondaryAttributeChoice &&
             lhs.glucoseColorScheme == rhs.glucoseColorScheme &&
-            lhs.targetGlucose == rhs.targetGlucose
+            lhs.targetGlucose == rhs.targetGlucose else { return false }
+        return lhs.boostPhase == rhs.boostPhase &&
+            lhs.boostDose == rhs.boostDose &&
+            lhs.boostMealState == rhs.boostMealState &&
+            lhs.boostDoseTone == rhs.boostDoseTone &&
+            lhs.boostDate == rhs.boostDate
     }
 
     func hash(into hasher: inout Hasher) {
@@ -109,6 +121,11 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
         hasher.combine(displaySecondaryAttributeChoice)
         hasher.combine(glucoseColorScheme)
         hasher.combine(targetGlucose)
+        hasher.combine(boostPhase)
+        hasher.combine(boostDose)
+        hasher.combine(boostMealState)
+        hasher.combine(boostDoseTone)
+        hasher.combine(boostDate)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -129,6 +146,11 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
         case displaySecondaryAttributeChoice
         case glucoseColorScheme
         case targetGlucose
+        case boostPhase
+        case boostDose
+        case boostMealState
+        case boostDoseTone
+        case boostDate
     }
 
     /// Custom encoding that excludes nil values from the JSON output
@@ -153,5 +175,10 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
         try container.encodeIfPresent(displaySecondaryAttributeChoice, forKey: .displaySecondaryAttributeChoice)
         try container.encodeIfPresent(glucoseColorScheme, forKey: .glucoseColorScheme)
         try container.encodeIfPresent(targetGlucose, forKey: .targetGlucose)
+        try container.encodeIfPresent(boostPhase, forKey: .boostPhase)
+        try container.encodeIfPresent(boostDose, forKey: .boostDose)
+        try container.encodeIfPresent(boostMealState, forKey: .boostMealState)
+        try container.encodeIfPresent(boostDoseTone, forKey: .boostDoseTone)
+        try container.encodeIfPresent(boostDate, forKey: .boostDate)
     }
 }

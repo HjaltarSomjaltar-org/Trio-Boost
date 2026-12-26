@@ -22,6 +22,9 @@ struct GlucoseChartView: ChartContent {
         let hardCodedHigh = Decimal(220)
         let isDynamicColorScheme = glucoseColorScheme == .dynamicColor
 
+        if isDynamicColorScheme {
+            return DarkFirePalette.glucose(Double(item.glucose))
+        }
         return Trio.getDynamicGlucoseColor(
             glucoseValue: Decimal(item.glucose),
             highGlucoseColorValue: isDynamicColorScheme ? hardCodedHigh : highGlucose,
@@ -54,7 +57,7 @@ struct GlucoseChartView: ChartContent {
                     y: .value("Value", glucoseToDisplay)
                 )
                 .foregroundStyle(pointColor(for: item))
-                .symbolSize(20)
+                .symbolSize(glucoseColorScheme == .dynamicColor ? 42 : 20)
                 .symbol(.circle)
             }
 

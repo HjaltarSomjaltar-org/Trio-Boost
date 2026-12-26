@@ -233,6 +233,11 @@ struct CurrentGlucoseView: View {
                 Group {
                     Text(date.formattedTimeAgo())
                     Text(delta)
+                        .foregroundStyle(
+                            glucoseColorScheme == .dynamicColor
+                                ? (glucose.last.map { glucoseColor(for: $0.glucose) } ?? Color.secondary)
+                                : (colorScheme == .dark ? Color.white.opacity(0.9) : Color.secondary)
+                        )
                 }
                 .font(.callout).fontWeight(.bold)
                 .foregroundStyle(colorScheme == .dark ? Color.white.opacity(0.9) : Color.secondary)
@@ -379,6 +384,9 @@ struct CurrentGlucoseView: View {
         let hardCodedLow = Decimal(55)
         let hardCodedHigh = Decimal(220)
         let isDynamicColorScheme = glucoseColorScheme == .dynamicColor
+        if isDynamicColorScheme {
+            return DarkFirePalette.glucose(Double(glucoseValue), readoutIn: colorScheme)
+        }
         guard Decimal(glucoseValue) <= lowGlucose || Decimal(glucoseValue) >= highGlucose else {
             return Color.primary
         }

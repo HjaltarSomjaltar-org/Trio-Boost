@@ -133,7 +133,7 @@ extension Home {
                             .font(.system(size: 14, weight: .semibold))
                             .fontDesign(.rounded)
                     }
-                    .foregroundStyle(basal.isManual ? Color.loopManualTemp : Color.insulin)
+                    .foregroundStyle(basal.color)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .glassMaterialFill(Capsule())
@@ -146,13 +146,13 @@ extension Home {
         }
 
         /// Rate pill: what the pump delivers, and whether the temp is the user's own.
-        private var currentBasalReadout: (label: String, accessibilityLabel: String, isManual: Bool)? {
+        private var currentBasalReadout: (label: String, accessibilityLabel: String, isManual: Bool, color: Color)? {
             switch state.activeBasalDelivery {
             case .none:
                 return nil
             case .suspended:
                 let label = String(localized: "Suspended", comment: "Basal delivery suspended on the pump")
-                return (label, label, false)
+                return (label, label, false, .insulin)
             case let .temp(rate):
                 let manual = state.manualTempBasal
                 let label = basalRateLabel(rate)
@@ -162,9 +162,9 @@ extension Home {
                         comment: "Accessibility: manual temp basal rate the user set on the pump"
                     )
                     : basalRateAccessibilityLabel(rate)
-                return (label, spoken, manual)
+                return (label, spoken, manual, manual ? .loopManualTemp : DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue, readoutIn: colorScheme))
             case let .scheduled(rate):
-                return (basalRateLabel(rate), basalRateAccessibilityLabel(rate), false)
+                return (basalRateLabel(rate), basalRateAccessibilityLabel(rate), false, DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue, readoutIn: colorScheme))
             }
         }
 
@@ -256,6 +256,13 @@ extension Home {
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                         }
                         .padding(.horizontal, 20)
+                        .frame(maxHeight: .infinity)
+                        .overlay(alignment: .topLeading) {
+                            trioBoostWordmark
+                                .frame(maxWidth: max(0, (geo.size.width - 170) / 2), alignment: .leading)
+                                .padding(.leading, 20)
+                                .padding(.top, 4)
+                        }
                     }
                 }
                 // fixed slot: header state changes never reflow the zones below
@@ -272,6 +279,23 @@ extension Home {
                 mainChart(geo: geo)
             }
             .frame(maxWidth: .infinity)
+        }
+
+        // Compact wordmark in the existing upper-left header space.
+        private var trioBoostWordmark: some View {
+            HStack(spacing: 3) {
+                Image(systemName: "flame.fill")
+                    .foregroundStyle(Color.tabBar)
+                    .accessibilityHidden(true)
+                (Text("Trio ").foregroundColor(.primary) + Text("Boost").foregroundColor(.tabBar))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+            }
+            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .lineLimit(1)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Trio Boost")
         }
 
         @ViewBuilder func mainView() -> some View {

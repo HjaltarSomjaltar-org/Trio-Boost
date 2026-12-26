@@ -13,6 +13,9 @@ func selectionMarkColor(
     let hardCodedHigh = Decimal(220)
     let isDynamicColorScheme = glucoseColorScheme == .dynamicColor
 
+    if isDynamicColorScheme {
+        return DarkFirePalette.glucose(Double(glucose.glucose))
+    }
     return Trio.getDynamicGlucoseColor(
         glucoseValue: Decimal(glucose.glucose),
         highGlucoseColorValue: isDynamicColorScheme ? hardCodedHigh : highGlucose,
@@ -64,6 +67,7 @@ enum ChartSelectionLookup {
 /// the meal slot is always on screen and its live values are superseded anyway, so taking it
 /// over reflows nothing.
 struct ChartSelectionRow: View {
+    @Environment(\.colorScheme) private var colorScheme
     let selectedGlucose: GlucoseStored
     /// COB and IOB both come from the one determination nearest the selection.
     let determination: OrefDetermination?
@@ -122,10 +126,11 @@ struct ChartSelectionRow: View {
             // — a gap in the data, or a loop that never ran — and show a dash instead.
             let iobUnit = Text(String(localized: " U", comment: "Insulin unit")).fontWeight(.regular)
             let iobString = determination?.iob?.decimalValue.formattedIOB()
+            let iobColor = (determination?.iob).map { DarkFirePalette.iob($0.doubleValue, readoutIn: colorScheme) } ?? Color.secondary
             item(
                 icon: "syringe.fill",
-                tint: Color.insulin,
-                value: iobString.map { Text($0) + iobUnit } ?? Self.missingValue
+                tint: iobColor,
+                value: iobString.map { (Text($0) + iobUnit).foregroundStyle(iobColor) } ?? Self.missingValue
             )
 
             let cobUnit = Text(String(localized: " g", comment: "gram of carbs")).fontWeight(.regular)
@@ -150,7 +155,10 @@ struct ChartSelectionRow: View {
     @ViewBuilder private var glucoseGroup: some View {
         // verbatim: brackets have nothing to translate, and Xcode would otherwise extract
         // them into the string catalog
-        let reading = Text(Decimal(selectedGlucose.glucose).formatted(for: units)).foregroundStyle(pointMarkColor)
+        let readoutColor = glucoseColorScheme == .dynamicColor
+            ? DarkFirePalette.glucose(Double(selectedGlucose.glucose), readoutIn: colorScheme)
+            : pointMarkColor
+        let reading = Text(Decimal(selectedGlucose.glucose).formatted(for: units)).foregroundStyle(readoutColor)
         let smoothed = smoothedToDisplay.map {
             (
                 Text(verbatim: "(")

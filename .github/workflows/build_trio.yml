@@ -148,11 +148,9 @@ jobs:
         with:
           token: ${{ secrets.GH_PAT }}
 
-      # This syncs any target branch to upstream branch of the same name
+      # Build the reviewed Red source; this theme branch does not exist upstream.
       - name: Sync upstream changes
-        if: | # do not run the upstream sync action on the upstream repository
-          steps.workflow-permission.outputs.has_permission == 'true' &&
-          vars.SCHEDULED_SYNC != 'false' && github.repository_owner != 'nightscout'
+        if: ${{ false }}
         id: sync
         uses: aormsby/Fork-Sync-With-Upstream-action@v3.4.2
         with:

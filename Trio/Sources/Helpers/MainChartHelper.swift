@@ -175,14 +175,14 @@ extension MainChartCanvas {
             let hardCodedHigh = Decimal(220)
             let isDynamicColorScheme = glucoseColorScheme == .dynamicColor
 
-            let highColor = Trio.getDynamicGlucoseColor(
+            let highColor = isDynamicColorScheme ? DarkFirePalette.glucose(NSDecimalNumber(decimal: highGlucose).doubleValue) : Trio.getDynamicGlucoseColor(
                 glucoseValue: highGlucose,
                 highGlucoseColorValue: isDynamicColorScheme ? hardCodedHigh : highGlucose,
                 lowGlucoseColorValue: isDynamicColorScheme ? hardCodedLow : lowGlucose,
                 targetGlucose: currentGlucoseTarget,
                 glucoseColorScheme: glucoseColorScheme
             )
-            let lowColor = Trio.getDynamicGlucoseColor(
+            let lowColor = isDynamicColorScheme ? DarkFirePalette.glucose(NSDecimalNumber(decimal: lowGlucose).doubleValue) : Trio.getDynamicGlucoseColor(
                 glucoseValue: lowGlucose,
                 highGlucoseColorValue: isDynamicColorScheme ? hardCodedHigh : highGlucose,
                 lowGlucoseColorValue: isDynamicColorScheme ? hardCodedLow : lowGlucose,
