@@ -787,7 +787,8 @@ struct StaticYAxisChart: View {
     private var mainChartYAxis: some AxisContent {
         AxisMarks(position: .trailing) { value in
             if displayYgridLines {
-                AxisGridLine(stroke: .init(lineWidth: 0.5, dash: [2, 3]))
+                AxisGridLine(stroke: .init(lineWidth: 0.5, dash: [2, 4]))
+                    .foregroundStyle(Color.secondary.opacity(0.60))
             } else {
                 AxisGridLine(stroke: .init(lineWidth: 0, dash: [2, 3]))
             }
@@ -947,7 +948,9 @@ extension MainChartCanvas {
                 glucoseData: glucose,
                 insulinData: insulin,
                 units: state.units,
-                bolusDisplayThreshold: state.bolusDisplayThreshold
+                bolusDisplayThreshold: state.bolusDisplayThreshold,
+                plotWidth: canvasWidth,
+                plotDuration: windowEnd.timeIntervalSince(windowStart)
             )
 
             CarbView(

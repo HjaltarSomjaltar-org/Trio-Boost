@@ -243,9 +243,6 @@ struct LiveActivityChartView: View {
     }
 
     private func drawChart(yAxisRuleMarkMin _: Decimal, yAxisRuleMarkMax _: Decimal) -> some ChartContent {
-        // TODO: workaround for now: set low value to 55, to have dynamic color shades between 55 and user-set low (approx. 70); same for high glucose
-        let hardCodedLow = Decimal(55)
-        let hardCodedHigh = Decimal(220)
         let hasStaticColorScheme = context.state.glucoseColorScheme == "staticColor"
         let isMgdL = context.state.unit == "mg/dL"
 
@@ -257,13 +254,15 @@ struct LiveActivityChartView: View {
         return ForEach(chartData, id: \.self) { item in
             let displayValue = isMgdL ? item.value : item.value.asMmolL
 
-            let pointMarkColor = Color.getDynamicGlucoseColor(
-                glucoseValue: item.value,
-                highGlucoseColorValue: !hasStaticColorScheme ? hardCodedHigh : context.state.highGlucose,
-                lowGlucoseColorValue: !hasStaticColorScheme ? hardCodedLow : context.state.lowGlucose,
-                targetGlucose: context.state.target,
-                glucoseColorScheme: context.state.glucoseColorScheme
-            )
+            let pointMarkColor = hasStaticColorScheme
+                ? Color.getDynamicGlucoseColor(
+                    glucoseValue: item.value,
+                    highGlucoseColorValue: context.state.highGlucose,
+                    lowGlucoseColorValue: context.state.lowGlucose,
+                    targetGlucose: context.state.target,
+                    glucoseColorScheme: context.state.glucoseColorScheme
+                )
+                : Color.redObsidianGlucose(item.value)
 
             let pointMark = PointMark(
                 x: .value("Time", item.date),

@@ -7,6 +7,7 @@
 import ActivityKit
 import Charts
 import SwiftUI
+import UIKit
 import WidgetKit
 
 enum Size {
@@ -54,6 +55,9 @@ extension LiveActivityAttributes.ContentState {
     /// Color for the current glucose reading; reading, thresholds and target are all compared in mg/dL.
     var glucoseColor: Color {
         let hasStaticColorScheme = glucoseColorScheme == "staticColor"
+        if !hasStaticColorScheme, let glucose {
+            return Color.redObsidianGlucose(glucose, readout: true)
+        }
 
         // TODO: workaround for now: set low value to 55, to have dynamic color shades between 55 and user-set low (approx. 70); same for high glucose
         let hardCodedLow = Decimal(55)
@@ -70,6 +74,68 @@ extension LiveActivityAttributes.ContentState {
 }
 
 extension Color {
+    private static let redObsidianStops: [(Double, Double, Double, Double)] = [
+        (40, 255, 0, 0),
+        (50, 255, 35, 15),
+        (54, 255, 55, 20),
+        (60, 255, 95, 0),
+        (65, 255, 135, 0),
+        (70, 255, 174, 35),
+        (80, 190, 205, 40),
+        (90, 65, 215, 65),
+        (120, 85, 225, 75),
+        (150, 170, 215, 30),
+        (180, 255, 190, 0),
+        (250, 255, 100, 0),
+        (300, 255, 40, 20),
+        (400, 220, 20, 20)
+    ]
+
+
+    /// Same V5 display ramp as the Home dashboard, independently compiled by the widget target.
+    static func redObsidianGlucose(_ value: Decimal, readout: Bool = false) -> Color {
+        let x = Double(truncating: value as NSNumber)
+        guard x.isFinite else { return .secondary }
+        let stops = redObsidianStops
+        let clamped = min(stops[stops.count - 1].0, max(stops[0].0, x))
+        for index in 1..<stops.count {
+            let a = stops[index - 1]
+            let b = stops[index]
+            if clamped <= b.0 {
+                let t = (clamped - a.0) / (b.0 - a.0)
+                let r = (a.1 + (b.1 - a.1) * t) / 255
+                let g = (a.2 + (b.2 - a.2) * t) / 255
+                let blue = (a.3 + (b.3 - a.3) * t) / 255
+                if !readout {
+                    return Color(red: r, green: g, blue: blue)
+                }
+                // Restore legibility on either the dark ruby or native light surface.
+                return Color(uiColor: UIColor { traits in
+                    let dark = traits.userInterfaceStyle == .dark
+                    let backdrop = dark ? 0.045 : 0.88
+                    let end: Double = dark ? 1 : 0
+                    func linear(_ channel: Double) -> Double {
+                        channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+                    }
+                    for step in 0...20 {
+                        let amount = Double(step) / 20
+                        let rr = r + (end - r) * amount
+                        let gg = g + (end - g) * amount
+                        let bb = blue + (end - blue) * amount
+                        let luminance = 0.2126 * linear(rr) + 0.7152 * linear(gg) + 0.0722 * linear(bb)
+                        let ratio = (max(backdrop, luminance) + 0.05) / (min(backdrop, luminance) + 0.05)
+                        if ratio >= 4.5 {
+                            return UIColor(red: CGFloat(rr), green: CGFloat(gg), blue: CGFloat(bb), alpha: 1)
+                        }
+                    }
+                    return dark ? .white : .black
+                })
+            }
+        }
+        return .secondary
+    }
+
+
     // Static Glucose Color Scheme band colors — needs to be kept in sync with DynamicGlucoseColor.swift
     static let staticLow = Color(hue: 0.0 / 360.0, saturation: 0.6, brightness: 0.9)
     static let staticInRange = Color(hue: 120.0 / 360.0, saturation: 0.6, brightness: 0.9)
@@ -235,6 +301,11 @@ extension View {
 struct LiveActivityModifiers: ViewModifier {
     let isWatchOS: Bool
     var verticalPadding: CGFloat? = nil
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var redActivityBackground: Color {
+        Color(red: 0.095, green: 0.026, blue: 0.045)
+    }
 
     func body(content: Content) -> some View {
         let defaultPadding: CGFloat = isWatchOS ? 10 : 14
@@ -249,7 +320,7 @@ struct LiveActivityModifiers: ViewModifier {
             // the interface style)
             // The colorScheme environment variable does work here, but BackgroundStyle gives us this functionality for free
             .foregroundStyle(Color.primary)
-            .background(BackgroundStyle.background.opacity(isWatchOS ? 1 : 0.4))
-            .activityBackgroundTint(isWatchOS ? .black : Color.clear)
+            .background(BackgroundStyle.background.opacity(isWatchOS ? 1 : (colorScheme == .dark ? 0 : 0.4)))
+            .activityBackgroundTint(isWatchOS ? .black : (colorScheme == .dark ? redActivityBackground : .clear))
     }
 }

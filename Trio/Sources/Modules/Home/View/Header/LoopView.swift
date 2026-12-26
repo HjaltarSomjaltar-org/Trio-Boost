@@ -92,9 +92,10 @@ struct LoopView: View {
             loopStatus
                 .padding(.vertical, 5)
                 .padding(.horizontal, 10)
+                .background(Capsule().fill(color.opacity(0.075)))
                 .overlay(
                     Capsule()
-                        .stroke(color.opacity(0.4), lineWidth: 2)
+                        .strokeBorder(color.opacity(0.65), lineWidth: 1)
                 )
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(loopAccessibilityLabel))

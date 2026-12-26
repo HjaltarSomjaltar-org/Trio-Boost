@@ -23,19 +23,32 @@ struct CurrentGlucoseView: View {
     var cgmWarmupEndsAt: Date?
 
     @State private var rotationDegrees: Double = 0.0
-    @State private var angularGradient = AngularGradient(colors: [
-        Color(red: 0.7215686275, green: 0.3411764706, blue: 1),
-        Color(red: 0.6235294118, green: 0.4235294118, blue: 0.9803921569),
-        Color(red: 0.4862745098, green: 0.5450980392, blue: 0.9529411765),
-        Color(red: 0.3411764706, green: 0.6666666667, blue: 0.9254901961),
-        Color(red: 0.262745098, green: 0.7333333333, blue: 0.9137254902),
-        Color(red: 0.7215686275, green: 0.3411764706, blue: 1)
-    ], center: .center, startAngle: .degrees(270), endAngle: .degrees(-90))
+    private var ringColor: Color {
+        guard isReadingFresh, let value = glucose.last?.glucose else { return .secondary }
+        if glucoseColorScheme == .dynamicColor {
+            return glucoseColor(for: value)
+        }
+        // Static mode keeps its existing low/in-range/high mapping; stale stays neutral.
+        return Trio.getDynamicGlucoseColor(
+            glucoseValue: Decimal(value),
+            highGlucoseColorValue: highGlucose,
+            lowGlucoseColorValue: lowGlucose,
+            targetGlucose: currentGlucoseTarget,
+            glucoseColorScheme: glucoseColorScheme
+        )
+    }
+
+    private var angularGradient: AngularGradient {
+        AngularGradient(
+            colors: [ringColor.opacity(0.85), ringColor, ringColor, ringColor.opacity(0.85)],
+            center: .center, startAngle: .degrees(270), endAngle: .degrees(-90)
+        )
+    }
 
     @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
-        let triangleColor = Color(red: 0.262745098, green: 0.7333333333, blue: 0.9137254902)
+        let triangleColor = ringColor
 
         if cgmAvailable {
             if let stale = stalenessState {
@@ -88,8 +101,8 @@ struct CurrentGlucoseView: View {
             Circle()
                 .fill(triangleColor)
                 .frame(width: 124, height: 124)
-                .blur(radius: 24)
-                .opacity(colorScheme == .dark ? 0.32 : 0.20)
+                .blur(radius: 19)
+                .opacity(colorScheme == .dark ? 0.23 : 0.12)
 
             if let progress = cgmProgress, shouldShowArc {
                 SensorLifecycleArcView(
@@ -445,8 +458,17 @@ struct CircleShape: View {
 
     var body: some View {
         Circle()
-            .stroke(gradient, lineWidth: 6)
-            .background(Circle().fill(Color.chart))
+            .stroke(gradient, lineWidth: 4.5)
+            .background(
+                Circle().fill(
+                    LinearGradient(
+                        colors: colorScheme == .dark
+                            ? [Color(red: 0.13, green: 0.065, blue: 0.09), Color(red: 0.045, green: 0.025, blue: 0.035)]
+                            : [Color(.systemBackground), Color(.secondarySystemBackground)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
+                )
+            )
             .frame(width: 130, height: 130)
     }
 }

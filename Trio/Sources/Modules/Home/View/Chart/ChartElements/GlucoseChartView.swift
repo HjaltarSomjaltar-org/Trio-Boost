@@ -52,13 +52,27 @@ struct GlucoseChartView: ChartContent {
                         .foregroundStyle(.red)
                 }
             } else {
-                PointMark(
-                    x: .value("Time", item.date ?? Date(), unit: .second),
-                    y: .value("Value", glucoseToDisplay)
-                )
-                .foregroundStyle(pointColor(for: item))
-                .symbolSize(glucoseColorScheme == .dynamicColor ? 42 : 20)
-                .symbol(.circle)
+                if glucoseColorScheme == .dynamicColor {
+                    PointMark(
+                        x: .value("Time", item.date ?? Date(), unit: .second),
+                        y: .value("Value", glucoseToDisplay)
+                    )
+                    .symbol {
+                        Circle()
+                            .fill(pointColor(for: item))
+                            .overlay(Circle().strokeBorder(.white.opacity(0.20), lineWidth: 0.5))
+                            .frame(width: 6.5, height: 6.5)
+                            .shadow(color: pointColor(for: item).opacity(0.35), radius: 1.5)
+                    }
+                } else {
+                    PointMark(
+                        x: .value("Time", item.date ?? Date(), unit: .second),
+                        y: .value("Value", glucoseToDisplay)
+                    )
+                    .foregroundStyle(pointColor(for: item))
+                    .symbolSize(20)
+                    .symbol(.circle)
+                }
             }
 
             if isSmoothingEnabled, let smoothedGlucose = item.smoothedGlucose, smoothedGlucose != 0 {

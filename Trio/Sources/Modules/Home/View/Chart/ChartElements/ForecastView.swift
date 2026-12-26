@@ -72,6 +72,17 @@ struct ForecastView: ChartContent {
         }
     }
 
+    private func predictionStroke(for type: String?) -> StrokeStyle {
+        let dash: [CGFloat]
+        switch type {
+        case "uam": dash = [5, 3]
+        case "zt": dash = [2, 3]
+        case "cob": dash = [8, 3]
+        default: dash = []
+        }
+        return StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round, dash: dash)
+    }
+
     private func drawForecastsLines() -> some ChartContent {
         ForEach(preprocessedData, id: \.forecastValue.objectID) { tuple in
             let forecastValue = tuple.forecastValue
@@ -86,6 +97,7 @@ struct ForecastView: ChartContent {
                     y: .value("Value", displayValue)
                 )
                 .foregroundStyle(by: .value("Predictions", forecast.type ?? ""))
+                .lineStyle(predictionStroke(for: forecast.type))
             }
         }
     }

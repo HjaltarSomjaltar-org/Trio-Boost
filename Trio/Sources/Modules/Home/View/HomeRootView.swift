@@ -28,7 +28,7 @@ extension Home {
         static let treatmentTabTag = 4
         // Dedicated brand/message strip, so the Boost text never covers pump,
         // glucose, or loop controls.
-        private static let boostHeaderHeight: CGFloat = 42
+        private static let boostHeaderHeight: CGFloat = 46
         @State var showQuickPickTreatmentsPicker = false
         @State var showQuickPickTreatmentsNoHistory = false
         @State var showPumpSelection: Bool = false
@@ -330,15 +330,31 @@ extension Home {
 
         // Compact wordmark in the upper-left brand/message strip.
         private var trioBoostWordmark: some View {
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 Image(systemName: "flame.fill")
-                    .foregroundStyle(Color.tabBar)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Color(red: 1, green: 0.53, blue: 0.35), Color.tabBar],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        )
+                    )
+                    .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.32 : 0), radius: 5)
                     .accessibilityHidden(true)
-                (Text("Trio ").foregroundColor(.primary) + Text("Boost").foregroundColor(.tabBar))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
+                Text("Trio")
+                    .foregroundStyle(.primary)
+                Text("Boost")
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: colorScheme == .dark
+                                ? [Color(red: 1, green: 0.50, blue: 0.44), Color.tabBar]
+                                : [Color.tabBar, Color(red: 0.49, green: 0.05, blue: 0.12)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    )
+                    .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.22 : 0), radius: 4)
             }
-            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .font(.system(size: 19, weight: .heavy, design: .rounded))
+            .minimumScaleFactor(0.75)
             .lineLimit(1)
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
@@ -558,7 +574,9 @@ extension Home {
         private var treatmentButton: some View {
             Image(systemName: "plus.circle.fill")
                 .font(.system(size: 40))
-                .foregroundStyle(Color.tabBar)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(Color.white, Color.tabBar)
+                .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.24 : 0), radius: 5, y: 1)
                 .padding(.vertical, 2)
                 .padding(.horizontal, 24)
                 .contentShape(Rectangle())

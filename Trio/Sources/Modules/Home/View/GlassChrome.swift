@@ -41,6 +41,8 @@ struct GlassPanelBackground: ViewModifier {
         // for a fully opaque panel; the glass path in particular cannot be made opaque.
         if prefersOpaque {
             content.background(opaquePanel)
+        } else if colorScheme == .dark {
+            content.background(rubyPanel)
         } else if #available(iOS 26.0, *) {
             content
                 .glassEffect(
@@ -65,6 +67,29 @@ struct GlassPanelBackground: ViewModifier {
                         .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.10), radius: 3, y: 1)
                 )
         }
+    }
+
+    /// Smoked obsidian glass; status tint remains separate from the decorative ruby rim.
+    private var rubyPanel: some View {
+        GlassChrome.panelShape
+            .fill(.ultraThinMaterial)
+            .overlay(
+                GlassChrome.panelShape.fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.13, green: 0.075, blue: 0.09).opacity(0.93),
+                            Color(red: 0.045, green: 0.025, blue: 0.035).opacity(0.96)
+                        ],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
+                )
+            )
+            .overlay(GlassChrome.panelShape.fill((tint ?? .clear).opacity(tintOpacity)))
+            .overlay(GlassChrome.panelShape.strokeBorder(
+                (tint ?? Color.tabBar).opacity(tint == nil ? min(strokeOpacity, 0.24) : strokeOpacity),
+                lineWidth: strokeWidth
+            ))
+            .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
     }
 
     /// Opaque, higher-contrast panel used when transparency is reduced / contrast increased.

@@ -80,9 +80,10 @@ struct PumpView: View {
                     .padding(.vertical, 5)
                     .padding(.horizontal, 10)
                     .foregroundStyle(reservoirColor)
+                    .background(Capsule().fill(reservoirColor.opacity(0.075)))
                     .overlay(
                         Capsule()
-                            .stroke(reservoirColor.opacity(0.4), lineWidth: 2)
+                            .strokeBorder(reservoirColor.opacity(0.65), lineWidth: 1)
                     )
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Reservoir"))
