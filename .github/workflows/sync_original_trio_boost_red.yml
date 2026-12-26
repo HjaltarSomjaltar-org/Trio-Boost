@@ -1,0 +1,83 @@
+name: Sync Original Trio Boost Red with Diabettech (review branch)
+run-name: Original Trio Boost Red upstream sync review
+on:
+  push:
+    branches: [original-trio-boost-red-sync]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: original-trio-boost-red-upstream-review
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'HjaltarSomjaltar-org/Trio-Boost' && github.ref == 'refs/heads/original-trio-boost-red-sync'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      staging_sha: ${{ steps.merge.outputs.staging_sha }}
+      changed: ${{ steps.merge.outputs.changed }}
+    steps:
+      - name: Checkout latest staging branch
+        uses: actions/checkout@v5
+        with:
+          ref: original-trio-boost-red-sync
+          fetch-depth: 0
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Merge upstream only into staging
+        id: merge
+        shell: bash
+        run: |
+          set -o pipefail
+          before=$(git rev-parse HEAD)
+          bash scripts/sync-original-trio-boost-red.sh --push | tee "$RUNNER_TEMP/red-sync-summary.txt"
+          after=$(git rev-parse HEAD)
+          echo "staging_sha=$after" >> "$GITHUB_OUTPUT"
+          if [ "$before" != "$after" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Record staging HEAD
+        if: always()
+        run: |
+          echo "Staging commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Review: https://github.com/$GITHUB_REPOSITORY/compare/original-trio-boost-red...original-trio-boost-red-sync" >> "$GITHUB_STEP_SUMMARY"
+
+  compile:
+    name: Validate updated staging in simulator
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.0.app/Contents/Developer
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.sync.outputs.staging_sha }}
+          submodules: recursive
+          fetch-depth: 1
+      - name: Compile Trio for simulator (no signing or upload)
+        run: |
+          set -o pipefail
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          xcodebuild -workspace Trio.xcworkspace -scheme Trio \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            -skipPackagePluginValidation -skipMacroValidation build | tee xcodebuild-red-sync.log
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: original-trio-boost-red-sync-build-log
+          path: xcodebuild-red-sync.log
+          if-no-files-found: warn
