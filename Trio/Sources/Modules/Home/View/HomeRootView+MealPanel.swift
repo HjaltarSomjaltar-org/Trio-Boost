@@ -123,6 +123,7 @@ extension Home.RootView {
                         .font(.callout)
                     Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
                         .font(.callout).fontWeight(.bold).fontDesign(.rounded)
+                        .monospacedDigit()
                 }
                 .foregroundStyle(DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme))
                 .accessibilityElement(children: .ignore)
@@ -170,7 +171,7 @@ extension Home.RootView {
                         .frame(width: 32, height: 32)
                         .overlay(
                             Circle()
-                                .stroke(Color.primary.opacity(0.4), lineWidth: 2)
+                                .strokeBorder(Color.tabBar.opacity(0.58), lineWidth: 1.15)
                         )
                 }
             }

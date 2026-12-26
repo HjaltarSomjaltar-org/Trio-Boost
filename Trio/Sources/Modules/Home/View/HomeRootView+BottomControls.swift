@@ -406,7 +406,7 @@ extension Home.RootView {
         .glassPanel(
             tint: isConcurrent ? nil : tint,
             tintOpacity: 0.12,
-            strokeOpacity: isConcurrent ? 0 : (tint == nil ? 0.08 : 0.30)
+            strokeOpacity: isConcurrent ? 0 : (tint == nil ? (colorScheme == .dark ? 0.56 : 0.16) : 0.38)
         )
         .overlay(
             // concurrent halves get a bicolor rim the single-tint chrome can't express
@@ -617,6 +617,7 @@ extension Home.RootView {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(tirString)
                                     .font(.title2).fontWeight(.bold).fontDesign(.rounded)
+                                    .monospacedDigit()
                                     .foregroundStyle(.primary)
                                 // chart shows 72h; make the reported scope explicit
                                 (
@@ -678,7 +679,7 @@ extension Home.RootView {
                 .padding(.horizontal, 16)
             }
             .frame(height: HomeLayout.statsBannerHeight)
-            .glassPanel()
+            .glassPanel(strokeOpacity: colorScheme == .dark ? 0.62 : 0.26, strokeWidth: 1)
             .padding(.horizontal, 10)
             .contentShape(Rectangle())
         }

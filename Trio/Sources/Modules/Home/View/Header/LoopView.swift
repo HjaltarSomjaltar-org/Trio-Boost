@@ -92,9 +92,9 @@ struct LoopView: View {
             loopStatus
                 .padding(.vertical, 5)
                 .padding(.horizontal, 10)
-                .background(Capsule().fill(color.opacity(0.075)))
+                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(color.opacity(0.075)))
                 .overlay(
-                    Capsule()
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .strokeBorder(color.opacity(0.65), lineWidth: 1)
                 )
                 .accessibilityElement(children: .ignore)

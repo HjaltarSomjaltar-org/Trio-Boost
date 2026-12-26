@@ -454,7 +454,13 @@ extension Notification.Name {
         appearance.backgroundEffect = UIBlurEffect(style: .systemChromeMaterial)
         appearance.backgroundColor = UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.075, green: 0.035, blue: 0.048, alpha: 0.82)
+                ? UIColor(red: 0.045, green: 0.041, blue: 0.038, alpha: 0.90)
+                : UIColor.clear
+        }
+
+        appearance.shadowColor = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.77, green: 0.64, blue: 0.44, alpha: 0.47)
                 : UIColor.clear
         }
 

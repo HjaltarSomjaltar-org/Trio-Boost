@@ -135,6 +135,7 @@ extension Home {
                         Text(basal.label)
                             .font(.system(size: 14, weight: .semibold))
                             .fontDesign(.rounded)
+                            .monospacedDigit()
                     }
                     .foregroundStyle(basal.color)
                     .padding(.horizontal, 8)
@@ -191,7 +192,7 @@ extension Home {
                     .frame(width: 32, height: 32)
                     .overlay(
                         Circle()
-                            .stroke(Color.primary.opacity(0.4), lineWidth: 2)
+                            .strokeBorder(Color.tabBar.opacity(0.62), lineWidth: 1.15)
                     )
                     .accessibilityLabel(Text("Chart legend"))
             }
@@ -332,25 +333,13 @@ extension Home {
         private var trioBoostWordmark: some View {
             HStack(spacing: 4) {
                 Image(systemName: "flame.fill")
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color(red: 1, green: 0.53, blue: 0.35), Color.tabBar],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        )
-                    )
+                    .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
                     .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.32 : 0), radius: 5)
                     .accessibilityHidden(true)
                 Text("Trio")
                     .foregroundStyle(.primary)
                 Text("Boost")
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: colorScheme == .dark
-                                ? [Color(red: 1, green: 0.50, blue: 0.44), Color.tabBar]
-                                : [Color.tabBar, Color(red: 0.49, green: 0.05, blue: 0.12)],
-                            startPoint: .top, endPoint: .bottom
-                        )
-                    )
+                    .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
                     .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.22 : 0), radius: 4)
             }
             .font(.system(size: 19, weight: .heavy, design: .rounded))
@@ -572,11 +561,28 @@ extension Home {
         }
 
         private var treatmentButton: some View {
-            Image(systemName: "plus.circle.fill")
-                .font(.system(size: 40))
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(Color.white, Color.tabBar)
-                .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.24 : 0), radius: 5, y: 1)
+            ZStack {
+                // Rounded diamond, with the glyph remaining upright. The enclosing
+                // 40pt frame and existing larger hit area keep the control usable.
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(BlackGoldChrome.buttonMetal)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .strokeBorder(BlackGoldChrome.highlight.opacity(0.85), lineWidth: 1)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .strokeBorder(BlackGoldChrome.bronze.opacity(0.55), lineWidth: 0.7)
+                            .padding(3)
+                    }
+                    .frame(width: 31, height: 31)
+                    .rotationEffect(.degrees(45))
+                    .shadow(color: Color.tabBar.opacity(colorScheme == .dark ? 0.27 : 0.10), radius: 5, y: 1)
+                Image(systemName: "plus")
+                    .font(.system(size: 21, weight: .bold, design: .rounded))
+                    .foregroundStyle(BlackGoldChrome.charcoal)
+            }
+                .frame(width: 40, height: 40)
                 .padding(.vertical, 2)
                 .padding(.horizontal, 24)
                 .contentShape(Rectangle())

@@ -1,8 +1,12 @@
 name: 4. Build Trio
 run-name: Build Trio (${{ github.ref_name }})
 on:
-  # No schedule: GitHub disables scheduled build workflows in forks. Start by hand.
-  # workflow_call and run_type "weekly" are kept for a future scheduled caller.
+  # First publication of this theme starts its requested TestFlight build.
+  # Only changes to this build file trigger push builds; normal theme commits
+  # still use the existing manual Run workflow. No other branch is affected.
+  push:
+    branches: [original-trio-boost-black-gold]
+    paths: ['.github/workflows/build_trio.yml']
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -148,7 +152,7 @@ jobs:
         with:
           token: ${{ secrets.GH_PAT }}
 
-      # Build the reviewed Red source; this theme branch does not exist upstream.
+      # Build the reviewed Black Gold source; upstream sync is isolated on staging.
       - name: Sync upstream changes
         if: ${{ false }}
         id: sync

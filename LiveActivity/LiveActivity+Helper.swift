@@ -109,7 +109,7 @@ extension Color {
                 if !readout {
                     return Color(red: r, green: g, blue: blue)
                 }
-                // Restore legibility on either the dark ruby or native light surface.
+                // Restore legibility on either the dark obsidian or native light surface.
                 return Color(uiColor: UIColor { traits in
                     let dark = traits.userInterfaceStyle == .dark
                     let backdrop = dark ? 0.045 : 0.88
@@ -303,8 +303,8 @@ struct LiveActivityModifiers: ViewModifier {
     var verticalPadding: CGFloat? = nil
     @Environment(\.colorScheme) private var colorScheme
 
-    private var redActivityBackground: Color {
-        Color(red: 0.095, green: 0.026, blue: 0.045)
+    private var blackGoldActivityBackground: Color {
+        Color(red: 0.053, green: 0.047, blue: 0.040)
     }
 
     func body(content: Content) -> some View {
@@ -321,6 +321,14 @@ struct LiveActivityModifiers: ViewModifier {
             // The colorScheme environment variable does work here, but BackgroundStyle gives us this functionality for free
             .foregroundStyle(Color.primary)
             .background(BackgroundStyle.background.opacity(isWatchOS ? 1 : (colorScheme == .dark ? 0 : 0.4)))
-            .activityBackgroundTint(isWatchOS ? .black : (colorScheme == .dark ? redActivityBackground : .clear))
+            .overlay {
+                if !isWatchOS && colorScheme == .dark {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(Color(red: 0.77, green: 0.64, blue: 0.44).opacity(0.48), lineWidth: 0.8)
+                        .padding(2)
+                        .allowsHitTesting(false)
+                }
+            }
+            .activityBackgroundTint(isWatchOS ? .black : (colorScheme == .dark ? blackGoldActivityBackground : .clear))
     }
 }

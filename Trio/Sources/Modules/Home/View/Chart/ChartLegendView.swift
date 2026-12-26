@@ -152,7 +152,7 @@ struct ChartLegendView: View {
                                     "Shows an insulin dose, which can be a small automated dose (super-micro-bolus), a manually entered dose, or one given externally (e.g., a pen shot)."
                                 ),
                                 color: Color.insulin,
-                                iconString: "arrowtriangle.down.fill"
+                                iconString: "diamond.fill"
                             )
 
                             DefinitionRow(

@@ -61,9 +61,10 @@ struct InsulinView: ChartContent {
                     y: .value("Value", yPosition)
                 )
                 .symbol {
-                    Image(systemName: "arrowtriangle.down.fill")
+                    Image(systemName: "diamond.fill")
                         .font(.system(size: size * 0.85, weight: .semibold))
                         .foregroundStyle(Color.insulin)
+                        .shadow(color: Color.insulin.opacity(0.35), radius: 1)
                 }
 
                 PointMark(

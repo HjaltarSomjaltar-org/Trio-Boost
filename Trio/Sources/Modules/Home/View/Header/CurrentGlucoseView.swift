@@ -234,6 +234,8 @@ struct CurrentGlucoseView: View {
                 let displayGlucose = Decimal(glucoseValue).formatted(for: units)
                 Text(glucoseValue == 400 ? "HIGH" : displayGlucose)
                     .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.78)
                     .foregroundStyle(glucoseColor(for: glucoseValue))
             } else {
                 Text("– –")
@@ -253,6 +255,7 @@ struct CurrentGlucoseView: View {
                         )
                 }
                 .font(.callout).fontWeight(.bold)
+                .monospacedDigit()
                 .foregroundStyle(colorScheme == .dark ? Color.white.opacity(0.9) : Color.secondary)
             }
             .frame(alignment: .top)
@@ -463,7 +466,7 @@ struct CircleShape: View {
                 Circle().fill(
                     LinearGradient(
                         colors: colorScheme == .dark
-                            ? [Color(red: 0.13, green: 0.065, blue: 0.09), Color(red: 0.045, green: 0.025, blue: 0.035)]
+                            ? [BlackGoldChrome.smokedTop, BlackGoldChrome.smokedBottom]
                             : [Color(.systemBackground), Color(.secondarySystemBackground)],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     )

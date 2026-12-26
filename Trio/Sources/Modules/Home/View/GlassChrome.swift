@@ -1,10 +1,36 @@
 import SwiftUI
 
+/// Black Gold decorative colors. Never use these for a glucose, dose or device-state readout.
+enum BlackGoldChrome {
+    static let charcoal = Color(red: 0.075, green: 0.065, blue: 0.05)
+    static let highlight = Color(red: 0.96, green: 0.87, blue: 0.69)
+    static let champagne = Color(red: 0.80, green: 0.66, blue: 0.43)
+    static let bronze = Color(red: 0.62, green: 0.45, blue: 0.25)
+    static let smokedTop = Color(red: 0.105, green: 0.095, blue: 0.085)
+    static let smokedBottom = Color(red: 0.033, green: 0.033, blue: 0.045)
+
+    static func metal(in scheme: ColorScheme) -> LinearGradient {
+        LinearGradient(
+            colors: scheme == .dark
+                ? [highlight, champagne, bronze]
+                : [Color(red: 0.51, green: 0.36, blue: 0.16), Color.tabBar],
+            startPoint: .topLeading, endPoint: .bottomTrailing
+        )
+    }
+
+    static var buttonMetal: LinearGradient {
+        LinearGradient(
+            colors: [highlight, champagne, Color(red: 0.72, green: 0.54, blue: 0.32)],
+            startPoint: .topLeading, endPoint: .bottomTrailing
+        )
+    }
+}
+
 /// Shared chrome for the Home panels: real Liquid Glass on iOS 26,
 /// material approximation below.
 enum GlassChrome {
-    /// system-glass panel rounding (not the design patch's 17pt)
-    static let panelCornerRadius: CGFloat = 26
+    /// Black Gold: sculpted, softer corners rather than a full capsule.
+    static let panelCornerRadius: CGFloat = 19
 
     static var panelShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: panelCornerRadius, style: .continuous)
@@ -42,7 +68,7 @@ struct GlassPanelBackground: ViewModifier {
         if prefersOpaque {
             content.background(opaquePanel)
         } else if colorScheme == .dark {
-            content.background(rubyPanel)
+            content.background(blackGoldPanel)
         } else if #available(iOS 26.0, *) {
             content
                 .glassEffect(
@@ -69,26 +95,32 @@ struct GlassPanelBackground: ViewModifier {
         }
     }
 
-    /// Smoked obsidian glass; status tint remains separate from the decorative ruby rim.
-    private var rubyPanel: some View {
+    /// Warm smoked obsidian glass. Active status panels keep their semantic-colored rims.
+    private var blackGoldPanel: some View {
         GlassChrome.panelShape
             .fill(.ultraThinMaterial)
             .overlay(
                 GlassChrome.panelShape.fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.13, green: 0.075, blue: 0.09).opacity(0.93),
-                            Color(red: 0.045, green: 0.025, blue: 0.035).opacity(0.96)
+                            BlackGoldChrome.smokedTop.opacity(0.96),
+                            BlackGoldChrome.smokedBottom.opacity(0.97)
                         ],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     )
                 )
             )
             .overlay(GlassChrome.panelShape.fill((tint ?? .clear).opacity(tintOpacity)))
-            .overlay(GlassChrome.panelShape.strokeBorder(
-                (tint ?? Color.tabBar).opacity(tint == nil ? min(strokeOpacity, 0.24) : strokeOpacity),
-                lineWidth: strokeWidth
-            ))
+            .overlay {
+                if let tint {
+                    GlassChrome.panelShape.strokeBorder(tint.opacity(strokeOpacity), lineWidth: strokeWidth)
+                } else {
+                    GlassChrome.panelShape.strokeBorder(
+                        BlackGoldChrome.metal(in: colorScheme).opacity(min(strokeOpacity, 0.68)),
+                        lineWidth: strokeWidth
+                    )
+                }
+            }
             .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
     }
 
