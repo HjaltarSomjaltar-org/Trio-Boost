@@ -6,16 +6,13 @@ struct LiquidFireV15ScreenBackground<Fallback: View>: View {
     let fallback: Fallback
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
-            if colorScheme == .dark && !reduceTransparency && contrast != .increased {
+            if colorScheme == .dark {
                 ZStack {
                     Color.black
-                    if scenePhase == .active { ObsidianNovaAmbient() }
+                    ObsidianNovaAmbient()
                 }
             } else {
                 fallback
@@ -42,12 +39,10 @@ struct LiquidFireV15MenuBackground: View {
     var treatment = false
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         Group {
-            if colorScheme == .dark && !reduceTransparency && contrast != .increased {
+            if colorScheme == .dark {
                 ObsidianNovaSurface(kind: treatment ? .treatment : (chart ? .chart : .panel),
                                     animated: animated && !chart)
             } else {

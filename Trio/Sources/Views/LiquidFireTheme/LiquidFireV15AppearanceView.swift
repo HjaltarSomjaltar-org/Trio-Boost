@@ -28,7 +28,7 @@ struct LiquidFireV15AppearanceView: View {
             } header: {
                 Text("Visual preferences")
             } footer: {
-                Text("Obsidian Nova applies in Dark Mode. Reduced transparency and increased contrast preserve the original Trio surfaces. These options do not control therapy.")
+                Text("Obsidian Nova applies in Dark Mode. Reduced transparency and increased contrast retain solid obsidian surfaces and static molten edges. Reduce Motion also pauses animation. These options do not control therapy.")
             }
             .listRowBackground(LiquidFireV15MenuBackground())
         }

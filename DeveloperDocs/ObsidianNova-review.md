@@ -25,3 +25,6 @@ Xcode, exercise all settings/device/meal workflows with simulated data, inspect 
 layout including sensor warnings and Dynamic Type, confirm no clipping, contrast, background
 GPU load and exact Garmin/Boost behavior. Do not install an unvalidated build over the
 daily treatment app: they share the identifier.
+
+## Opaque accessibility rendering
+The original dark-mode fallback could suppress the ambient shader, organic hero, metal bevels and treatment/navigation chrome when Reduce Transparency or Increase Contrast was enabled. The dark-mode renderer now uses the same opaque Obsidian Nova shapes and static texture in those modes, disabling decorative animation and outer blur and increasing outline contrast where appropriate. Light mode and clinical tinted controls retain their existing behavior. Verify both accessibility settings on a simulator and a device before distribution; a compile alone does not validate the art direction or usability.

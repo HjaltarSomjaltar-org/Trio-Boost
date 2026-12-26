@@ -75,6 +75,8 @@ struct ObsidianNovaShape: Shape {
 /// the opaque cards; no decorative layer is drawn above medical values.
 struct ObsidianNovaAmbient: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("fireAnimations") private var animations = LiquidFireConfiguration.animationsEnabled
     @AppStorage("fireReflections") private var reflections = LiquidFireConfiguration.reflectionsEnabled
@@ -82,7 +84,7 @@ struct ObsidianNovaAmbient: View {
     @AppStorage("fireSpeed") private var speed = LiquidFireConfiguration.speed
 
     private var canAnimate: Bool {
-        animations && !reduceMotion && speed > 0 && scenePhase == .active
+        animations && !reduceMotion && !reduceTransparency && contrast != .increased && speed > 0 && scenePhase == .active
     }
 
     var body: some View {
@@ -90,12 +92,22 @@ struct ObsidianNovaAmbient: View {
             TimelineView(.animation(minimumInterval: LiquidFireConfiguration.frameInterval, paused: !canAnimate)) { frame in
                 let t = canAnimate ? LiquidFireClock.elapsed(at: frame.date) * speed * LiquidFireConfiguration.timeMultiplier : 0
                 Rectangle()
-                    .fill(Color.black)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.12, green: 0.045, blue: 0.022),
+                                Color(white: 0.025),
+                                Color.black,
+                                Color(red: 0.09, green: 0.026, blue: 0.012)
+                            ],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        )
+                    )
                     .colorEffect(
                         ShaderLibrary.obsidianNovaAmbient(
                             .float2(geo.size),
                             .float(Float(t)),
-                            .float(Float(max(0, min(1, intensity)))),
+                            .float(Float(max(0, min(1, intensity)) * (contrast == .increased ? 0.55 : 1.0))),
                             .float(reflections ? 1.0 : 0.0)
                         )
                     )
@@ -125,7 +137,7 @@ struct ObsidianNovaSurface: View {
     @AppStorage("fireSpeed") private var speed = LiquidFireConfiguration.speed
 
     private var canAnimate: Bool {
-        animated && !reduceMotion && animations && speed > 0 && scenePhase == .active
+        animated && !reduceMotion && !prefersOpaque && animations && speed > 0 && scenePhase == .active
     }
     private var prefersOpaque: Bool { reduceTransparency || contrast == .increased }
     private var shape: ObsidianNovaShape { ObsidianNovaShape(kind: kind) }
@@ -133,7 +145,7 @@ struct ObsidianNovaSurface: View {
     var body: some View {
         GeometryReader { geo in
             if geo.size.width > 10 && geo.size.height > 10 {
-                if colorScheme != .dark || prefersOpaque {
+                if colorScheme != .dark {
                     if !rimOnly {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(colorScheme == .dark ? Color.black : Color.chart)
@@ -196,14 +208,32 @@ struct ObsidianNovaSurface: View {
                     }
                 }
             }
-            if reflections {
+            if reflections && !prefersOpaque {
                 shape.stroke(Color.orange.opacity(heat * (isChart ? 0.10 : 0.24)), lineWidth: bevel)
                     .blur(radius: isHero ? 5 : 3)
                     .padding(2)
             }
-            shape.stroke(Color.white, lineWidth: bevel)
-                .padding(bevel / 2 + 1)
-                .colorEffect(shader)
+            // The shaped metal bevel remains visible in opaque accessibility
+            // modes. Its gradient is also a fallback if the shader is unavailable.
+            shape.stroke(
+                LinearGradient(
+                    stops: [
+                        .init(color: Color(white: 0.67), location: 0),
+                        .init(color: Color(red: 0.79, green: 0.22, blue: 0.035).opacity(heat), location: 0.23),
+                        .init(color: Color(white: 0.20), location: 0.48),
+                        .init(color: Color(red: 0.84, green: 0.32, blue: 0.045).opacity(heat), location: 0.78),
+                        .init(color: Color(white: 0.43), location: 1)
+                    ],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ),
+                lineWidth: bevel
+            )
+            .padding(bevel / 2 + 1)
+            .colorEffect(shader)
+            if contrast == .increased {
+                shape.stroke(Color(white: 0.74), lineWidth: 1.2)
+                    .padding(1)
+            }
             shape.stroke(
                 LinearGradient(colors: [.white.opacity(reflections ? 0.70 : 0.16), .gray.opacity(0.12), .clear, .white.opacity(reflections ? 0.45 : 0.12)],
                                startPoint: .topLeading, endPoint: .bottomTrailing),
