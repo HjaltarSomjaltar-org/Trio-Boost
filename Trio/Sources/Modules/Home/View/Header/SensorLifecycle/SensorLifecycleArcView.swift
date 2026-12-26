@@ -15,27 +15,40 @@ struct SensorLifecycleArcView: View {
     static let diameter: CGFloat = 146
     static let strokeWidth: CGFloat = 4
 
-    private var arcColor: Color {
-        switch progressState {
-        case .critical:
-            return Color.loopRed
-        case .warning:
-            return Color.orange
-        case .dimmed,
-             .normalCGM,
-             .normalPump:
-            return Color.loopGreen
-        }
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    /// Silver is decorative; the original lifecycle warning/critical color remains
+    /// on the status/countdown tag rendered by CurrentGlucoseView.
+    private var silver: LinearGradient {
+        let colors: [Color] = colorScheme == .dark
+            ? [Color.white, Color(red: 0.79, green: 0.82, blue: 0.86),
+               Color(red: 0.59, green: 0.64, blue: 0.71), Color.white]
+            : [Color(red: 0.34, green: 0.37, blue: 0.42),
+               Color(red: 0.58, green: 0.61, blue: 0.66),
+               Color(red: 0.29, green: 0.32, blue: 0.37)]
+        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.secondary.opacity(0.4), lineWidth: Self.strokeWidth)
+                .stroke(Color.secondary.opacity(contrast == .increased ? 0.65 : 0.34), lineWidth: Self.strokeWidth)
+
+            if colorScheme == .dark && contrast != .increased && !reduceTransparency {
+                Circle()
+                    .trim(from: 0, to: 1 - max(0, min(1, progress)))
+                    .stroke(Color.white.opacity(0.36), style: StrokeStyle(lineWidth: Self.strokeWidth + 1.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .scaleEffect(x: -1)
+                    .blur(radius: 2)
+                    .animation(.easeInOut(duration: 0.25), value: progress)
+            }
 
             Circle()
                 .trim(from: 0, to: 1 - max(0, min(1, progress)))
-                .stroke(arcColor, style: StrokeStyle(lineWidth: Self.strokeWidth, lineCap: .round))
+                .stroke(silver, style: StrokeStyle(lineWidth: Self.strokeWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 // mirror: the arc extends counterclockwise and drains back into 12 o'clock
                 .scaleEffect(x: -1)

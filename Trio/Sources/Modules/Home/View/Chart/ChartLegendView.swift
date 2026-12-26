@@ -149,10 +149,17 @@ struct ChartLegendView: View {
                             DefinitionRow(
                                 term: String(localized: "Bolus"),
                                 definition: Text(
-                                    "Shows an insulin dose, which can be a small automated dose (super-micro-bolus), a manually entered dose, or one given externally (e.g., a pen shot)."
+                                    "Shows an automated (SMB) or manual pump bolus. The diamond's blue shade varies with the delivered dose, using the V5 palette."
                                 ),
                                 color: Color.insulin,
                                 iconString: "diamond.fill"
+                            )
+
+                            DefinitionRow(
+                                term: String(localized: "External insulin"),
+                                definition: Text("Displays an externally administered dose, such as a pen shot."),
+                                color: Color.purple,
+                                iconString: "rhombus.fill"
                             )
 
                             DefinitionRow(

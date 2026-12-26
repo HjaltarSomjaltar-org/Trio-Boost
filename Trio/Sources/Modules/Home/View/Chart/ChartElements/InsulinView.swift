@@ -47,6 +47,10 @@ struct InsulinView: ChartContent {
         return ForEach(insulinData) { insulin in
             let amount = insulin.bolus?.amount ?? 0 as NSDecimalNumber
             let bolusDate = insulin.timestamp ?? Date()
+            let isExternal = insulin.bolus?.isExternal == true
+            // Exactly the V5 dose-dependent ramp for pump-delivered boluses.
+            // Externally administered insulin keeps the V5 purple identity.
+            let bolusColor = isExternal ? Color.purple : DarkFirePalette.tbr(amount.doubleValue)
 
             if amount != 0, let glucose = MainChartHelper.timeToNearestGlucose(
                 glucoseValues: glucoseData,
@@ -61,10 +65,10 @@ struct InsulinView: ChartContent {
                     y: .value("Value", yPosition)
                 )
                 .symbol {
-                    Image(systemName: "diamond.fill")
+                    Image(systemName: isExternal ? "rhombus.fill" : "diamond.fill")
                         .font(.system(size: size * 0.85, weight: .semibold))
-                        .foregroundStyle(Color.insulin)
-                        .shadow(color: Color.insulin.opacity(0.35), radius: 1)
+                        .foregroundStyle(bolusColor)
+                        .shadow(color: bolusColor.opacity(0.35), radius: 1)
                 }
 
                 PointMark(
@@ -83,7 +87,7 @@ struct InsulinView: ChartContent {
                                 .fixedSize()
                             if lane > 0 {
                                 Rectangle()
-                                    .fill(Color.insulin.opacity(0.45))
+                                    .fill(bolusColor.opacity(0.45))
                                     .frame(width: 0.7, height: CGFloat(lane) * 11)
                             }
                         }

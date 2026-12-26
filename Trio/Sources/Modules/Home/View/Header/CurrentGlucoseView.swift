@@ -126,12 +126,12 @@ struct CurrentGlucoseView: View {
                 bobbleContent()
             }
         }
-        .overlay(alignment: .bottom) {
-            // Overlay (not VStack) so the tag doesn't push siblings down;
-            // hidden when the trend arrow rotates toward 6 o'clock.
-            if let tag = tagLabel, !trendIsDownward {
+        .overlay(alignment: trendIsDownward ? .top : .bottom) {
+            // Keep the original warning/critical countdown visible even when
+            // the trend arrow points down. Move only the tag, not the arrow.
+            if let tag = tagLabel {
                 SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
-                    .offset(y: 14)
+                    .offset(y: trendIsDownward ? -12 : 14)
                     .zIndex(1)
             }
         }
@@ -230,7 +230,7 @@ struct CurrentGlucoseView: View {
         parts.append(date.formattedSpokenTimeAgo())
         // Fold in the sensor-lifecycle tag (warmup countdown, "expired", "stabilizing") so
         // it is spoken; the visual tag is a child that the ignore above would otherwise drop.
-        if let tag = tagLabel, !trendIsDownward, !tag.text.isEmpty {
+        if let tag = tagLabel, !tag.text.isEmpty {
             parts.append(tag.spoken)
         }
         return parts.joined(separator: ", ")
