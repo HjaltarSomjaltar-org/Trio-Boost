@@ -614,26 +614,27 @@ extension Home.RootView {
                 HStack(alignment: .center, spacing: 12) {
                     switch face {
                     case .timeInRange:
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "scope")
+                                .font(.title2)
+                                .foregroundStyle(Color.tabBar)
+                                .accessibilityHidden(true)
+                            Rectangle().fill(Color.tabBar.opacity(0.7)).frame(width: 1, height: 34)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 1) {
                                 Text(tirString)
-                                    .font(.title2).fontWeight(.bold).fontDesign(.rounded)
+                                    .font(.title2.weight(.bold)).fontDesign(.rounded)
                                     .monospacedDigit()
+                                    .foregroundStyle(hasData ? Color.loopGreen : .secondary)
+                                (Text("Time in Range", comment: "Stats banner subtitle") + Text(" · ") + Text(range.scopeName))
+                                    .font(.caption2)
                                     .foregroundStyle(.primary)
-                                // chart shows 72h; make the reported scope explicit
-                                (
-                                    Text("Time in Range", comment: "Stats banner subtitle").fontWeight(.semibold)
-                                        + Text(" ")
-                                        + Text(range.scopeName)
-                                )
-                                .font(.subheadline)
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+                                    .lineLimit(1).minimumScaleFactor(0.65)
                             }
-
+                            .layoutPriority(1)
                             statsDistributionBar(segments)
-                                .frame(height: 8)
+                                .frame(height: 12)
+                                .frame(maxWidth: .infinity)
                         }
                     case .distributionBar:
                         VStack(alignment: .leading, spacing: 6) {

@@ -97,7 +97,7 @@ extension Home {
                         highGlucose: state.highGlucose,
                         lowGlucose: state.lowGlucose,
                         currentGlucoseTarget: state.currentGlucoseTarget,
-                        glucoseColorScheme: state.glucoseColorScheme,
+                        glucoseColorScheme: .dynamicColor,
                         displayXgridLines: state.displayXgridLines,
                         displayYgridLines: state.displayYgridLines,
                         thresholdLines: state.thresholdLines,
@@ -162,7 +162,7 @@ extension Home {
                         highGlucose: state.highGlucose,
                         lowGlucose: state.lowGlucose,
                         currentGlucoseTarget: state.currentGlucoseTarget,
-                        glucoseColorScheme: state.glucoseColorScheme,
+                        glucoseColorScheme: .dynamicColor,
                         displayXgridLines: state.displayXgridLines,
                         displayYgridLines: state.displayYgridLines,
                         thresholdLines: state.thresholdLines,
@@ -250,18 +250,23 @@ extension Home {
                     {
                         BluetoothRequiredView()
                     } else {
-                        HStack(alignment: .center, spacing: 0) {
-                            pumpView
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(alignment: .center, spacing: 5) {
+                            VStack(spacing: 4) {
+                                Text("Pump").font(.caption.weight(.semibold))
+                                pumpView
+                            }
+                            .frame(maxWidth: .infinity)
+                            precisionHeaderDivider
 
                             glucoseView
-                                .frame(width: geo.size.width >= 375 ? 140 : 126)
-                                .scaleEffect(geo.size.width >= 375 ? 1 : 0.92)
+                                .frame(width: max(120, (geo.size.width - 48) * 0.43))
+                                .layoutPriority(1)
 
+                            precisionHeaderDivider
                             rightHeaderPanel()
-                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .frame(maxWidth: .infinity)
                         }
-                        .padding(.horizontal, 18)
+                        .padding(.horizontal, 20)
                     }
                 }
                 // fixed slot: header state changes never reflow the zones below
@@ -275,7 +280,7 @@ extension Home {
                 mealPanel()
                     .frame(height: HomeLayout.mealSlotHeight)
                     .background {
-                        BlackGoldInstrumentPlate(quiet: false, radius: 20)
+                        BlackGoldInstrumentPlate(quiet: false, radius: 10)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 3)
                     }
@@ -288,6 +293,12 @@ extension Home {
                 mainChart(geo: geo)
             }
             .frame(maxWidth: .infinity)
+        }
+
+        private var precisionHeaderDivider: some View {
+            Rectangle().fill(BlackGoldChrome.champagne.opacity(0.68))
+                .frame(width: 1, height: 83)
+                .accessibilityHidden(true)
         }
 
         @ViewBuilder private var redBoostMessage: some View {
@@ -336,13 +347,22 @@ extension Home {
         // Compact wordmark in the upper-left brand/message strip.
         private var trioBoostWordmark: some View {
             HStack(spacing: 4) {
-                Image(systemName: "flame.fill")
-                    .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
-                    .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.72 : 0), radius: 7)
-                    .accessibilityHidden(true)
+                ZStack {
+                    ForEach(0..<3) { index in
+                        Ellipse()
+                            .stroke(BlackGoldChrome.metal(in: colorScheme), lineWidth: 2.4)
+                            .frame(width: 12, height: 25)
+                            .offset(y: -5)
+                            .rotationEffect(.degrees(Double(index) * 120))
+                    }
+                }
+                .frame(width: 31, height: 30)
+                .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.55 : 0), radius: 3)
+                .accessibilityHidden(true)
                 Text("Trio")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
                 Text("Boost")
+                    .italic()
                     .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
                     .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.48 : 0), radius: 4)
             }
@@ -484,13 +504,13 @@ extension Home {
                     NavigationStack { mainView() }
                         .toolbarBackground(colorScheme == .dark ? Color.black : Color(.systemBackground), for: .tabBar)
                         .toolbarBackground(.visible, for: .tabBar)
-                        .tabItem { Label("", systemImage: "chart.xyaxis.line").accessibilityLabel(Text("Main")) }
+                        .tabItem { Label("Home", systemImage: "house").accessibilityLabel(Text("Main")) }
                         .badge(carbsRequiredBadge).tag(0)
 
                     NavigationStack { History.RootView(resolver: resolver) }
                         .toolbarBackground(colorScheme == .dark ? Color.black : Color(.systemBackground), for: .tabBar)
                         .toolbarBackground(.visible, for: .tabBar)
-                        .tabItem { Label("", systemImage: historySFSymbol).accessibilityLabel(Text("History")) }.tag(1)
+                        .tabItem { Label("History", systemImage: "chart.bar.xaxis").accessibilityLabel(Text("History")) }.tag(1)
 
                     Spacer()
                         // nbsp title + empty image: invisible item that still
@@ -507,8 +527,8 @@ extension Home {
                         .toolbarBackground(.visible, for: .tabBar)
                         .tabItem {
                             Label(
-                                "",
-                                systemImage: "slider.horizontal.2.gobackward"
+                                "Adjust",
+                                systemImage: "slider.horizontal.3"
                             ).accessibilityLabel(Text("Adjustments")) }.tag(2)
 
                     NavigationStack(path: self.$settingsPath) {
@@ -517,7 +537,7 @@ extension Home {
                         .toolbarBackground(.visible, for: .tabBar)
                         .environment(settingsSearchHighlight)
                         .tabItem { Label(
-                            "",
+                            "Settings",
                             systemImage: "gear"
                         ).accessibilityLabel(Text("Settings")) }.tag(3)
                 }
@@ -533,11 +553,11 @@ extension Home {
                         let barWidth = max(geo.size.width - 32, 1)
                         let slotWidth = barWidth / 5
                         let selectedSlot = selectedTab < 2 ? selectedTab : selectedTab + 1
-                        BlackGoldRim(shape: Capsule())
+                        BlackGoldRim(shape: PrecisionBezel(cut: 10))
                             .frame(width: barWidth, height: 62)
                             .position(x: geo.size.width / 2, y: geo.size.height - 52)
                         if (0...4).contains(selectedSlot) {
-                            BlackGoldRim(shape: Capsule(), intensity: 0.85)
+                            BlackGoldRim(shape: PrecisionBezel(cut: 8), intensity: 0.85)
                                 .frame(width: max(slotWidth - 7, 1), height: 53)
                                 .position(x: 16 + (CGFloat(selectedSlot) + 0.5) * slotWidth, y: geo.size.height - 52)
                         }
@@ -711,11 +731,11 @@ extension Home {
                     }()
 
                     NavigationStack { mainView() }
-                        .tabItem { Label("Main", systemImage: "chart.xyaxis.line") }
+                        .tabItem { Label("Home", systemImage: "house") }
                         .badge(carbsRequiredBadge).tag(0)
 
                     NavigationStack { History.RootView(resolver: resolver) }
-                        .tabItem { Label("History", systemImage: historySFSymbol) }.tag(1)
+                        .tabItem { Label("History", systemImage: "chart.bar.xaxis") }.tag(1)
 
                     Spacer()
 

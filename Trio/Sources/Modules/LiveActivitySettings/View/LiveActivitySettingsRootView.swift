@@ -71,7 +71,7 @@ extension LiveActivitySettings {
                                 VStack(alignment: .leading) {
                                     Text("• Current Glucose Reading")
                                     Text("• IOB: Insulin On Board")
-                                    Text("• COB: Carbohydrates On Board")
+                                    Text("• TBR: Temporary Basal Rate")
                                     Text("• Last Updated: Time of Last Loop Cycle")
                                     Text("• Glucose Trend Chart")
                                 }.font(.footnote)
@@ -154,7 +154,7 @@ extension LiveActivitySettings {
                                                         VStack(alignment: .leading) {
                                                             Text("• Current Glucose Reading")
                                                             Text("• IOB: Insulin On Board")
-                                                            Text("• COB: Carbohydrates On Board")
+                                                            Text("• TBR: Temporary Basal Rate")
                                                             Text("• Last Updated: Time of Last Loop Cycle")
                                                         }.font(.footnote)
                                                     }

@@ -10,6 +10,8 @@ struct SensorLifecycleArcView: View {
     /// Elapsed fraction of the lifecycle phase (LoopKit `percentComplete`).
     let progress: Double
     let progressState: DeviceLifecycleProgressState
+    var displayDiameter: CGFloat = 146
+    private var lineWidth: CGFloat { displayDiameter < 40 ? 2 : Self.strokeWidth }
 
     /// Outer diameter — bobble is ~130pt; arc sits 10pt outside the ring stroke.
     static let diameter: CGFloat = 146
@@ -34,12 +36,12 @@ struct SensorLifecycleArcView: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.secondary.opacity(contrast == .increased ? 0.65 : 0.34), lineWidth: Self.strokeWidth)
+                .stroke(Color.secondary.opacity(contrast == .increased ? 0.65 : 0.34), lineWidth: lineWidth)
 
             if colorScheme == .dark && contrast != .increased && !reduceTransparency {
                 Circle()
                     .trim(from: 0, to: 1 - max(0, min(1, progress)))
-                    .stroke(Color.white.opacity(0.36), style: StrokeStyle(lineWidth: Self.strokeWidth + 1.5, lineCap: .round))
+                    .stroke(Color.white.opacity(0.36), style: StrokeStyle(lineWidth: lineWidth + 1.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .scaleEffect(x: -1)
                     .blur(radius: 2)
@@ -48,13 +50,13 @@ struct SensorLifecycleArcView: View {
 
             Circle()
                 .trim(from: 0, to: 1 - max(0, min(1, progress)))
-                .stroke(silver, style: StrokeStyle(lineWidth: Self.strokeWidth, lineCap: .round))
+                .stroke(silver, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 // mirror: the arc extends counterclockwise and drains back into 12 o'clock
                 .scaleEffect(x: -1)
                 .animation(.easeInOut(duration: 0.25), value: progress)
         }
-        .frame(width: Self.diameter, height: Self.diameter)
+        .frame(width: displayDiameter, height: displayDiameter)
         .allowsHitTesting(false)
     }
 }

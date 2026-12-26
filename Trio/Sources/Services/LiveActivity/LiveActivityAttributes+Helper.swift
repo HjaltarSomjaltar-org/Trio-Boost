@@ -114,7 +114,7 @@ extension LiveActivityAttributes.ContentState {
             highGlucose: settings.high,
             lowGlucose: settings.low,
             target: determination?.target ?? 100 as Decimal,
-            glucoseColorScheme: settings.glucoseColorScheme.rawValue,
+            glucoseColorScheme: "dynamicColor",
             useDetailedViewIOS: settings.lockScreenView == .detailed,
             useDetailedViewWatchOS: settings.smartStackView == .detailed,
             simpleViewStyle: LiveActivityAttributes.SimpleViewStyle(settings: settings),

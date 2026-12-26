@@ -36,17 +36,17 @@ struct PumpView: View {
             VStack(alignment: .center) {
                 Text(pumpStatusHighlightMessage).font(.footnote).fontWeight(.bold)
                     .multilineTextAlignment(.center).frame(maxWidth: /*@START_MENU_TOKEN@*/ .infinity/*@END_MENU_TOKEN@*/)
-            }.frame(width: 100)
+            }.frame(maxWidth: 100)
         } else {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 5) {
                 if reservoir == nil && battery.isEmpty {
                     VStack(alignment: .center, spacing: 12) {
-                        HStack {
+                        HStack(spacing: 4) {
                             Image(systemName: "keyboard.onehanded.left")
                                 .font(.body)
                                 .imageScale(.large)
                         }
-                        HStack {
+                        HStack(spacing: 4) {
                             Text("Add pump")
                                 .font(.caption)
                                 .bold()
@@ -58,7 +58,7 @@ struct PumpView: View {
                     .frame(alignment: .top)
                 }
                 if let reservoir = reservoir {
-                    HStack {
+                    HStack(spacing: 4) {
                         Image(systemName: "cross.vial.fill")
                             .font(.callout)
                             .foregroundStyle(colorScheme == .dark && reservoir > 30 ? BlackGoldChrome.gold : reservoirColor)
@@ -68,6 +68,8 @@ struct PumpView: View {
                                 .font(.callout)
                                 .fontWeight(.bold)
                                 .fontDesign(.rounded)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
                         } else {
                             Text(
                                 Formatter.integerFormatter
@@ -76,17 +78,19 @@ struct PumpView: View {
                             .font(.callout)
                             .fontWeight(.bold)
                             .fontDesign(.rounded)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
                         }
                     }
-                    .padding(.vertical, 5)
-                    .padding(.horizontal, 10)
+                    .padding(.vertical, 2)
+                    .padding(.horizontal, 4)
                     .foregroundStyle(colorScheme == .dark && reservoir > 30 ? Color.white : reservoirColor)
-                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.black.opacity(colorScheme == .dark ? 1 : 0)))
+                    .background(PrecisionBezel(cut: 5).fill(Color.black.opacity(colorScheme == .dark ? 1 : 0)))
                     .overlay {
                         if colorScheme == .dark && reservoir > 30 {
-                            BlackGoldRim(shape: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            BlackGoldRim(shape: PrecisionBezel(cut: 5))
                         } else {
-                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            PrecisionBezel(cut: 5)
                                 .strokeBorder(reservoirColor.opacity(0.8), lineWidth: 1.2)
                         }
                     }
@@ -96,7 +100,7 @@ struct PumpView: View {
                 }
 
                 if (battery.first?.display) != nil, let shouldBatteryDisplay = battery.first?.display, shouldBatteryDisplay {
-                    HStack {
+                    HStack(spacing: 4) {
                         Image(systemName: "battery.100")
                             .font(.callout)
                             .foregroundStyle(batteryColor)
@@ -116,7 +120,7 @@ struct PumpView: View {
     }
 
     @ViewBuilder private func PatchTimer(forDate date: Date) -> some View {
-        HStack {
+        HStack(spacing: 4) {
             Image(systemName: hourglassIcon)
                 .font(.callout)
                 .foregroundStyle(timerColor, timerColorSecondary)
@@ -137,7 +141,7 @@ struct PumpView: View {
                 )
         }
         // aligns the stopwatch icon exactly with the first pixel of the reservoir icon
-        .padding(.leading, date.timeIntervalSince(timerDate) > 0 || activatedAtDate != nil ? 12 : 0)
+        .padding(.leading, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Pod expiration"))
         .accessibilityValue(Text(remainingTimeStringAccessible(time: date.timeIntervalSince(timerDate))))

@@ -51,6 +51,118 @@ struct LiveActivityView: View {
 
         } else if context.state.useDetailedViewIOS {
             VStack {
+                let widgetItems = context.state.detailedViewState.widgetItems.filter { $0 != .wideContinuation }
+
+                HStack {
+                    if widgetItems.contains(where: { $0 != .empty }) {
+                        ForEach(
+                            Array(widgetItems.enumerated()),
+                            id: \.offset
+                        ) { index, widgetItem in
+                            switch widgetItem {
+                            case .currentGlucose:
+                                VStack {
+                                    LiveActivityBGLabelView(
+                                        context: context,
+                                        additionalState: context.state.detailedViewState,
+                                        glucoseColor: glucoseColor
+                                    )
+
+                                    HStack {
+                                        LiveActivityGlucoseDeltaLabelView(
+                                            context: context,
+                                            glucoseColor: glucoseColor
+                                        )
+                                        if !context.isStale, let direction = context.state.direction {
+                                            Text(direction).font(.headline).foregroundStyle(glucoseColor)
+                                        }
+                                    }
+                                }
+                            case .currentGlucoseLarge:
+                                LiveActivityBGLabelLargeView(
+                                    context: context,
+                                    glucoseColor: glucoseColor
+                                )
+                            case .currentGlucoseLargeUncolored:
+                                LiveActivityBGLabelLargeView(
+                                    context: context,
+                                    glucoseColor: glucoseColor
+                                )
+                            case .currentGlucoseColored:
+                                VStack {
+                                    LiveActivityBGLabelView(
+                                        context: context,
+                                        additionalState: context.state.detailedViewState,
+                                        glucoseColor: glucoseColor
+                                    )
+
+                                    HStack {
+                                        LiveActivityGlucoseDeltaLabelView(
+                                            context: context,
+                                            glucoseColor: glucoseColor
+                                        )
+                                        if !context.isStale, let direction = context.state.direction {
+                                            Text(direction).font(.headline).foregroundStyle(glucoseColor)
+                                        }
+                                    }
+                                }
+                            case .currentGlucoseWide,
+                                 .currentGlucoseWideUncolored:
+                                let wideColor: Color = glucoseColor
+                                let wideFont: Font = isWatchOS ? .title : .largeTitle
+                                let secondaryFont: Font = isWatchOS ? .title3 : .title2
+                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                    LiveActivityBGLabelLargeView(
+                                        context: context,
+                                        glucoseColor: wideColor,
+                                        glucoseFont: wideFont,
+                                        arrowFont: secondaryFont
+                                    )
+                                    LiveActivityGlucoseDeltaLabelView(
+                                        context: context,
+                                        glucoseColor: .primary
+                                    )
+                                    .fontWeight(.bold)
+                                    .font(secondaryFont)
+                                }
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            case .iob:
+                                LiveActivityIOBLabelView(context: context, additionalState: context.state.detailedViewState)
+                            case .cob:
+                                LiveActivityTBRLabelView(context: context)
+                            case .updatedLabel:
+                                LiveActivityUpdatedLabelView(context: context, isDetailedLayout: true)
+                            case .totalDailyDose:
+                                LiveActivityTotalDailyDoseView(
+                                    context: context,
+                                    additionalState: context.state.detailedViewState
+                                )
+                            case .empty:
+                                Text("").frame(width: 50, height: 50)
+                            case .wideContinuation:
+                                EmptyView()
+                            }
+
+                            /// Check if the next item is also non-empty to determine if a divider should be shown
+                            if index < widgetItems.count - 1 {
+                                let currentItem = widgetItems[index]
+                                let nextItem = widgetItems[index + 1]
+
+                                if currentItem != .empty, nextItem != .empty {
+                                    Divider()
+                                        .foregroundStyle(.primary)
+                                        .fontWeight(.bold)
+                                        .frame(width: 10)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle().fill(Color(red: 1, green: 0.75, blue: 0.08).opacity(0.65))
+                    .frame(height: 1)
+                    .accessibilityHidden(true)
                 LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
                     .frame(maxWidth: UIScreen.main.bounds.width * 0.9)
                     .frame(height: context.state.boost == nil ? 80 : 62) // room for the Boost line
@@ -81,114 +193,6 @@ struct LiveActivityView: View {
                         }
                     }
 
-                let widgetItems = context.state.detailedViewState.widgetItems.filter { $0 != .wideContinuation }
-
-                HStack {
-                    if widgetItems.contains(where: { $0 != .empty }) {
-                        ForEach(
-                            Array(widgetItems.enumerated()),
-                            id: \.offset
-                        ) { index, widgetItem in
-                            switch widgetItem {
-                            case .currentGlucose:
-                                VStack {
-                                    LiveActivityBGLabelView(
-                                        context: context,
-                                        additionalState: context.state.detailedViewState
-                                    )
-
-                                    HStack {
-                                        LiveActivityGlucoseDeltaLabelView(
-                                            context: context,
-                                            glucoseColor: .primary
-                                        )
-                                        if !context.isStale, let direction = context.state.direction {
-                                            Text(direction).font(.headline)
-                                        }
-                                    }
-                                }
-                            case .currentGlucoseLarge:
-                                LiveActivityBGLabelLargeView(
-                                    context: context,
-                                    glucoseColor: glucoseColor
-                                )
-                            case .currentGlucoseLargeUncolored:
-                                LiveActivityBGLabelLargeView(
-                                    context: context,
-                                    glucoseColor: .primary
-                                )
-                            case .currentGlucoseColored:
-                                VStack {
-                                    LiveActivityBGLabelView(
-                                        context: context,
-                                        additionalState: context.state.detailedViewState,
-                                        glucoseColor: glucoseColor
-                                    )
-
-                                    HStack {
-                                        LiveActivityGlucoseDeltaLabelView(
-                                            context: context,
-                                            glucoseColor: glucoseColor
-                                        )
-                                        if !context.isStale, let direction = context.state.direction {
-                                            Text(direction).font(.headline).foregroundStyle(glucoseColor)
-                                        }
-                                    }
-                                }
-                            case .currentGlucoseWide,
-                                 .currentGlucoseWideUncolored:
-                                let wideColor: Color = widgetItem == .currentGlucoseWideUncolored ? .primary : glucoseColor
-                                let wideFont: Font = isWatchOS ? .title : .largeTitle
-                                let secondaryFont: Font = isWatchOS ? .title3 : .title2
-                                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                    LiveActivityBGLabelLargeView(
-                                        context: context,
-                                        glucoseColor: wideColor,
-                                        glucoseFont: wideFont,
-                                        arrowFont: secondaryFont
-                                    )
-                                    LiveActivityGlucoseDeltaLabelView(
-                                        context: context,
-                                        glucoseColor: .primary
-                                    )
-                                    .fontWeight(.bold)
-                                    .font(secondaryFont)
-                                }
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                            case .iob:
-                                LiveActivityIOBLabelView(context: context, additionalState: context.state.detailedViewState)
-                            case .cob:
-                                LiveActivityCOBLabelView(context: context, additionalState: context.state.detailedViewState)
-                            case .updatedLabel:
-                                LiveActivityUpdatedLabelView(context: context, isDetailedLayout: true)
-                            case .totalDailyDose:
-                                LiveActivityTotalDailyDoseView(
-                                    context: context,
-                                    additionalState: context.state.detailedViewState
-                                )
-                            case .empty:
-                                Text("").frame(width: 50, height: 50)
-                            case .wideContinuation:
-                                EmptyView()
-                            }
-
-                            /// Check if the next item is also non-empty to determine if a divider should be shown
-                            if index < widgetItems.count - 1 {
-                                let currentItem = widgetItems[index]
-                                let nextItem = widgetItems[index + 1]
-
-                                if currentItem != .empty, nextItem != .empty {
-                                    Divider()
-                                        .foregroundStyle(.primary)
-                                        .fontWeight(.bold)
-                                        .frame(width: 10)
-                                }
-                            }
-                        }
-                    }
-                }
-
                 if let boost = context.state.boost {
                     LiveActivityBoostView(boost: boost)
                 }
@@ -217,6 +221,15 @@ struct LiveActivityView: View {
                                     .font(.caption)
                                     .foregroundStyle(.primary.opacity(0.7))
                             }
+                        }
+                        HStack(spacing: 12) {
+                            LiveActivityIOBLabelView(context: context, additionalState: context.state.detailedViewState)
+                                .frame(maxWidth: .infinity)
+                            Rectangle().fill(Color(red: 1, green: 0.75, blue: 0.08).opacity(0.6))
+                                .frame(width: 1, height: 22)
+                                .accessibilityHidden(true)
+                            LiveActivityTBRLabelView(context: context)
+                                .frame(maxWidth: .infinity)
                         }
                         if let boost = context.state.boost {
                             LiveActivityBoostView(boost: boost)

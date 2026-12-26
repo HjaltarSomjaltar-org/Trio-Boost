@@ -254,7 +254,7 @@ platform :ios do
     dev_version = xcconfig["APP_DEV_VERSION"].to_s
     on_main = dev_version.split(".").length != 4
     version_note = on_main ? "" : " "+dev_version
-    notes = "Trio Boost Black Gold"
+    notes = "Trio Boost Black Gold Titanium Precision"
     release_notes = on_main && bundled_release_notes("#{GITHUB_WORKSPACE}/Trio.ipa")
     notes += "\n\n"+release_notes if release_notes
 

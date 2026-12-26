@@ -138,7 +138,9 @@ enum DarkFirePalette {
         (2, 66, 181, 255),
         (3, 45, 130, 250),
         (4, 34, 101, 245),
-        (5, 25, 57, 183)
+        (5, 25, 57, 183),
+        (7.3, 25, 42, 165),
+        (9.6, 20, 27, 135)
     ]
 
     private static let tbrStops: [(Double, Double, Double, Double)] = [

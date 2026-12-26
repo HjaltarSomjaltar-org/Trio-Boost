@@ -1,16 +1,16 @@
-name: Trio Boost Black Gold - Simulator review
+name: Trio Boost Black Gold Titanium Precision - Simulator review
 on:
   push:
-    branches: [original-trio-boost-black-gold]
+    branches: [black-gold-titanium-precision]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: original-trio-boost-black-gold-simulator
+  group: black-gold-titanium-precision-simulator
   cancel-in-progress: true
 jobs:
   compile:
-    if: github.ref == 'refs/heads/original-trio-boost-black-gold'
+    if: github.ref == 'refs/heads/black-gold-titanium-precision'
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -26,10 +26,10 @@ jobs:
           xcodebuild -workspace Trio.xcworkspace -scheme Trio \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            -skipPackagePluginValidation -skipMacroValidation build | tee xcodebuild-black-gold-simulator.log
+            -skipPackagePluginValidation -skipMacroValidation build | tee xcodebuild-black-gold-titanium-precision-simulator.log
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: original-trio-boost-black-gold-build-log
-          path: xcodebuild-black-gold-simulator.log
+          name: black-gold-titanium-precision-build-log
+          path: xcodebuild-black-gold-titanium-precision-simulator.log
           if-no-files-found: warn

@@ -45,19 +45,11 @@ extension MainChartCanvas {
         }
     }
 
-    /// Upper bound of the basal chart's y-domain. The bars hang from the top of the plot
-    /// (drawn at `basalDomainMax - rate`), so the tallest rate spans the full strip height —
-    /// matching the old rendering, which achieved the same look by rotating and mirroring
-    /// the plot content.
+    /// Upper bound of the upright basal display, in actual U/h.
     @MainActor func recomputeBasalDomainMax() {
         let tempMax = preparedTempBasals.lazy.map(\.rate).max() ?? 0
         let profileMax = basalProfiles.lazy.map(\.amount).max() ?? 0
         basalDomainMax = max(tempMax, profileMax, 0.1)
-    }
-
-    /// Converts a basal rate to its top-anchored y value.
-    private func invertedY(_ rate: Double) -> Double {
-        basalDomainMax - rate
     }
 
     /// To be used instead of "now" for basal calculations so we can skip
@@ -77,8 +69,8 @@ extension MainChartCanvas {
             RectangleMark(
                 xStart: .value("start", basal.start),
                 xEnd: .value("end", basal.end),
-                yStart: .value("rate-start", basalDomainMax),
-                yEnd: .value("rate-end", invertedY(basal.rate))
+                yStart: .value("rate-start", 0.0),
+                yEnd: .value("rate-end", basal.rate)
             ).foregroundStyle(
                 .linearGradient(
                     colors: [
@@ -91,11 +83,11 @@ extension MainChartCanvas {
             ).alignsMarkStylesWithPlotArea()
                 .opacity(basal.isScheduled ? 0.5 : 1)
 
-            LineMark(x: .value("Start Date", basal.start), y: .value("Amount", invertedY(basal.rate)))
+            LineMark(x: .value("Start Date", basal.start), y: .value("Amount", basal.rate))
                 .lineStyle(.init(lineWidth: 1)).foregroundStyle(Color.insulin)
                 .opacity(basal.isScheduled ? 0.5 : 1)
 
-            LineMark(x: .value("End Date", basal.end), y: .value("Amount", invertedY(basal.rate)))
+            LineMark(x: .value("End Date", basal.end), y: .value("Amount", basal.rate))
                 .lineStyle(.init(lineWidth: 1)).foregroundStyle(Color.insulin)
                 .opacity(basal.isScheduled ? 0.5 : 1)
         }
@@ -107,12 +99,12 @@ extension MainChartCanvas {
         return ForEach(visible, id: \.self) { profile in
             LineMark(
                 x: .value("Start Date", profile.startDate),
-                y: .value("Amount", invertedY(profile.amount)),
+                y: .value("Amount", profile.amount),
                 series: .value("profile", "profile")
             ).lineStyle(.init(lineWidth: 2, dash: [2, 4])).foregroundStyle(Color.insulin)
             LineMark(
                 x: .value("End Date", profile.endDate ?? state.endMarker),
-                y: .value("Amount", invertedY(profile.amount)),
+                y: .value("Amount", profile.amount),
                 series: .value("profile", "profile")
             ).lineStyle(.init(lineWidth: 2.5, dash: [2, 4])).foregroundStyle(Color.insulin)
         }
@@ -150,8 +142,8 @@ extension MainChartCanvas {
             RectangleMark(
                 xStart: .value("start", interval.start),
                 xEnd: .value("end", interval.end),
-                yStart: .value("suspend-start", basalDomainMax),
-                yEnd: .value("suspend-end", invertedY(interval.height))
+                yStart: .value("suspend-start", 0.0),
+                yEnd: .value("suspend-end", interval.height)
             )
             .foregroundStyle(Color.loopGray.opacity(colorScheme == .dark ? 0.3 : 0.8))
         }

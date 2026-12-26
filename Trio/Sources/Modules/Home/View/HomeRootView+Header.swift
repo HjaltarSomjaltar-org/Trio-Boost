@@ -77,7 +77,7 @@ extension Home.RootView {
             highGlucose: state.highGlucose,
             cgmAvailable: state.cgmAvailable,
             currentGlucoseTarget: state.currentGlucoseTarget,
-            glucoseColorScheme: state.glucoseColorScheme,
+            glucoseColorScheme: .dynamicColor,
             glucose: state.latestTwoGlucoseValues,
             cgmProgress: state.cgmProgressHighlight,
             cgmStatus: state.cgmDisplayState,
@@ -145,7 +145,8 @@ extension Home.RootView {
     }
 
     @ViewBuilder func rightHeaderPanel() -> some View {
-        VStack(alignment: .center, spacing: 20) {
+        VStack(alignment: .center, spacing: 4) {
+            Text("Loop").font(.caption.weight(.semibold))
             /// Loop view at bottomLeading
             LoopView(
                 dosingMode: state.dosingMode,
@@ -168,13 +169,13 @@ extension Home.RootView {
 
             if let eventualBG = state.enactedAndNonEnactedDeterminations.first?.eventualBG {
                 let eventualGlucose = eventualBG as Decimal
-                HStack {
+                HStack(spacing: 3) {
                     Image(systemName: "arrow.right.circle")
-                        .font(.callout)
+                        .font(.subheadline)
                         .fontWeight(.bold)
 
                     Text(eventualGlucose.formatted(for: state.units))
-                        .font(.callout)
+                        .font(.subheadline)
                         .fontWeight(.bold)
                         .fontDesign(.rounded)
                 }
@@ -185,7 +186,7 @@ extension Home.RootView {
                         + " " + state.units.spokenValue
                 ))
             } else {
-                HStack {
+                HStack(spacing: 3) {
                     Image(systemName: "arrow.right.circle")
                         .font(.callout).fontWeight(.bold)
                     Text("--")

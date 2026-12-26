@@ -47,6 +47,11 @@ struct LiveActivityAttributes: ActivityAttributes {
 
         /// The Boost phase and dose when Boost is active; nil otherwise.
         var boost: BoostLine?
+
+        // Read-only actual pump temp-basal snapshot, not an algorithm recommendation.
+        var precisionTempBasalRate: Double? = nil
+        var precisionTempBasalEndsAt: Date? = nil
+        var precisionManualTempBasal: Bool? = nil
     }
 
     /// Boost's meal phase and dose, as the AAPS Boost meal widget words them.

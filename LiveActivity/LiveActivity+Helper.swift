@@ -295,7 +295,9 @@ enum DarkFireLiveActivityPalette {
         (2, 66, 181, 255),
         (3, 45, 130, 250),
         (4, 34, 101, 245),
-        (5, 25, 57, 183)
+        (5, 25, 57, 183),
+        (7.3, 25, 42, 165),
+        (9.6, 20, 27, 135)
     ]
 
     private static let tbrStops: [(Double, Double, Double, Double)] = [
@@ -408,6 +410,32 @@ extension View {
     }
 }
 
+private struct PrecisionActivityBezel: InsettableShape {
+    var insetAmount: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        guard r.width > 0, r.height > 0 else { return Path() }
+        let c = min(12, min(r.width, r.height) / 2)
+        var path = Path()
+        path.addLines([
+            CGPoint(x: r.minX + c, y: r.minY),
+            CGPoint(x: r.maxX - c, y: r.minY), CGPoint(x: r.maxX, y: r.minY+c),
+            CGPoint(x: r.maxX, y: r.maxY-c), CGPoint(x: r.maxX-c, y: r.maxY),
+            CGPoint(x: r.minX+c, y: r.maxY), CGPoint(x: r.minX, y: r.maxY-c),
+            CGPoint(x: r.minX, y: r.minY+c)
+        ])
+        path.closeSubpath()
+        return path
+    }
+
+    func inset(by amount: CGFloat) -> Self {
+        var shape = self
+        shape.insetAmount += amount
+        return shape
+    }
+}
+
 struct LiveActivityModifiers: ViewModifier {
     let isWatchOS: Bool
     var verticalPadding: CGFloat? = nil
@@ -433,10 +461,19 @@ struct LiveActivityModifiers: ViewModifier {
             // The colorScheme environment variable does work here, but BackgroundStyle gives us this functionality for free
             .foregroundStyle(Color.primary)
             .background(BackgroundStyle.background.opacity(isWatchOS ? 1 : (colorScheme == .dark ? 0 : 0.4)))
+            .background {
+                if !isWatchOS && colorScheme == .dark && !reduceTransparency && contrast != .increased {
+                    PrecisionActivityBezel()
+                        .fill(LinearGradient(colors: [Color(white: 0.07), .black, Color(white: 0.06)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+            }
             .overlay {
                 if !isWatchOS && colorScheme == .dark {
-                    let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    let shape = PrecisionActivityBezel()
                     ZStack {
+                        shape.strokeBorder(Color(red: 0.82, green: 0.39, blue: 0.015), lineWidth: 4)
+                        shape.inset(by: 3).strokeBorder(Color(red: 1, green: 0.97, blue: 0.69).opacity(0.75), lineWidth: 0.8)
                         if contrast != .increased && !reduceTransparency {
                             shape.strokeBorder(Color(red: 1, green: 0.52, blue: 0.025).opacity(0.8), lineWidth: 4)
                                 .blur(radius: 3)

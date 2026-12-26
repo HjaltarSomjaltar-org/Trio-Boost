@@ -87,24 +87,32 @@ struct LoopView: View {
 
     private var showsCaption: Bool { Self.showsCaption(automation: dosingMode.automation) }
 
-    @ViewBuilder var body: some View {
-        if showsCaption {
+    var body: some View {
+        VStack(spacing: 3) {
             loopStatus
-                .padding(.vertical, 5)
-                .padding(.horizontal, 10)
-                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(color.opacity(0.075)))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(color.opacity(0.95), lineWidth: 1.65)
-                )
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(loopAccessibilityLabel))
-        } else {
-            // open loop, LGS and basal testing carry no caption; no capsule
-            loopStatus
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(loopAccessibilityLabel))
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+            Text(precisionState)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(hasDeviceIssue ? Color.loopRed : color)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.72)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(loopAccessibilityLabel))
+    }
+
+    private var precisionState: String {
+        if manualTempBasal { return String(localized: "Manual") }
+        if hasDeviceIssue { return String(localized: "Device issue") }
+        if dosingMode.automation != .full { return dosingMode.displayName }
+        if isLooping { return String(localized: "looping") }
+        guard determination.first?.timestamp != nil else { return "--" }
+        let elapsed = timerDate.timeIntervalSince(lastLoopDate) - Config.lag
+        if elapsed <= 5.minutes.timeInterval { return String(localized: "Active") }
+        if elapsed <= 10.minutes.timeInterval { return String(localized: "Delayed") }
+        return String(localized: "Overdue")
     }
 
     /// Spoken description of loop state — mirrors the color/text logic so the

@@ -133,14 +133,7 @@ struct ChartSelectionRow: View {
                 value: iobString.map { (Text($0) + iobUnit).foregroundStyle(iobColor) } ?? Self.missingValue
             )
 
-            let cobUnit = Text(String(localized: " g", comment: "gram of carbs")).fontWeight(.regular)
-            let cobString = determination
-                .flatMap { Formatter.integerFormatter.string(from: $0.cob as NSNumber) }
-            item(
-                icon: "fork.knife",
-                tint: .loopYellow,
-                value: cobString.map { Text($0) + cobUnit } ?? Self.missingValue
-            )
+
         }
         .font(font).fontWeight(.bold).fontDesign(.rounded)
         // equal-width digits, so a value can't wobble as its digits change mid-scrub

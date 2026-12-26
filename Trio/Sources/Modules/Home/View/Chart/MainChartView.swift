@@ -106,6 +106,7 @@ struct MainChartView: View {
 
     /// Measured plot rect of the COB/IOB pane (canvas y-coords) for overlay alignment.
     @State private var cobIobPlotFrame: CGRect = .zero
+    @State private var precisionBasalMax: Double = 0.1
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -123,6 +124,7 @@ struct MainChartView: View {
                 windowStart: renderWindowStart,
                 windowEnd: renderWindowEnd,
                 canvasWidth: canvasWidth,
+                paneHeadingHeight: paneHeadingHeight,
                 basalHeight: basalHeight,
                 mainHeight: mainHeight,
                 cobIobHeight: cobIobHeight,
@@ -142,7 +144,14 @@ struct MainChartView: View {
             // trailing-aligned content renders thousands of points off-screen — which is
             // exactly how three axis-overlay attempts rendered "nothing".
             VStack(spacing: 0) {
-                Color.clear.frame(height: basalHeight)
+                paneTitle("Basal (U/h)", color: .insulin)
+                if paneHeadingHeight > 0 {
+                    PrecisionRateAxis(domain: 0 ... precisionBasalMax, color: .secondary, showGrid: displayYgridLines)
+                        .frame(height: basalHeight)
+                } else {
+                    Color.clear.frame(height: basalHeight)
+                }
+                paneTitle("CGM (\(units.rawValue))", color: .primary)
                 StaticYAxisChart(
                     yDomain: paddedGlucoseYDomain,
                     units: units,
@@ -152,22 +161,34 @@ struct MainChartView: View {
                 .frame(height: mainHeight)
                 // Keep the axis labels off the screen edge.
                 .padding(.trailing, 4)
+                paneTitle("IOB (U)", color: .insulin)
+                // Use the *measured* real plot rect below. Hour labels consume
+                // space at its bottom; never align a value against the full pane height.
                 Color.clear.frame(height: cobIobHeight)
             }
             .frame(width: viewportWidth, height: stackHeight, alignment: .topLeading)
             .allowsHitTesting(false)
+
+            if cobIobPlotFrame.height > 0 && paneHeadingHeight > 0 {
+                PrecisionRateAxis(domain: iobDomain, color: .insulin, showGrid: displayYgridLines)
+                    .frame(width: viewportWidth, height: cobIobPlotFrame.height)
+                    .offset(y: cobIobPlotFrame.minY)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
 
             selectionOverlay
                 .allowsHitTesting(false)
         }
         .frame(
             width: viewportWidth,
-            height: basalHeight + mainHeight + cobIobHeight,
+            height: stackHeight,
             alignment: .topLeading
         )
         .clipped()
         .contentShape(Rectangle())
         .onPreferenceChange(CobIobPlotFrameKey.self) { cobIobPlotFrame = $0 }
+        .onPreferenceChange(PrecisionBasalDomainKey.self) { precisionBasalMax = max(0.1, $0) }
         .simultaneousGesture(panAndInspectGesture)
         .simultaneousGesture(magnifyGesture)
         .simultaneousGesture(TapGesture(count: 2).onEnded { cycleZoomPreset() })
@@ -244,9 +265,27 @@ extension MainChartView {
     // Pane splits of the chart's own allocation, preserving the proportions
     // of the previous screen-height fractions (0.05 / 0.33 / 0.12 = 10% /
     // 66% / 24% of the 50% chart block).
-    var basalHeight: CGFloat { chartHeight * 0.10 }
-    var mainHeight: CGFloat { chartHeight * 0.66 }
-    var cobIobHeight: CGFloat { chartHeight * 0.24 }
+    var paneHeadingHeight: CGFloat { chartHeight >= 270 ? 16 : 0 }
+    private var precisionPlotHeight: CGFloat { max(1, chartHeight - paneHeadingHeight * 3) }
+    var basalHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.22 : 0.10) }
+    var mainHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.53 : 0.66) }
+    var cobIobHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.25 : 0.24) }
+
+    private var iobDomain: ClosedRange<Double> {
+        precisionIobDomain(state: state)
+    }
+
+    private func paneTitle(_ label: String, color: Color) -> some View {
+        HStack(spacing: 5) {
+            Rectangle().fill(color).frame(width: 11, height: 2)
+            Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(.primary)
+            Rectangle().fill(Color.tabBar.opacity(0.32)).frame(height: 0.5)
+        }
+        .padding(.horizontal, 4)
+        .frame(height: paneHeadingHeight)
+        .clipped()
+        .accessibilityHidden(paneHeadingHeight == 0)
+    }
 
     private var windowSeconds: TimeInterval {
         max(renderWindowEnd.timeIntervalSince(renderWindowStart), 1)
@@ -316,12 +355,6 @@ extension MainChartView {
         }
     }
 
-    var selectedCOBValue: OrefDetermination? {
-        guard let selection = selection else { return nil }
-        let range = selection.addingTimeInterval(-150) ... selection.addingTimeInterval(150)
-        return findDetermination(in: range)
-    }
-
     var selectedIOBValue: OrefDetermination? {
         guard let selection = selection else { return nil }
         let range = selection.addingTimeInterval(-150) ... selection.addingTimeInterval(150)
@@ -332,7 +365,7 @@ extension MainChartView {
 // MARK: - Selection overlay (rendered in the shell, never re-lays the canvas)
 
 extension MainChartView {
-    private var stackHeight: CGFloat { basalHeight + mainHeight + cobIobHeight }
+    private var stackHeight: CGFloat { basalHeight + mainHeight + cobIobHeight + paneHeadingHeight * 3 }
 
     private func xPosition(for date: Date) -> CGFloat {
         CGFloat(date.timeIntervalSince(scrollPosition) / visibleSeconds) * viewportWidth
@@ -344,21 +377,16 @@ extension MainChartView {
         let span = domain.upperBound - domain.lowerBound
         let fraction = span == 0 ? 0.5 :
             Double(truncating: ((value - domain.lowerBound) / span) as NSDecimalNumber)
-        return basalHeight + mainHeight * CGFloat(1 - min(max(fraction, 0), 1))
+        return paneHeadingHeight * 2 + basalHeight + mainHeight * CGFloat(1 - min(max(fraction, 0), 1))
     }
 
     private func cobIobYPosition(forChartValue value: Double) -> CGFloat {
-        let domain = MainChartHelper.cobIobYDomain(
-            minCob: state.minValueCobChart,
-            maxCob: state.maxValueCobChart,
-            minIob: state.minValueIobChart,
-            maxIob: state.maxValueIobChart
-        )
+        let domain = iobDomain
         let span = domain.upperBound - domain.lowerBound
         let fraction = span == 0 ? 0.5 : (value - domain.lowerBound) / span
         // the pane's hour labels reserve space inside the pane frame, so the
         // plot is shorter than cobIobHeight; map through the measured plot rect
-        let plotTop = cobIobPlotFrame == .zero ? basalHeight + mainHeight : cobIobPlotFrame.minY
+        let plotTop = cobIobPlotFrame == .zero ? paneHeadingHeight * 3 + basalHeight + mainHeight : cobIobPlotFrame.minY
         let plotHeight = cobIobPlotFrame == .zero ? cobIobHeight : cobIobPlotFrame.height
         return plotTop + plotHeight * CGFloat(1 - min(max(fraction, 0), 1))
     }
@@ -413,25 +441,11 @@ extension MainChartView {
                     .frame(width: 6, height: 6)
                     .position(x: x, y: glucoseY)
 
-                // Selected COB / (scaled) IOB dots on the bottom pane, at the
-                // determination's own timestamp: the lookup picks the newest
-                // determination within ±150 s of the scrub point, so drawing its
-                // value at the rule's x floats the dot off the stepped line.
-                if let selectedCOBValue {
-                    let dotX = xPosition(for: selectedCOBValue.deliverAt ?? selectionDate)
-                    let y = cobIobYPosition(forChartValue: Double(selectedCOBValue.cob))
-                    Circle().fill(Color.orange.opacity(0.8))
-                        .frame(width: 15, height: 15)
-                        .position(x: dotX, y: y)
-                    Circle().fill(Color.primary)
-                        .frame(width: 6, height: 6)
-                        .position(x: dotX, y: y)
-                }
-                if let selectedIOBValue {
+                // Selected IOB dot uses the unscaled IOB axis at the record timestamp.
+                if let selectedIOBValue, let amount = selectedIOBValue.iob?.doubleValue {
                     let dotX = xPosition(for: selectedIOBValue.deliverAt ?? selectionDate)
-                    let scaled = MainChartHelper.scaledIobAmount(selectedIOBValue.iob?.doubleValue ?? 0)
-                    let y = cobIobYPosition(forChartValue: scaled)
-                    Circle().fill(Color.darkerBlue.opacity(0.8))
+                    let y = cobIobYPosition(forChartValue: amount)
+                    Circle().fill(DarkFirePalette.iob(amount))
                         .frame(width: 15, height: 15)
                         .position(x: dotX, y: y)
                     Circle().fill(Color.primary)
@@ -804,6 +818,51 @@ struct StaticYAxisChart: View {
     }
 }
 
+/// The graph is in actual IOB units. Expand for real history/projections;
+/// palette endpoints never restrict the numerical display.
+@MainActor func precisionIobDomain(state: Home.StateModel) -> ClosedRange<Double> {
+    let projections = state.iobProjection.map(\.value).filter(\.isFinite)
+    let lower = min(0, NSDecimalNumber(decimal: state.minValueIobChart).doubleValue, projections.min() ?? 0)
+    let upper = max(0.1, NSDecimalNumber(decimal: state.maxValueIobChart).doubleValue, projections.max() ?? 0)
+    return lower ... upper
+}
+
+/// Actual numeric rate axis pinned to the viewport, never synthesized demo data.
+struct PrecisionRateAxis: View {
+    let domain: ClosedRange<Double>
+    let color: Color
+    let showGrid: Bool
+
+    var body: some View {
+        Chart {
+            PointMark(x: .value("Edge", 0.0), y: .value("Minimum", domain.lowerBound)).opacity(0)
+            PointMark(x: .value("Edge", 1.0), y: .value("Maximum", domain.upperBound)).opacity(0)
+        }
+        .chartXScale(domain: 0.0 ... 1.0)
+        .chartYScale(domain: domain)
+        .chartXAxis(.hidden)
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
+                if showGrid { AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 4])) }
+                AxisValueLabel {
+                    if let rate = value.as(Double.self) {
+                        Text(rate.formatted(.number.precision(.fractionLength(0...2))))
+                            .font(.system(size: 9))
+                            .foregroundStyle(color)
+                    }
+                }
+            }
+        }
+        .chartLegend(.hidden)
+        .allowsHitTesting(false)
+    }
+}
+
+struct PrecisionBasalDomainKey: PreferenceKey {
+    static let defaultValue: Double = 0.1
+    static func reduce(value: inout Double, nextValue: () -> Double) { value = nextValue() }
+}
+
 // MARK: - Canvas (laid out once per data / zoom change; translated while panning)
 
 struct MainChartCanvas: View {
@@ -821,6 +880,7 @@ struct MainChartCanvas: View {
     var windowStart: Date
     var windowEnd: Date
     var canvasWidth: CGFloat
+    var paneHeadingHeight: CGFloat
     var basalHeight: CGFloat
     var mainHeight: CGFloat
     var cobIobHeight: CGFloat
@@ -888,10 +948,14 @@ struct MainChartCanvas: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            Color.clear.frame(height: paneHeadingHeight)
             basalChart
+            Color.clear.frame(height: paneHeadingHeight)
             mainChart
+            Color.clear.frame(height: paneHeadingHeight)
             cobIobChart
         }
+        .preference(key: PrecisionBasalDomainKey.self, value: basalDomainMax)
         .frame(width: canvasWidth)
         .coordinateSpace(name: Self.coordinateSpaceName)
         .onAppear {
@@ -1018,6 +1082,7 @@ extension MainChartCanvas: Equatable {
             lhs.windowStart == rhs.windowStart &&
             lhs.windowEnd == rhs.windowEnd &&
             lhs.canvasWidth == rhs.canvasWidth &&
+            lhs.paneHeadingHeight == rhs.paneHeadingHeight &&
             lhs.basalHeight == rhs.basalHeight &&
             lhs.mainHeight == rhs.mainHeight &&
             lhs.cobIobHeight == rhs.cobIobHeight &&

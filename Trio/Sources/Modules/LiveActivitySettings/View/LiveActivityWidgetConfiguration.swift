@@ -351,7 +351,7 @@ struct LiveActivityWidgetConfiguration: BaseView {
         case .wideContinuation:
             return AnyView(EmptyView())
         case .cob:
-            return AnyView(cobPreview)
+            return AnyView(tbrPreview)
         case .iob:
             return AnyView(iobPreview)
         case .updatedLabel:
@@ -404,10 +404,10 @@ struct LiveActivityWidgetConfiguration: BaseView {
         }
     }
 
-    private var cobPreview: some View {
+    private var tbrPreview: some View {
         VStack(spacing: 2) {
-            Text("25 g").fontWeight(.bold).font(.caption)
-            Text("COB").font(.caption2).foregroundStyle(.primary)
+            Text("0.65 U/h").fontWeight(.bold).font(.caption).foregroundStyle(DarkFirePalette.tbr(0.65, readoutIn: colorScheme))
+            Text("TBR").font(.caption2).foregroundStyle(.primary)
         }
     }
 
@@ -622,7 +622,7 @@ enum LiveActivityItem: String, CaseIterable, Identifiable, Codable, Transferable
                 comment: "Live Activity widget icon label for Insulin on Board (IOB)"
             )
         case .cob:
-            return String(localized: "Carbs on Board (COB)", comment: "Live Activity widget icon label for Carbs on Board (COB)")
+            return String(localized: "Temporary Basal Rate (TBR)", comment: "Live Activity widget icon label for Temporary Basal Rate (TBR)")
         case .updatedLabel:
             return String(localized: "Last Updated", comment: "Live Activity widget icon label for Last Updated")
         case .totalDailyDose:

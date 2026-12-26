@@ -2,6 +2,7 @@ import ActivityKit
 import Combine
 import CoreData
 import Foundation
+import LoopKit
 import Swinject
 import UIKit
 
@@ -56,6 +57,7 @@ final class LiveActivityData: ObservableObject {
     @Injected() private var storage: FileStorage!
     @Injected() private var glucoseStorage: GlucoseStorage!
     @Injected() private var iobService: IOBService!
+    @Injected() private var precisionDeviceManager: DeviceDataManager!
 
     private let activityAuthorizationInfo = ActivityAuthorizationInfo()
     /// Indicates whether system live activities are enabled.
@@ -405,7 +407,7 @@ final class LiveActivityData: ObservableObject {
             return
         }
 
-        let content = LiveActivityAttributes.ContentState(
+        var content = LiveActivityAttributes.ContentState(
             new: bg,
             prev: prevGlucose,
             units: settings.units,
@@ -417,6 +419,19 @@ final class LiveActivityData: ObservableObject {
             tempTarget: data.tempTarget,
             widgetItems: data.widgetItems
         )
+
+        // Never substitute a suggested rate, scheduled basal or a guessed zero.
+        // Expired/uncertain/non-temp delivery remains unavailable in this widget.
+        if let status = precisionDeviceManager?.pumpManager?.status,
+           !status.deliveryIsUncertain,
+           case let .tempBasal(dose)? = status.basalDeliveryState,
+           dose.endDate > Date(),
+           dose.unitsPerHour.isFinite, dose.unitsPerHour >= 0
+        {
+            content.precisionTempBasalRate = dose.unitsPerHour
+            content.precisionTempBasalEndsAt = dose.endDate
+            content.precisionManualTempBasal = !(dose.automatic ?? true)
+        }
 
         await pushUpdate(content)
     }

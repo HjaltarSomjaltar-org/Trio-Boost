@@ -35,7 +35,7 @@ extension Home.RootView {
                     highGlucose: state.highGlucose,
                     lowGlucose: state.lowGlucose,
                     currentGlucoseTarget: state.currentGlucoseTarget,
-                    glucoseColorScheme: state.glucoseColorScheme,
+                    glucoseColorScheme: .dynamicColor,
                     isSmoothingEnabled: state.settingsManager.settings.smoothGlucose
                 )
                 .padding(.horizontal)
@@ -95,12 +95,13 @@ extension Home.RootView {
             HStack(spacing: 5) {
                 Image(systemName: "syringe.fill")
                     .accessibilityHidden(true)
+                Text("IOB").foregroundStyle(.primary)
                 Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
             }
-            .font(.system(size: 19, weight: .bold, design: .rounded))
+            .font(.system(size: 16, weight: .bold, design: .rounded))
             .foregroundStyle(DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme))
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
@@ -150,6 +151,9 @@ extension Home.RootView {
 
     private func basalMetric(title: String, value: String, color: Color, spokenLabel: String, spokenValue: String) -> some View {
         HStack(spacing: 4) {
+            Image(systemName: "waveform.path")
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
             Text(title).foregroundStyle(.primary)
             Text(value).foregroundStyle(color).monospacedDigit()
         }
@@ -189,11 +193,11 @@ extension Home.RootView {
                             .stroke(Color.primary.opacity(0.4), lineWidth: 2)
                     )
                 } else {
-                    Image(systemName: "bell.fill")
+                    Image(systemName: "bell")
                         .font(.callout)
                         .foregroundStyle(.primary)
                         .frame(width: 32, height: 32)
-                        .overlay { BlackGoldRim(shape: Circle()) }
+                        .foregroundStyle(Color.tabBar)
                 }
             }
         }

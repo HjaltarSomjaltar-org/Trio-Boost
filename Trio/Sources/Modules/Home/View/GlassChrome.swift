@@ -28,6 +28,74 @@ enum BlackGoldChrome {
     }
 }
 
+/// Machined bevel used by the Titanium Precision variant.
+struct PrecisionBezel: InsettableShape {
+    var cut: CGFloat = 12
+    var insetAmount: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        guard r.width > 0, r.height > 0 else { return Path() }
+        let c = max(0, min(cut - insetAmount * 0.6, min(r.width, r.height) / 2))
+        var p = Path()
+        p.addLines([
+            CGPoint(x: r.minX + c, y: r.minY),
+            CGPoint(x: r.maxX - c, y: r.minY), CGPoint(x: r.maxX, y: r.minY + c),
+            CGPoint(x: r.maxX, y: r.maxY - c), CGPoint(x: r.maxX - c, y: r.maxY),
+            CGPoint(x: r.minX + c, y: r.maxY), CGPoint(x: r.minX, y: r.maxY - c),
+            CGPoint(x: r.minX, y: r.minY + c)
+        ])
+        p.closeSubpath()
+        return p
+    }
+
+    func inset(by amount: CGFloat) -> Self {
+        var result = self
+        result.insetAmount += amount
+        return result
+    }
+}
+
+/// Fine satin striations with no raster assets or animation. Decorative only.
+struct PrecisionBrushedMetal: View {
+    var body: some View {
+        Canvas { context, size in
+            for index in stride(from: -Int(size.height), through: Int(size.width), by: 3) {
+                let x = CGFloat(index)
+                var line = Path()
+                line.move(to: CGPoint(x: x, y: size.height))
+                line.addLine(to: CGPoint(x: x + size.height, y: 0))
+                context.stroke(line, with: .color(.white.opacity(index.isMultiple(of: 9) ? 0.037 : 0.014)), lineWidth: 0.5)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Four small decorative machined fasteners (not buttons).
+private struct PrecisionFasteners: View {
+    var body: some View {
+        GeometryReader { geo in
+            if geo.size.width > 60 && geo.size.height > 44 {
+                ForEach(0..<4) { i in
+                    Circle()
+                        .fill(BlackGoldChrome.buttonMetal)
+                        .overlay {
+                            Capsule().fill(BlackGoldChrome.charcoal)
+                                .frame(width: 4, height: 0.8).rotationEffect(.degrees(-40))
+                        }
+                        .frame(width: 6, height: 6)
+                        .position(x: i.isMultiple(of: 2) ? 13 : geo.size.width - 13,
+                                  y: i < 2 ? 10 : geo.size.height - 10)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A luminous, brushed molten-gold edge. All layers are decorative; the solid
 /// central stroke survives Increase Contrast and Reduce Transparency.
 struct BlackGoldRim<S: InsettableShape>: View {
@@ -125,6 +193,7 @@ struct BlackGoldHomeBackdrop: View {
             GeometryReader { geo in
                 ZStack(alignment: .topTrailing) {
                     Color.black
+                    PrecisionBrushedMetal()
                     BlackGoldRibbon()
                         .frame(width: geo.size.width * 0.68, height: 108)
                 }
@@ -142,8 +211,8 @@ enum GlassChrome {
     /// Black Gold: sculpted, softer corners rather than a full capsule.
     static let panelCornerRadius: CGFloat = 18
 
-    static var panelShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: panelCornerRadius, style: .continuous)
+    static var panelShape: PrecisionBezel {
+        PrecisionBezel(cut: 9)
     }
 
     /// Stand-in for glass/material when Reduce Transparency is on: no blur, so
@@ -284,11 +353,15 @@ struct BlackGoldInstrumentPlate: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let shape = PrecisionBezel(cut: radius >= 16 ? 12 : 8)
         if colorScheme == .dark {
             ZStack {
                 shape.fill(Color.black)
                 if !quiet && contrast != .increased && !reduceTransparency {
+                    shape.fill(LinearGradient(colors: [Color(white: 0.085), .black, Color(white: 0.065)],
+                                              startPoint: .topLeading, endPoint: .bottomTrailing))
+                    PrecisionBrushedMetal().clipShape(shape)
+
                     shape.fill(
                         RadialGradient(colors: [BlackGoldChrome.ember.opacity(0.44), BlackGoldChrome.gold.opacity(0.11), .clear],
                                        center: .topLeading, startRadius: 0, endRadius: 72)
@@ -298,7 +371,10 @@ struct BlackGoldInstrumentPlate: View {
                                        center: .bottomTrailing, startRadius: 0, endRadius: 64)
                     )
                 }
+                shape.strokeBorder(BlackGoldChrome.bronze.opacity(0.65), lineWidth: 4.5)
+                shape.inset(by: 3.2).strokeBorder(BlackGoldChrome.highlight.opacity(0.70), lineWidth: 0.85)
                 BlackGoldRim(shape: shape)
+                if radius >= 16 { PrecisionFasteners() }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)

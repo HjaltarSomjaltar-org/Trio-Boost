@@ -22,7 +22,6 @@ struct CurrentGlucoseView: View {
     /// Wall-clock end of the warmup window. Drives the warmup countdown tag.
     var cgmWarmupEndsAt: Date?
 
-    @State private var rotationDegrees: Double = 0.0
     private var ringColor: Color {
         guard isReadingFresh, let value = glucose.last?.glucose else { return .secondary }
         if glucoseColorScheme == .dynamicColor {
@@ -35,13 +34,6 @@ struct CurrentGlucoseView: View {
             lowGlucoseColorValue: lowGlucose,
             targetGlucose: currentGlucoseTarget,
             glucoseColorScheme: glucoseColorScheme
-        )
-    }
-
-    private var angularGradient: AngularGradient {
-        AngularGradient(
-            colors: [ringColor.opacity(0.85), ringColor, ringColor, ringColor.opacity(0.85)],
-            center: .center, startAngle: .degrees(270), endAngle: .degrees(-90)
         )
     }
 
@@ -74,7 +66,6 @@ struct CurrentGlucoseView: View {
                 // panel + pump view siblings; the compact and empty-state
                 // branches above and below already fit at 1.0.
                 bobbleAndTag(triangleColor: triangleColor)
-                    .scaleEffect(0.98)
             }
         } else {
             VStack(alignment: .center, spacing: 12) {
@@ -97,73 +88,79 @@ struct CurrentGlucoseView: View {
     }
 
     @ViewBuilder private func bobbleAndTag(triangleColor: Color) -> some View {
-        ZStack {
-            Circle()
-                .fill(triangleColor)
-                .frame(width: 124, height: 124)
-                .blur(radius: 16)
-                .opacity(colorScheme == .dark ? 0.23 : 0.12)
-
-            if colorScheme == .dark {
-                Circle().strokeBorder(triangleColor.opacity(0.88), lineWidth: 5)
-                    .frame(width: 133, height: 133)
-                    .blur(radius: 4)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+        VStack(spacing: 2) {
+            HStack(alignment: .center, spacing: 4) {
+                if let value = glucose.last?.glucose, isReadingFresh {
+                    Text(value == 400 ? "HIGH" : Decimal(value).formatted(for: units))
+                        .font(.system(size: 55, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(glucoseColor(for: value))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.48)
+                        .layoutPriority(1)
+                    VStack(spacing: 1) {
+                        if let trend = precisionTrend {
+                            Text(trend)
+                                .font(.system(size: 24, weight: .bold))
+                                .foregroundStyle(triangleColor)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.55)
+                        }
+                        Text(delta)
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(glucoseColorScheme == .dynamicColor ? glucoseColor(for: value) : .primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                    }
+                } else {
+                    Text("– –").font(.system(size: 39, weight: .bold, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
             }
-
-            if let progress = cgmProgress, shouldShowArc {
-                SensorLifecycleArcView(
-                    progress: progress.percentComplete,
-                    progressState: progress.progressState
-                )
+            if let date = glucose.last?.date, isReadingFresh {
+                HStack(spacing: 4) {
+                    Text(units.rawValue)
+                    Spacer(minLength: 0)
+                    Text(date.formattedTimeAgo())
+                }
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.68)
             }
-
-            TrendShape(gradient: angularGradient, color: triangleColor, showArrow: true, cutouts: trendCutouts)
-                .rotationEffect(.degrees(rotationDegrees))
-
-            VStack(alignment: .center) {
-                bobbleContent()
-            }
-        }
-        .overlay(alignment: trendIsDownward ? .top : .bottom) {
-            // Keep the original warning/critical countdown visible even when
-            // the trend arrow points down. Move only the tag, not the arrow.
-            if let tag = tagLabel {
-                SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
-                    .offset(y: trendIsDownward ? -12 : 14)
-                    .zIndex(1)
-            }
-        }
-        .onChange(of: glucose.last?.directionEnum) {
-            withAnimation {
-                switch glucose.last?.directionEnum {
-                case .doubleUp,
-                     .singleUp,
-                     .tripleUp:
-                    rotationDegrees = -90
-                case .fortyFiveUp:
-                    rotationDegrees = -45
-                case .flat:
-                    rotationDegrees = 0
-                case .fortyFiveDown:
-                    rotationDegrees = 45
-                case .doubleDown,
-                     .singleDown,
-                     .tripleDown:
-                    rotationDegrees = 90
-                case nil,
-                     .notComputable,
-                     .rateOutOfRange:
-                    rotationDegrees = 0
-                default:
-                    rotationDegrees = 0
+            if (cgmProgress != nil && shouldShowArc) || tagLabel != nil {
+                HStack(spacing: 4) {
+                    if let progress = cgmProgress, shouldShowArc {
+                        SensorLifecycleArcView(progress: progress.percentComplete, progressState: progress.progressState,
+                                               displayDiameter: 17)
+                    }
+                    if let tag = tagLabel {
+                        SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.70)
+                    }
                 }
             }
         }
-        // read the value, range, trend, delta and age as one element instead of fragments
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(bobbleAccessibilityLabel))
+    }
+
+    private var precisionTrend: String? {
+        switch glucose.last?.directionEnum {
+        case .tripleUp: return "↑↑↑"
+        case .doubleUp: return "↑↑"
+        case .singleUp: return "↑"
+        case .fortyFiveUp: return "↗"
+        case .flat: return "→"
+        case .fortyFiveDown: return "↘"
+        case .singleDown: return "↓"
+        case .doubleDown: return "↓↓"
+        case .tripleDown: return "↓↓↓"
+        default: return nil
+        }
     }
 
     private var delta: String {
@@ -278,8 +275,6 @@ struct CurrentGlucoseView: View {
         guard let date = glucose.last?.date else { return false }
         return Date().timeIntervalSince(date) < 12 * 60
     }
-
-    private var trendIsDownward: Bool { rotationDegrees >= 90 }
 
     private var trendCutouts: Int {
         switch glucose.last?.directionEnum {
