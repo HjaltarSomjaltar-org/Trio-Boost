@@ -486,11 +486,121 @@ extension Home {
         }()
 
         @ViewBuilder func tabBar() -> some View {
-            if #available(iOS 26.0, *), !RootView.designRequiresCompatibility {
+            if colorScheme == .dark && UIDevice.current.userInterfaceIdiom == .phone {
+                precisionTabBar()
+            } else if #available(iOS 26.0, *), !RootView.designRequiresCompatibility {
                 modernTabBar()
             } else {
                 legacyTabBar()
             }
+        }
+
+        /// Black Gold Titanium keeps TabView's navigation stacks and selection,
+        /// but exposes a machined bottom rail instead of the native glass capsule.
+        /// Reserving the rail in the safe area prevents it covering chart or controls.
+        @ViewBuilder private func precisionTabBar() -> some View {
+            TabView(selection: $selectedTab) {
+                NavigationStack { mainView() }
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("Home", systemImage: "house") }
+                    .tag(0)
+                NavigationStack { History.RootView(resolver: resolver) }
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("History", systemImage: "chart.bar.xaxis") }
+                    .tag(1)
+                NavigationStack { Adjustments.RootView(resolver: resolver) }
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("Adjust", systemImage: "slider.horizontal.3") }
+                    .tag(2)
+                NavigationStack(path: $settingsPath) {
+                    Settings.RootView(resolver: resolver)
+                }
+                .toolbar(.hidden, for: .tabBar)
+                .environment(settingsSearchHighlight)
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(3)
+            }
+            .toolbar(.hidden, for: .tabBar)
+            .tint(Color.tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                precisionNavigationRail
+            }
+            .blur(radius: state.waitForSuggestion ? 8 : 0)
+            .onChange(of: selectedTab) {
+                if selectedTab != 3, !settingsPath.isEmpty {
+                    settingsPath = NavigationPath()
+                }
+            }
+        }
+
+        private var precisionNavigationRail: some View {
+            HStack(spacing: 0) {
+                precisionTabButton("Home", icon: "house", tag: 0)
+                precisionNavDivider
+                precisionTabButton("History", icon: "chart.bar.xaxis", tag: 1)
+                precisionNavDivider
+                treatmentButton
+                    .frame(maxWidth: .infinity)
+                precisionNavDivider
+                precisionTabButton("Adjust", icon: "slider.horizontal.3", tag: 2)
+                precisionNavDivider
+                precisionTabButton("Settings", icon: "gearshape", tag: 3)
+            }
+            .frame(height: 72)
+            .padding(.horizontal, 7)
+            .background {
+                ZStack(alignment: .bottom) {
+                    Color.black
+                    PrecisionBrushedMetal()
+                    LinearGradient(colors: [Color.white.opacity(0.055), .clear, Color.white.opacity(0.035)],
+                                   startPoint: .top, endPoint: .bottom)
+                    BlackGoldRim(shape: PrecisionBezel(cut: 7))
+                    BlackGoldRibbon().rotationEffect(.degrees(180)).frame(height: 17)
+                }
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+
+        private var precisionNavDivider: some View {
+            Rectangle().fill(BlackGoldChrome.champagne.opacity(0.55))
+                .frame(width: 0.6, height: 32)
+                .accessibilityHidden(true)
+        }
+
+        private func precisionTabButton(_ title: LocalizedStringKey, icon: String, tag: Int) -> some View {
+            let active = selectedTab == tag
+            return Button {
+                selectedTab = tag
+            } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: icon)
+                        .font(.system(size: 23, weight: .semibold))
+                    Text(title)
+                        .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Capsule()
+                        .fill(active ? BlackGoldChrome.gold : Color.clear)
+                        .frame(width: 42, height: 2)
+                }
+                .foregroundStyle(active ? BlackGoldChrome.gold : Color.white)
+                .frame(maxWidth: .infinity, minHeight: 55)
+                .contentShape(Rectangle())
+                .overlay(alignment: .topTrailing) {
+                    if tag == 0, let badge = carbsRequiredBadgeValue {
+                        Text(badge)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(3)
+                            .background(Color.red, in: Capsule())
+                            .offset(x: -1, y: -3)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(active ? .isSelected : [])
         }
 
         /// Legacy layout on the glass bar: a dead middle slot with the
@@ -616,12 +726,9 @@ extension Home {
 
         private var treatmentButton: some View {
             ZStack {
-                // Rounded diamond, with the glyph remaining upright. The enclosing
-                // 40pt frame and existing larger hit area keep the control usable.
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                PrecisionBezel(cut: 12)
                     .fill(BlackGoldChrome.buttonMetal)
                     .overlay {
-                        // Cut-metal facets, purely decorative.
                         GeometryReader { geo in
                             let w = geo.size.width
                             let h = geo.size.height
@@ -630,39 +737,38 @@ extension Home {
                                 path.addLine(to: CGPoint(x: w, y: 0))
                                 path.addLine(to: CGPoint(x: w / 2, y: h / 2))
                                 path.closeSubpath()
-                            }
-                            .fill(BlackGoldChrome.highlight.opacity(0.34))
+                            }.fill(BlackGoldChrome.highlight.opacity(0.6))
                             Path { path in
                                 path.move(to: CGPoint(x: w, y: 0))
                                 path.addLine(to: CGPoint(x: w, y: h))
                                 path.addLine(to: CGPoint(x: w / 2, y: h / 2))
                                 path.closeSubpath()
-                            }
-                            .fill(BlackGoldChrome.bronze.opacity(0.32))
+                            }.fill(BlackGoldChrome.bronze.opacity(0.65))
+                            Path { path in
+                                path.move(to: CGPoint(x: 0, y: h))
+                                path.addLine(to: CGPoint(x: w, y: h))
+                                path.addLine(to: CGPoint(x: w / 2, y: h / 2))
+                                path.closeSubpath()
+                            }.fill(BlackGoldChrome.ember.opacity(0.48))
                         }
-                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .clipShape(PrecisionBezel(cut: 12))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                     }
                     .overlay {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(BlackGoldChrome.highlight.opacity(0.85), lineWidth: 1)
+                        PrecisionBezel(cut: 12).inset(by: 3)
+                            .strokeBorder(BlackGoldChrome.highlight, lineWidth: 0.9)
+                        BlackGoldRim(shape: PrecisionBezel(cut: 12))
                     }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .strokeBorder(BlackGoldChrome.bronze.opacity(0.55), lineWidth: 0.7)
-                            .padding(3)
-                    }
-                    .frame(width: 34, height: 34)
-                    .rotationEffect(.degrees(45))
-                    .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.88 : 0.12), radius: 8, y: 0)
+                    .frame(width: 53, height: 47)
+                    .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.80 : 0.12), radius: 5)
                 Image(systemName: "plus")
-                    .font(.system(size: 23, weight: .bold, design: .rounded))
-                    .foregroundStyle(BlackGoldChrome.charcoal)
+                    .font(.system(size: 25, weight: .bold, design: .rounded))
+                    .foregroundStyle(colorScheme == .dark ? Color.white : BlackGoldChrome.charcoal)
+                    .shadow(color: .black.opacity(0.7), radius: 1)
             }
-                .frame(width: 40, height: 40)
-                .padding(.vertical, 2)
-                .padding(.horizontal, 24)
+                .frame(width: 57, height: 55)
+                .padding(.horizontal, 3)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     state.showModal(for: .treatmentView)

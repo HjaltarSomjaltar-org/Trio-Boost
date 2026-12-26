@@ -82,6 +82,14 @@ struct LiveActivityChartView: View {
         )
 
         Chart {
+            if !isWatchOS {
+                RectangleMark(
+                    xStart: .value("Start", startDate), xEnd: .value("End", endDate),
+                    yStart: .value("Low", yAxisRuleMarkMin), yEnd: .value("High", yAxisRuleMarkMax)
+                )
+                .foregroundStyle(Color.green.opacity(0.10))
+                .accessibilityHidden(true)
+            }
             RuleMark(y: .value("High", yAxisRuleMarkMax))
                 .foregroundStyle(highColor)
                 .lineStyle(.init(lineWidth: 1, dash: [5]))
@@ -113,14 +121,14 @@ struct LiveActivityChartView: View {
             drawChart(yAxisRuleMarkMin: yAxisRuleMarkMin, yAxisRuleMarkMax: yAxisRuleMarkMax)
         }
         .chartYAxis {
-            AxisMarks(position: .trailing) { _ in
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                 AxisGridLine(stroke: .init(lineWidth: 0.65, dash: [2, 3]))
                     .foregroundStyle(Color.white.opacity(colorScheme == .light ? 1 : 0.5))
-                AxisValueLabel().foregroundStyle(.primary).font(.footnote)
+                AxisValueLabel().foregroundStyle(.primary).font(.system(size: 9))
             }
         }
         .chartYScale(domain: state.unit == "mg/dL" ? minValue ... maxValue : minValue.asMmolL ... maxValue.asMmolL)
-        .chartYAxis(.hidden)
+        .chartYAxis(isWatchOS ? .hidden : .visible)
         .chartPlotStyle { plotContent in
             plotContent
                 .background(
@@ -131,9 +139,12 @@ struct LiveActivityChartView: View {
         }
         .chartXScale(domain: startDate ... endDate)
         .chartXAxis {
-            AxisMarks(position: .automatic) { _ in
+            AxisMarks(position: .automatic, values: .automatic(desiredCount: 4)) { _ in
                 AxisGridLine(stroke: .init(lineWidth: 0.65, dash: [2, 3]))
                     .foregroundStyle(Color.primary.opacity(colorScheme == .light ? 1 : 0.5))
+                if !isWatchOS {
+                    AxisValueLabel(format: .dateTime.hour()).font(.system(size: 9))
+                }
             }
         }
     }

@@ -172,7 +172,7 @@ struct LoopView: View {
         HStack(alignment: .center) {
             ZStack {
                 if dosingMode == .closed, !manualTempBasal {
-                    Image(systemName: "circle")
+                    Image(systemName: "arrow.triangle.2.circlepath")
                 } else {
                     Circle()
                         .trim(from: ringGap / 2, to: 0.5 - ringGap / 2)

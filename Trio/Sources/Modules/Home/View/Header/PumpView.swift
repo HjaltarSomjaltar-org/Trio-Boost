@@ -59,7 +59,7 @@ struct PumpView: View {
                 }
                 if let reservoir = reservoir {
                     HStack(spacing: 4) {
-                        Image(systemName: "cross.vial.fill")
+                        Image(systemName: "cross.vial")
                             .font(.callout)
                             .foregroundStyle(colorScheme == .dark && reservoir > 30 ? BlackGoldChrome.gold : reservoirColor)
 
