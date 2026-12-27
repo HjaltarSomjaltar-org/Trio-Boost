@@ -37,6 +37,36 @@ extension MainChartCanvas {
         precisionIobDomain(state: state)
     }
 
+    /// A single, plot-aligned horizontal gradient is shared by the entire
+    /// AreaMark series. Each sample contributes the same V5 color as its
+    /// point, so the fill under higher IOB is darker blue, independent of
+    /// the chart's current vertical scale or scroll position.
+    private func precisionIobAreaGradient(
+        _ samples: [(date: Date, value: Double)],
+        projected: Bool
+    ) -> LinearGradient {
+        let duration = max(windowEnd.timeIntervalSince(windowStart), 1)
+        let ordered = samples.filter { $0.value.isFinite }.sorted { $0.date < $1.date }
+        var stops: [Gradient.Stop] = ordered.map { sample in
+            let location = min(1, max(0, sample.date.timeIntervalSince(windowStart) / duration))
+            let strength = min(1, abs(sample.value) / 9.6)
+            let opacity = projected ? 0.10 + 0.14 * strength : 0.24 + 0.25 * strength
+            return Gradient.Stop(color: DarkFirePalette.iob(sample.value).opacity(opacity),
+                                 location: CGFloat(location))
+        }
+        guard let first = stops.first, let last = stops.last else {
+            let neutral = Color.insulin.opacity(projected ? 0.1 : 0.2)
+            return LinearGradient(colors: [neutral, neutral], startPoint: .leading, endPoint: .trailing)
+        }
+        if first.location > 0 {
+            stops.insert(Gradient.Stop(color: first.color, location: 0), at: 0)
+        }
+        if last.location < 1 {
+            stops.append(Gradient.Stop(color: last.color, location: 1))
+        }
+        return LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
+    }
+
     func drawIOBChart() -> some ChartContent {
         // Filter out duplicate entries by `deliverAt`,
         // We sometimes get two determinations when editing carbs, one without the entry-to-be-edited and then another one after editing the entry.
@@ -55,6 +85,12 @@ extension MainChartCanvas {
             return true
         }
 
+        let samples: [(date: Date, value: Double)] = filteredDeterminations.compactMap { item in
+            guard let date = item.deliverAt, let value = item.iob?.doubleValue else { return nil }
+            return (date: date, value: value)
+        }
+        let fill = precisionIobAreaGradient(samples, projected: false)
+
         return ForEach(filteredDeterminations) { item in
 
             let date: Date = item.deliverAt ?? Date()
@@ -65,8 +101,8 @@ extension MainChartCanvas {
                 series: .value("Series", "IOB"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.insulin)
-            .opacity(0.2)
+            .foregroundStyle(fill)
+            .alignsMarkStylesWithPlotArea()
             LineMark(x: .value("Time", date), y: .value("Amount", amountIOB), series: .value("Series", "IOB"))
                 .foregroundStyle(Color.insulin)
             PointMark(x: .value("Time", date), y: .value("Amount", amountIOB))
@@ -100,6 +136,8 @@ extension MainChartCanvas {
             anchorValue: state.enactedAndNonEnactedDeterminations.first?.iob?.doubleValue
         )
 
+        let fill = precisionIobAreaGradient(points.map { (date: $0.date, value: $0.value) }, projected: true)
+
         return ForEach(points) { point in
             let amount = point.value
 
@@ -109,8 +147,8 @@ extension MainChartCanvas {
                 series: .value("Series", "IOBProjection"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.insulin)
-            .opacity(0.1)
+            .foregroundStyle(fill)
+            .alignsMarkStylesWithPlotArea()
             LineMark(
                 x: .value("Time", point.date),
                 y: .value("Amount", amount),

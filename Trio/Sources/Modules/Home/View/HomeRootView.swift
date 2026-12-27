@@ -31,7 +31,10 @@ extension Home {
         static let treatmentTabTag = 4
         // Dedicated brand/message strip, so the Boost text never covers pump,
         // glucose, or loop controls.
-        private static let boostHeaderHeight: CGFloat = 49
+        // A little breathing room below the physical status-bar safe area;
+        // the rotated upper lobe of the mark extends outside its nominal frame.
+        private static let boostHeaderTopPadding: CGFloat = 8
+        private static let boostHeaderHeight: CGFloat = 49 + boostHeaderTopPadding
         @State var showQuickPickTreatmentsPicker = false
         @State var showQuickPickTreatmentsNoHistory = false
         @State var showPumpSelection: Bool = false
@@ -250,11 +253,12 @@ extension Home {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
+                .padding(.top, Self.boostHeaderTopPadding)
                 .frame(height: Self.boostHeaderHeight, alignment: .topLeading)
                 .background(alignment: .bottomTrailing) {
                     PrecisionHeaderCorner()
                         .frame(width: min(geo.size.width * 0.25, 112),
-                               height: Self.boostHeaderHeight + 4)
+                               height: Self.boostHeaderHeight - Self.boostHeaderTopPadding + 4)
                         .offset(y: 4)
                 }
 
