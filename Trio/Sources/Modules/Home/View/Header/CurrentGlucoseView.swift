@@ -132,9 +132,16 @@ struct CurrentGlucoseView: View {
             // Lifecycle tag is fully *inside* the central panel. The upstream
             // bobble tag had negative bottom padding intended for a circle; it
             // pushed the countdown over the machined header edge.
-            if (cgmProgress != nil && shouldShowArc) || tagLabel != nil {
+            if timedSensorFraction != nil || (cgmProgress != nil && shouldShowLifecycle) || tagLabel != nil {
                 HStack(spacing: 4) {
-                    if let progress = cgmProgress, shouldShowArc {
+                    if let fraction = timedSensorFraction {
+                        // Only the driver-reported timed lifecycle gets the
+                        // ten-day gold-to-silver ruler; warmup stays separate.
+                        Text("CGM")
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundStyle(.secondary)
+                        PrecisionCGMLifecycleMeter(remainingFraction: fraction)
+                    } else if let progress = cgmProgress, shouldShowLifecycle {
                         SensorLifecycleArcView(progress: progress.percentComplete,
                                                progressState: progress.progressState,
                                                displayDiameter: 12)
@@ -145,9 +152,10 @@ struct CurrentGlucoseView: View {
                                 .foregroundStyle(tag.theme.textColor)
                         }
                         Text(tag.text)
-                            .foregroundStyle(tag.theme.textColor)
+                            .foregroundStyle(sensorTagColor(tag.theme))
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
+                            .layoutPriority(1)
                     }
                 }
                 .font(.system(size: 11, weight: .semibold))
@@ -331,16 +339,32 @@ struct CurrentGlucoseView: View {
         return status.status != .normal
     }
 
-    /// Arc shown for warmup, the last 48 h of a time-based sensor (incl.
-    /// grace period), or any non-normal state from a battery-based manager.
-    private var shouldShowArc: Bool {
-        // Bridge faults must remain visible even with fresh glucose and a distant expiry.
+    /// The approved ruler shows the last ten days, not a fictional
+    /// universal session length. Longer sessions stay full gold until ten
+    /// days remain. All text is from the actual driver-reported expiry.
+    private var timedSensorFraction: Double? {
+        guard !isInWarmup, !isStabilizing, let expiration = cgmSensorExpiresAt else { return nil }
+        // Explicit bridge faults must not be crowded out by decoration.
+        if cgmStatus?.alwaysShow == true && statusDemandsAttention { return nil }
+        let seconds = expiration.timeIntervalSince(timerDate)
+        guard seconds.isFinite else { return nil }
+        return min(1, max(0, seconds / (10 * 24 * 60 * 60)))
+    }
+
+    private var shouldShowLifecycle: Bool {
         if cgmStatus?.alwaysShow == true { return true }
-        if isInWarmup { return true }
-        if let expiresAt = cgmSensorExpiresAt {
-            return expiresAt.timeIntervalSinceNow <= 48 * 60 * 60
-        }
+        if isInWarmup || isStabilizing { return true }
+        if cgmSensorExpiresAt != nil { return true }
         return cgmProgress?.progressState != .normalCGM
+    }
+
+    private func sensorTagColor(_ theme: SensorStatusTagTheme) -> Color {
+        // A normal countdown shares the metal color. Warning, critical and
+        // transition states retain their existing semantic colors.
+        if case .green = theme, let fraction = timedSensorFraction {
+            return PrecisionCGMLifecycleMeter.metalColor(fraction, in: colorScheme)
+        }
+        return theme.textColor
     }
 
     /// Prefer structured bridge state; retain the string fallback for existing LoopKit managers.
@@ -355,9 +379,8 @@ struct CurrentGlucoseView: View {
         cgmStatus?.localizedMessage.lowercased().contains("stabilizing") ?? false
     }
 
-    /// Warmup → hourglass + countdown; stabilizing → hourglass + "Stabilizing"
-    /// (no countdown — duration is sensor-driven); outside warmup/stabilizing
-    /// the tag is gated to the same 48h window as the arc.
+    /// Warmup and stabilizing retain their own tags. Reported fault/status
+    /// messages take priority over the ordinary timed countdown.
     private var tagLabel: (text: String, spoken: String, theme: SensorStatusTagTheme, icon: String?)? {
         if isInWarmup {
             if let endsAt = cgmWarmupEndsAt {
@@ -374,19 +397,20 @@ struct CurrentGlucoseView: View {
         if isStabilizing {
             return ("Stabilizing", "Stabilizing", .orange, "hourglass")
         }
-        if let status = cgmStatus {
-            // Only the normal tier is gated to the arc's 48h window; a warning
-            // or critical status has to show whatever the sensor's age.
-            guard statusDemandsAttention || shouldShowArc else { return nil }
-            // LibreLoop's cgmStatusHighlight uses "\n" to split two-line pill
-            // labels ("Signal\nLoss", "Sensor\nWarmup"); we render in a
-            // single-line tag, so collapse newlines to spaces here.
+        if let status = cgmStatus, statusDemandsAttention || status.alwaysShow == true {
+            // Preserve explicit sensor errors and warnings verbatim.
             let oneLine = status.localizedMessage.replacingOccurrences(of: "\n", with: " ")
             return (oneLine, oneLine, theme(for: status.status), nil)
         }
-        guard shouldShowArc else { return nil }
+        guard shouldShowLifecycle else { return nil }
         if let expiresAt = cgmSensorExpiresAt {
-            let remaining = Duration.seconds(expiresAt.timeIntervalSinceNow)
+            let seconds = expiresAt.timeIntervalSince(timerDate)
+            guard seconds.isFinite else { return nil }
+            if seconds <= 0 {
+                let expired = String(localized: "Sensor expired")
+                return (expired, expired, .red, nil)
+            }
+            let remaining = Duration.seconds(seconds)
             let theme: SensorStatusTagTheme
             switch cgmProgress?.progressState {
             case .critical: theme = .red
@@ -399,6 +423,10 @@ struct CurrentGlucoseView: View {
                 theme,
                 nil
             )
+        }
+        if let status = cgmStatus {
+            let oneLine = status.localizedMessage.replacingOccurrences(of: "\n", with: " ")
+            return (oneLine, oneLine, theme(for: status.status), nil)
         }
         return nil
     }
