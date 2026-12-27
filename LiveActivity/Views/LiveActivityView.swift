@@ -112,7 +112,7 @@ struct LiveActivityView: View {
                 let value = NSDecimalNumber(decimal: context.state.detailedViewState.iob).doubleValue
                 let color = context.isStale ? Color.secondary : DarkFireLiveActivityPalette.iob(value)
                 Image(systemName: "syringe.fill").foregroundStyle(color).accessibilityHidden(true)
-                Text("IOB").foregroundStyle(.primary)
+                Text("IOB").foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
                 Text(value.formatted(.number.precision(.fractionLength(1...2))) + " U")
                     .foregroundStyle(color)
                     .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))

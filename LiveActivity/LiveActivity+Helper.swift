@@ -312,12 +312,13 @@ enum DarkFireLiveActivityPalette {
     }
 
     static func tbr(_ value: Double) -> Color {
-        interpolate(value, stops: tbrStops)
+        interpolate(value, stops: tbrStops, preserveV5Dark: true)
     }
 
     private static func interpolate(
         _ value: Double,
-        stops: [(Double, Double, Double, Double)]
+        stops: [(Double, Double, Double, Double)],
+        preserveV5Dark: Bool = false
     ) -> Color {
         guard value.isFinite else { return .secondary }
         let x = min(stops[stops.count - 1].0, max(stops[0].0, value))
@@ -331,6 +332,9 @@ enum DarkFireLiveActivityPalette {
                 let blue = (a.3 + (b.3 - a.3) * t) / 255
                 return Color(uiColor: UIColor { traits in
                     let dark = traits.userInterfaceStyle == .dark
+                    if preserveV5Dark && dark && traits.accessibilityContrast != .high {
+                        return UIColor(red: CGFloat(r), green: CGFloat(g), blue: CGFloat(blue), alpha: 1)
+                    }
                     let backdrop = dark ? 0.045 : 0.88
                     let end: Double = dark ? 1 : 0
                     func linear(_ channel: Double) -> Double {

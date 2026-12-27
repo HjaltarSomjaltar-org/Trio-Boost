@@ -91,18 +91,20 @@ extension Home.RootView {
     }
 
     private var liveMealPanel: some View {
-        HStack(spacing: 8) {
+        let iobColor = DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme)
+        return HStack(spacing: 8) {
             HStack(spacing: 5) {
                 Image(systemName: "syringe.fill")
+                    .foregroundStyle(iobColor)
                     .accessibilityHidden(true)
-                Text("IOB").foregroundStyle(.primary)
+                Text("IOB").foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
                 Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
+                    .foregroundStyle(iobColor)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
             }
             .font(.system(size: 17, weight: .semibold, design: .default))
-            .foregroundStyle(DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme))
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Insulin on board"))
@@ -137,25 +139,42 @@ extension Home.RootView {
         case let .temp(rate):
             basalMetric(title: state.manualTempBasal ? "Manual" : "TBR",
                         value: rate.formatted(.insulin) + String(localized: " U/hr", comment: "Unit per hour with space"),
-                        color: state.manualTempBasal ? .loopManualTemp : DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue, readoutIn: colorScheme),
+                        color: state.manualTempBasal ? .loopManualTemp : precisionTBRColor(rate),
+                        deepBlueEdge: !state.manualTempBasal && precisionTBRNeedsEdge(rate),
                         spokenLabel: state.manualTempBasal ? "Manual basal" : "Temporary basal",
                         spokenValue: rate.formatted(.insulin) + " " + UnitSpelling.spoken("U/hr"))
         case let .scheduled(rate):
             basalMetric(title: "Basal",
                         value: rate.formatted(.insulin) + String(localized: " U/hr", comment: "Unit per hour with space"),
-                        color: DarkFirePalette.tbr(NSDecimalNumber(decimal: rate).doubleValue, readoutIn: colorScheme),
+                        color: precisionTBRColor(rate),
+                        deepBlueEdge: precisionTBRNeedsEdge(rate),
                         spokenLabel: "Scheduled basal",
                         spokenValue: rate.formatted(.insulin) + " " + UnitSpelling.spoken("U/hr"))
         }
     }
 
-    private func basalMetric(title: String, value: String, color: Color, spokenLabel: String, spokenValue: String) -> some View {
-        HStack(spacing: 4) {
+    // Same continuous RGB stops as V5 in standard dark appearance. Retain
+    // the existing contrast-adaptive palette in light and increased-contrast modes.
+    private func precisionTBRColor(_ rate: Decimal) -> Color {
+        let value = NSDecimalNumber(decimal: rate).doubleValue
+        let faithfulDark = colorScheme == .dark && colorSchemeContrast != .increased
+        return DarkFirePalette.tbr(value, readoutIn: faithfulDark ? nil : colorScheme)
+    }
+
+    private func precisionTBRNeedsEdge(_ rate: Decimal) -> Bool {
+        colorScheme == .dark && colorSchemeContrast != .increased && rate >= 2
+    }
+
+    private func basalMetric(title: String, value: String, color: Color, deepBlueEdge: Bool = false, spokenLabel: String, spokenValue: String) -> some View {
+        let edge = deepBlueEdge ? Color.white.opacity(0.42) : .clear
+        return HStack(spacing: 4) {
             Image(systemName: "waveform.path")
                 .foregroundStyle(color)
+                .shadow(color: edge, radius: 0.6)
                 .accessibilityHidden(true)
-            Text(title).foregroundStyle(.primary)
+            Text(title).foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
             Text(value).foregroundStyle(color).monospacedDigit()
+                .shadow(color: edge, radius: 0.6)
         }
         .font(.system(size: 18, weight: .semibold, design: .default))
         .lineLimit(1)

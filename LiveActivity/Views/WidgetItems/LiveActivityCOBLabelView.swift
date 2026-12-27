@@ -6,6 +6,8 @@ import WidgetKit
 struct LiveActivityTBRLabelView: View {
     var context: ActivityViewContext<LiveActivityAttributes>
     var inline: Bool = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var currentRate: Double? {
         guard !context.isStale,
@@ -20,6 +22,11 @@ struct LiveActivityTBRLabelView: View {
         currentRate.map(DarkFireLiveActivityPalette.tbr) ?? .secondary
     }
 
+    private var deepBlueEdge: Color {
+        colorScheme == .dark && contrast != .increased && (currentRate ?? 0) >= 2
+            ? Color.white.opacity(0.42) : .clear
+    }
+
     private var value: Text {
         if let rate = currentRate {
             Text(rate.formatted(.number.precision(.fractionLength(0...2))) + " U/h")
@@ -32,9 +39,12 @@ struct LiveActivityTBRLabelView: View {
     @ViewBuilder var body: some View {
         if inline {
             HStack(spacing: 4) {
-                Image(systemName: "waveform.path").foregroundStyle(rateColor).accessibilityHidden(true)
-                Text(title)
-                value
+                Image(systemName: "waveform.path")
+                    .foregroundStyle(rateColor)
+                    .shadow(color: deepBlueEdge, radius: 0.6)
+                    .accessibilityHidden(true)
+                Text(title).foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+                value.shadow(color: deepBlueEdge, radius: 0.6)
             }
             .font(.system(size: 16, weight: .semibold))
             .monospacedDigit()
@@ -44,15 +54,18 @@ struct LiveActivityTBRLabelView: View {
             VStack(spacing: 2) {
                 value
                     .font(.subheadline.weight(.bold))
+                    .shadow(color: deepBlueEdge, radius: 0.6)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
                 HStack(spacing: 3) {
-                    Image(systemName: "waveform.path").accessibilityHidden(true)
-                    Text(title)
+                    Image(systemName: "waveform.path")
+                        .foregroundStyle(rateColor)
+                        .shadow(color: deepBlueEdge, radius: 0.6)
+                        .accessibilityHidden(true)
+                    Text(title).foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
                 }
                 .font(.caption)
-                .foregroundStyle(.primary)
             }
         }
     }

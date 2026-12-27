@@ -10,6 +10,7 @@ extension Home {
 
         @Environment(\.managedObjectContext) var moc
         @Environment(\.colorScheme) var colorScheme
+        @Environment(\.colorSchemeContrast) var colorSchemeContrast
         @Environment(AppState.self) var appState
 
         @State var state = StateModel()
