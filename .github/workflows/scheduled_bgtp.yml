@@ -1,0 +1,176 @@
+name: BGTP upstream sync and weekly build
+run-name: BGTP scheduled sync and build
+on:
+  schedule:
+    - cron: '13 * * * *'
+    - cron: '27 3 * * 0'
+      timezone: Europe/Brussels
+  workflow_dispatch:
+    inputs:
+      weekly_build:
+        description: 'Also request a build of the last reviewed BGTP commit'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bgtp-scheduled-orchestration
+  cancel-in-progress: false
+
+env:
+  THEME: black-gold-titanium-precision
+  STAGING: black-gold-titanium-precision-sync
+  UPSTREAM: Diabettech/Trio
+  UPSTREAM_BRANCH: boost-in-trio
+
+jobs:
+  sync:
+    name: Check Diabettech and synchronize staging
+    if: github.repository == 'HjaltarSomjaltar-org/Trio-Boost' && github.ref == 'refs/heads/boost-in-trio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      weekly: ${{ steps.sync.outputs.weekly }}
+      new_upstream: ${{ steps.sync.outputs.new_upstream }}
+      validate: ${{ steps.sync.outputs.validate }}
+      staging_sha: ${{ steps.sync.outputs.staging_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: black-gold-titanium-precision-sync
+          fetch-depth: 0
+      - name: Check for upstream changes and run existing staging sync script
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEEKLY: ${{ github.event.schedule == '27 3 * * 0' || inputs.weekly_build == true }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "weekly=$WEEKLY" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before=$(git rev-parse HEAD)
+          git fetch --no-tags "https://github.com/$UPSTREAM.git" "refs/heads/$UPSTREAM_BRANCH"
+          upstream=$(git rev-parse FETCH_HEAD)
+          new=false
+          if ! git merge-base --is-ancestor "$upstream" "$before"; then
+            new=true
+          fi
+          echo "new_upstream=$new" >> "$GITHUB_OUTPUT"
+          if [[ "$new" != true && "$WEEKLY" != true ]]; then
+            echo "No new Diabettech commits; skipping sync and build." >> "$GITHUB_STEP_SUMMARY"
+            echo "validate=false" >> "$GITHUB_OUTPUT"
+            echo "staging_sha=$before" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          bash scripts/sync-black-gold-titanium-precision.sh --push
+          after=$(git rev-parse HEAD)
+          git fetch --no-tags origin "refs/heads/$THEME:refs/remotes/origin/$THEME"
+          echo "staging_sha=$after" >> "$GITHUB_OUTPUT"
+          if git diff --quiet "origin/$THEME" "$after"; then
+            echo "validate=false" >> "$GITHUB_OUTPUT"
+            echo "No pending code differences between BGTP and staging." >> "$GITHUB_STEP_SUMMARY"
+          else
+            open=$(gh pr list --repo "$GITHUB_REPOSITORY" --base "$THEME" --head "$STAGING" --state open --json number --jq 'length')
+            if [[ "$after" == "$before" && "$open" != 0 ]]; then
+              echo "validate=false" >> "$GITHUB_OUTPUT"
+              echo "Existing review remains open; no duplicate simulator build." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "validate=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "Staging: $after" >> "$GITHUB_STEP_SUMMARY"
+          echo "Review: https://github.com/$GITHUB_REPOSITORY/compare/$THEME...$STAGING" >> "$GITHUB_STEP_SUMMARY"
+
+  validate:
+    name: Validate staging in simulator
+    needs: sync
+    if: needs.sync.outputs.validate == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.0.app/Contents/Developer
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.sync.outputs.staging_sha }}
+          submodules: recursive
+          fetch-depth: 1
+      - name: Compile reviewed staging without signing or upload
+        run: |
+          set -o pipefail
+          git submodule sync --recursive
+          git submodule update --init --recursive
+          xcodebuild -workspace Trio.xcworkspace -scheme Trio \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            -skipPackagePluginValidation -skipMacroValidation build | tee xcodebuild-bgtp-scheduled-sync.log
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: bgtp-scheduled-sync-build-log
+          path: xcodebuild-bgtp-scheduled-sync.log
+          if-no-files-found: warn
+
+  review:
+    name: Request owner review before promotion to BGTP
+    needs: [sync, validate]
+    if: needs.validate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Open or reuse review PR (never auto-merge)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VALIDATED_SHA: ${{ needs.sync.outputs.staging_sha }}
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/branches/$STAGING" --jq .commit.sha)
+          if [[ "$current" != "$VALIDATED_SHA" ]]; then
+            echo "::error::Staging has changed since validation. Review and revalidate the new HEAD."
+            exit 1
+          fi
+          existing=$(gh pr list --repo "$GITHUB_REPOSITORY" --base "$THEME" --head "$STAGING" --state open --json url --jq '.[0].url // empty')
+          if [[ -n "$existing" ]]; then
+            echo "Review: $existing" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "Review required for $VALIDATED_SHA. Simulator compilation does not validate clinical safety." >> "$GITHUB_STEP_SUMMARY"
+          echo "Compare: https://github.com/$GITHUB_REPOSITORY/compare/$THEME...$STAGING?expand=1" >> "$GITHUB_STEP_SUMMARY"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$THEME" --head "$STAGING" \
+            --title "BGTP: review Diabettech upstream updates" \
+            --body "Staging simulator compilation succeeded for $VALIDATED_SHA. Review all changes, especially dosing, settings, Garmin and safety logic, before merging. Do not treat compilation as clinical validation. Merge only the validated revision; merging into BGTP triggers its existing TestFlight build."
+
+  weekly_build:
+    name: Request weekly build of last approved BGTP
+    needs: [sync, validate, review]
+    if: always() && needs.sync.result == 'success' && needs.sync.outputs.weekly == 'true' && needs.sync.outputs.new_upstream == 'false' && (needs.validate.result == 'success' || needs.validate.result == 'skipped') && (needs.review.result == 'success' || needs.review.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch existing Build Trio only if no active BGTP build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          active=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build_trio.yml/runs?branch=$THEME&per_page=100" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [[ "$active" != 0 ]]; then
+            echo "BGTP build already active; no duplicate dispatched." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh workflow run build_trio.yml --repo "$GITHUB_REPOSITORY" --ref "$THEME"
+          echo "Requested a new Build Trio run from last approved BGTP. TestFlight upload is not yet confirmed." >> "$GITHUB_STEP_SUMMARY"
