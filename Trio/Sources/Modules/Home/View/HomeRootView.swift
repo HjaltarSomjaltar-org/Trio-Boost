@@ -250,6 +250,12 @@ extension Home {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
                 .frame(height: Self.boostHeaderHeight, alignment: .topLeading)
+                .background(alignment: .bottomTrailing) {
+                    PrecisionHeaderCorner()
+                        .frame(width: min(geo.size.width * 0.25, 112),
+                               height: Self.boostHeaderHeight + 4)
+                        .offset(y: 4)
+                }
 
                 ZStack {
                     if let apsManager = state.apsManager, let bluetoothManager = apsManager.bluetoothManager,

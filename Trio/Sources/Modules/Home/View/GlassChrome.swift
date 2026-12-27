@@ -321,6 +321,93 @@ struct BlackGoldRibbon: View {
     }
 }
 
+/// Angled titanium shoulder across the upper-right brand strip. The seam
+/// joins the upper edge of the main instrument frame, rather than forming
+/// an extra dashboard control. Its decoration never participates in layout.
+private struct PrecisionHeaderCornerShape: Shape {
+    var edgeOnly = false
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: h))
+        path.addLine(to: CGPoint(x: w * 0.05, y: h))
+        path.addQuadCurve(to: CGPoint(x: w * 0.13, y: h * 0.91),
+                          control: CGPoint(x: w * 0.08, y: h))
+        path.addLine(to: CGPoint(x: w * 0.53, y: h * 0.08))
+        path.addQuadCurve(to: CGPoint(x: w * 0.62, y: 0),
+                          control: CGPoint(x: w * 0.57, y: 0))
+        path.addLine(to: CGPoint(x: w, y: 0))
+        if !edgeOnly {
+            path.addLine(to: CGPoint(x: w, y: h))
+            path.closeSubpath()
+        }
+        return path
+    }
+}
+
+struct PrecisionHeaderCorner: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if colorScheme == .dark && contrast != .increased && !reduceTransparency {
+            GeometryReader { geo in
+                let shape = PrecisionHeaderCornerShape()
+                let seam = PrecisionHeaderCornerShape(edgeOnly: true)
+                ZStack {
+                    shape.fill(LinearGradient(
+                        stops: [
+                            .init(color: Color(white: 0.04), location: 0),
+                            .init(color: Color(white: 0.20), location: 0.30),
+                            .init(color: Color(white: 0.10), location: 0.57),
+                            .init(color: Color(white: 0.045), location: 1)
+                        ], startPoint: .topTrailing, endPoint: .bottomLeading
+                    ))
+                    PrecisionBrushedMetal()
+                        .clipShape(shape)
+                    // Keep the bevel as a crisp, polished seam, not a halo.
+                    seam.stroke(
+                        LinearGradient(colors: [BlackGoldChrome.bronze, BlackGoldChrome.highlight,
+                                                BlackGoldChrome.gold, BlackGoldChrome.champagne],
+                                       startPoint: .bottomLeading, endPoint: .topTrailing),
+                        style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)
+                    )
+                    // Recessed gold screw head, with a machined diagonal slot.
+                    Circle()
+                        .fill(BlackGoldChrome.charcoal)
+                        .overlay {
+                            Circle()
+                                .fill(LinearGradient(
+                                    colors: [BlackGoldChrome.highlight, BlackGoldChrome.gold,
+                                             BlackGoldChrome.bronze, BlackGoldChrome.champagne],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing
+                                ))
+                                .padding(1)
+                        }
+                        .overlay {
+                            Capsule()
+                                .fill(BlackGoldChrome.charcoal)
+                                .frame(width: 6.5, height: 1.5)
+                                .rotationEffect(.degrees(-40))
+                        }
+                        .overlay {
+                            Circle().strokeBorder(BlackGoldChrome.highlight.opacity(0.65), lineWidth: 0.6)
+                        }
+                        .frame(width: 11, height: 11)
+                        .shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
+                        .position(x: max(geo.size.width - 19, 0), y: geo.size.height * 0.39)
+                }
+                .clipped()
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 struct BlackGoldHomeBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
 
