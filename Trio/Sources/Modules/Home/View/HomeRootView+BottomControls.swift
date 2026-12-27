@@ -318,6 +318,29 @@ extension Home.RootView {
     }
 
     @ViewBuilder func adjustmentView() -> some View {
+        // Only the fetched absence of both active record types qualifies
+        // for the micro-engraved standard-profile presentation. Do not infer
+        // "no active adjustment" from a formatted string or percentage alone.
+        if latestOverride.isEmpty && latestTempTarget.isEmpty {
+            Button {
+                selectedTab = 2
+            } label: {
+                PrecisionStandardProfilePlate()
+                    .frame(maxWidth: .infinity)
+                    .frame(height: HomeLayout.bottomPanelHeight)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("No Active Adjustment"))
+            .accessibilityValue(Text("Profile at \(1.0.formatted(.wholePercent))"))
+            .accessibilityHint(Text(String(localized: "Opens adjustments", comment: "Accessibility hint")))
+            .padding(.horizontal, 10)
+        } else {
+            activeAdjustmentPanel()
+        }
+    }
+
+    @ViewBuilder private func activeAdjustmentPanel() -> some View {
         let tint = adjustmentTint
         // concurrent override + temp target: halved tint, one remaining bar per half
         let isConcurrent = overrideString != nil && tempTargetString != nil

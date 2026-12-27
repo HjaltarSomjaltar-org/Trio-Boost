@@ -107,6 +107,99 @@ private struct PrecisionFasteners: View {
     }
 }
 
+/// The ordinary profile is represented by a machined gold plate. The
+/// repeated micro-engraving conveys 100% profile only, not glucose, pump,
+/// loop, or dosing status. The parent supplies the accessible state label.
+struct PrecisionStandardProfilePlate: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let shape = PrecisionBezel(cut: 9)
+        ZStack {
+            shape.fill(LinearGradient(
+                colors: [
+                    Color(red: 0.43, green: 0.30, blue: 0.14),
+                    Color(red: 0.77, green: 0.63, blue: 0.36),
+                    Color(red: 0.57, green: 0.44, blue: 0.22),
+                    Color(red: 0.84, green: 0.69, blue: 0.40),
+                    Color(red: 0.45, green: 0.31, blue: 0.15)
+                ], startPoint: .topLeading, endPoint: .bottomTrailing
+            ))
+            PrecisionBrushedMetal(gold: true)
+                .clipShape(shape)
+            PrecisionProfileEngraving()
+                .clipShape(shape.inset(by: 3))
+            shape.strokeBorder(
+                LinearGradient(
+                    colors: [BlackGoldChrome.highlight, BlackGoldChrome.bronze,
+                             BlackGoldChrome.champagne, BlackGoldChrome.highlight],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ), lineWidth: 2
+            )
+            shape.inset(by: 2.5).strokeBorder(Color.black.opacity(0.35), lineWidth: 0.6)
+            PrecisionFasteners()
+            HStack(spacing: 8) {
+                // In accessibility presentation modes retain a legible
+                // textual state instead of relying on the microtext.
+                if contrast == .increased || dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("No Active Adjustment")
+                            .font(.subheadline.weight(.semibold))
+                        Text("Profile at \(1.0.formatted(.wholePercent))")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(Color.black)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color(red: 0.91, green: 0.79, blue: 0.54), in: Capsule())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Color(red: 0.22, green: 0.14, blue: 0.055))
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 19)
+        }
+    }
+}
+
+/// A static micro-engraving, not a series of live text widgets. Drawing
+/// the two resolved glyphs produces a recessed, brushed inscription without
+/// animating or adding individual accessibility elements.
+private struct PrecisionProfileEngraving: View {
+    var body: some View {
+        Canvas { originalContext, size in
+            var context = originalContext
+            let angle = 32.0 * Double.pi / 180.0
+            let c = CGFloat(cos(angle))
+            let s = CGFloat(sin(angle))
+            let halfWidth = (size.width * c + size.height * s) / 2 + 22
+            let halfHeight = (size.width * s + size.height * c) / 2 + 9
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.rotate(by: .degrees(-32))
+            let glyph = Text(verbatim: "100%")
+                .font(.system(size: 5.5, weight: .medium, design: .monospaced))
+            let shadow = context.resolve(glyph.foregroundColor(Color(red: 0.24, green: 0.16, blue: 0.07).opacity(0.53)))
+            let highlight = context.resolve(glyph.foregroundColor(BlackGoldChrome.highlight.opacity(0.27)))
+            for row in -Int(ceil(halfHeight / 9))...Int(ceil(halfHeight / 9)) {
+                let y = CGFloat(row) * 9
+                let stagger: CGFloat = row.isMultiple(of: 2) ? 0 : 11
+                for column in -Int(ceil(halfWidth / 22))...Int(ceil(halfWidth / 22)) {
+                    let x = CGFloat(column) * 22 + stagger
+                    context.draw(highlight, at: CGPoint(x: x, y: y + 0.45))
+                    context.draw(shadow, at: CGPoint(x: x, y: y))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A luminous, brushed molten-gold edge. All layers are decorative; the solid
 /// central stroke survives Increase Contrast and Reduce Transparency.
 struct BlackGoldRim<S: InsettableShape>: View {
