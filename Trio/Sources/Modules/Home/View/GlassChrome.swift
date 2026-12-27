@@ -635,6 +635,58 @@ extension View {
     }
 }
 
+/// Nearly-black horizontal satin grain for the plot enclosure. The
+/// strongest reflections are on the top and bottom of the metal panel;
+/// the actual plotted marks, thresholds and tick labels are above this fill.
+private struct PrecisionChartSatin: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(stops: [
+                .init(color: Color(white: 0.095), location: 0),
+                .init(color: Color(white: 0.048), location: 0.13),
+                .init(color: Color(white: 0.019), location: 0.29),
+                .init(color: Color(white: 0.012), location: 0.60),
+                .init(color: Color(white: 0.025), location: 0.86),
+                .init(color: Color(white: 0.066), location: 1)
+            ], startPoint: .top, endPoint: .bottom)
+            Canvas { context, size in
+                guard size.width > 0, size.height > 0 else { return }
+                let spacing: CGFloat = 0.9
+                let count = max(0, Int(size.height / spacing))
+                for index in 0...count {
+                    let y = CGFloat(index) * spacing
+                    let fraction = Double(y / size.height)
+                    let top = max(0, 1 - fraction * 3.8)
+                    let bottom = max(0, 1 - (1 - fraction) * 5.2)
+                    let strength = 0.008 + 0.065 * top + 0.030 * bottom
+                    let variation = Double((index * 37 + 13) % 97) / 96
+                    let start = CGFloat((index * 29) % 37) / 100 * size.width
+                    let length = size.width * (0.50 + CGFloat((index * 11) % 43) / 100)
+                    var line = Path()
+                    line.move(to: CGPoint(x: start, y: y))
+                    line.addLine(to: CGPoint(x: min(size.width, start + length), y: y))
+                    context.stroke(
+                        line,
+                        with: .color((index.isMultiple(of: 3) ? Color.black : Color.white)
+                            .opacity(strength * (0.4 + 0.6 * variation))),
+                        lineWidth: 0.45
+                    )
+                }
+            }
+            // Soft specular band on the brushed upper shoulder; fades before
+            // the central glucose pane rather than creating bright stripes.
+            LinearGradient(stops: [
+                .init(color: .clear, location: 0),
+                .init(color: Color.white.opacity(0.055), location: 0.08),
+                .init(color: .clear, location: 0.22),
+                .init(color: .clear, location: 1)
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Opaque decorative plate behind the nonclinical dashboard chrome. Never
 /// recolors the readings, covers a chart, or changes the control hit regions.
 struct BlackGoldInstrumentPlate: View {
@@ -650,7 +702,9 @@ struct BlackGoldInstrumentPlate: View {
         if colorScheme == .dark {
             ZStack {
                 shape.fill(Color.black)
-                if !quiet && contrast != .increased && !reduceTransparency {
+                if quiet && contrast != .increased && !reduceTransparency {
+                    PrecisionChartSatin().clipShape(shape)
+                } else if !quiet && contrast != .increased && !reduceTransparency {
                     shape.fill(LinearGradient(
                         colors: [Color(white: 0.105), Color(white: 0.032), Color(white: 0.018), Color(white: 0.09)],
                         startPoint: .topLeading, endPoint: .bottomTrailing
