@@ -30,7 +30,7 @@ struct LiveActivityBoostView: View {
             Text(boost.phase).fontWeight(.semibold).foregroundColor(phaseColor)
                 + Text(" · ") + Text(boost.dose).foregroundColor(doseColor)
         )
-        .font(precisionCompact ? .system(size: 9, weight: .medium) : .footnote)
+        .font(precisionCompact ? .system(size: 11, weight: .medium) : .footnote)
         .lineLimit(precisionCompact ? 2 : 1)
         .minimumScaleFactor(0.75)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -101,7 +101,7 @@ extension Home.RootView {
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
             }
-            .font(.system(size: 16, weight: .bold, design: .rounded))
+            .font(.system(size: 17, weight: .semibold, design: .default))
             .foregroundStyle(DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme))
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
@@ -157,7 +157,7 @@ extension Home.RootView {
             Text(title).foregroundStyle(.primary)
             Text(value).foregroundStyle(color).monospacedDigit()
         }
-        .font(.system(size: 18, weight: .bold, design: .rounded))
+        .font(.system(size: 18, weight: .semibold, design: .default))
         .lineLimit(1)
         .minimumScaleFactor(0.58)
         .accessibilityElement(children: .ignore)

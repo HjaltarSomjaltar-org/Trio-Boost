@@ -10,35 +10,57 @@ struct InsulinView: ChartContent {
     let bolusDisplayThreshold: BolusDisplayThreshold
     var plotWidth: CGFloat = 0
     var plotDuration: TimeInterval = 0
-    var timelineLanes: Int = 0
+    var plotHeight: CGFloat = 0
+    var glucoseYDomain: ClosedRange<Decimal> = 0 ... 400
 
     var body: some ChartContent {
         drawBoluses()
     }
 
-    /// Stagger labels on the horizontal time scale, not the insulin or glucose scale.
-    /// No amount is dropped; the caller's existing label threshold still applies.
+    private func markerY(_ date: Date) -> Decimal? {
+        guard let glucose = MainChartHelper.timeToNearestGlucose(
+            glucoseValues: glucoseData,
+            time: date.timeIntervalSince1970
+        )?.glucose else { return nil }
+        return (units == .mgdL ? Decimal(glucose) : Decimal(glucose).asMmolL)
+            + MainChartHelper.bolusOffset(units: units)
+    }
+
+    /// Keep every original dose marker at its exact timestamp and CGM-relative
+    /// position. Only arrange annotations: never merge or change dose amounts.
+    /// If every label lane is occupied, the diamond remains visible; zooming
+    /// in or opening History reveals the dose rather than drawing unreadable text.
     private func annotationLanes() -> [NSManagedObjectID: Int] {
-        guard plotWidth > 0, plotDuration > 0 else { return [:] }
-        let secondsPerPoint = plotDuration / Double(plotWidth)
+        let span = NSDecimalNumber(decimal: glucoseYDomain.upperBound - glucoseYDomain.lowerBound).doubleValue
+        let lower = NSDecimalNumber(decimal: glucoseYDomain.lowerBound).doubleValue
+        guard plotWidth > 0, plotDuration > 0, plotHeight > 0, span > 0 else { return [:] }
+
+        let pointsPerSecond = Double(plotWidth) / plotDuration
         let sorted = insulinData.sorted {
             ($0.timestamp ?? .distantPast) < ($1.timestamp ?? .distantPast)
         }
-        var ends = Array(repeating: -Double.infinity, count: max(1, timelineLanes > 0 ? timelineLanes : 7))
+        let origin = sorted.first?.timestamp ?? .distantPast
+        var occupied: [CGRect] = []
         var lanes: [NSManagedObjectID: Int] = [:]
         for insulin in sorted {
             guard let date = insulin.timestamp, let amount = insulin.bolus?.amount,
-                  amount.decimalValue != 0, amount.decimalValue >= bolusDisplayThreshold.rawValue else { continue }
+                  amount.decimalValue != 0, amount.decimalValue >= bolusDisplayThreshold.rawValue,
+                  let y = markerY(date) else { continue }
+            let x = CGFloat(date.timeIntervalSince(origin) * pointsPerSecond)
+            let anchorY = plotHeight * CGFloat(1 - (NSDecimalNumber(decimal: y).doubleValue - lower) / span)
+            let markerSize = (MainChartHelper.Config.bolusSize + CGFloat(truncating: amount) * MainChartHelper.Config.bolusScale) * 0.85
             let label = amount.decimalValue.formatted(.insulin)
-            let halfWidth = max(15, Double(label.count + (timelineLanes > 0 ? 2 : 0)) * 3.2 + 3) * secondsPerPoint
-            let time = date.timeIntervalSince1970
-            let start = time - halfWidth
-            // At extreme zoom-out all lanes may be occupied. Reuse the earliest cleared
-            // lane rather than hiding a dose; pinching in gives the annotations more room.
-            let lane = ends.firstIndex(where: { $0 <= start })
-                ?? ends.indices.min(by: { ends[$0] < ends[$1] }) ?? 0
-            ends[lane] = time + halfWidth
-            lanes[insulin.objectID] = lane
+            let width = max(CGFloat(20), CGFloat(label.count) * 6.0 + 8)
+            // Discard distant rectangles to keep repeated chart layout cheap.
+            occupied.removeAll { $0.maxX < x - 60 }
+            for lane in 0..<7 {
+                let top = anchorY - markerSize / 2 - 5 - CGFloat(lane) * 14 - 13
+                let rect = CGRect(x: x - width / 2, y: top, width: width, height: 15)
+                guard top >= 1, !occupied.contains(where: { $0.intersects(rect) }) else { continue }
+                lanes[insulin.objectID] = lane
+                occupied.append(rect)
+                break
+            }
         }
         return lanes
     }
@@ -49,54 +71,27 @@ struct InsulinView: ChartContent {
             let amount = insulin.bolus?.amount ?? 0 as NSDecimalNumber
             let bolusDate = insulin.timestamp ?? Date.distantPast
             let isExternal = insulin.bolus?.isExternal == true
-            // Exactly the V5 dose-dependent ramp for pump-delivered boluses.
-            // Externally administered insulin keeps the V5 purple identity.
+            // The original V5 dose-dependent ramp; external doses remain purple.
             let bolusColor = isExternal ? Color.purple : DarkFirePalette.tbr(amount.doubleValue)
-
-            if timelineLanes > 0, amount != 0, insulin.timestamp != nil {
-                let lane = Double(lanes[insulin.objectID] ?? 0) + 1
-                PointMark(x: .value("Time", bolusDate, unit: .second), y: .value("Lane", lane))
-                    .symbol {
-                        Image(systemName: isExternal ? "rhombus.fill" : "diamond.fill")
-                            .font(.system(size: 6, weight: .semibold))
-                            .foregroundStyle(bolusColor)
-                    }
-                    .annotation(position: .bottom, spacing: 1) {
-                        if amount.decimalValue >= bolusDisplayThreshold.rawValue {
-                            Text(amount.decimalValue.formatted(.insulin) + " U")
-                                .font(.system(size: 8, weight: .medium))
-                                .monospacedDigit()
-                                .foregroundStyle(Color.primary)
-                                .fixedSize()
-                        }
-                    }
-            } else if amount != 0, insulin.timestamp != nil, let glucose = MainChartHelper.timeToNearestGlucose(
-                glucoseValues: glucoseData,
-                time: bolusDate.timeIntervalSince1970
-            )?.glucose {
-                let yPosition = (units == .mgdL ? Decimal(glucose) : Decimal(glucose).asMmolL) + MainChartHelper
-                    .bolusOffset(units: units)
-                let size = (MainChartHelper.Config.bolusSize + CGFloat(truncating: amount) * MainChartHelper.Config.bolusScale)
-
+            if amount != 0, insulin.timestamp != nil, let yPosition = markerY(bolusDate) {
+                let size = (MainChartHelper.Config.bolusSize + CGFloat(truncating: amount) * MainChartHelper.Config.bolusScale) * 0.85
                 PointMark(
                     x: .value("Time", bolusDate, unit: .second),
                     y: .value("Value", yPosition)
                 )
                 .symbol {
                     Image(systemName: isExternal ? "rhombus.fill" : "diamond.fill")
-                        .font(.system(size: size * 0.85, weight: .semibold))
+                        .font(.system(size: size, weight: .semibold))
                         .foregroundStyle(bolusColor)
-                        .shadow(color: bolusColor.opacity(0.35), radius: 1)
                 }
 
-                PointMark(
-                    x: .value("Time", bolusDate, unit: .second),
-                    y: .value("Value", yPosition)
-                )
-                .symbolSize(0)
-                .annotation(position: .top, spacing: 2) {
-                    if amount.decimalValue >= bolusDisplayThreshold.rawValue {
-                        let lane = lanes[insulin.objectID] ?? 0
+                if amount.decimalValue >= bolusDisplayThreshold.rawValue, let lane = lanes[insulin.objectID] {
+                    PointMark(
+                        x: .value("Time", bolusDate, unit: .second),
+                        y: .value("Value", yPosition)
+                    )
+                    .symbolSize(0)
+                    .annotation(position: .top, spacing: size / 2 + 3) {
                         VStack(spacing: 1) {
                             Text(amount.decimalValue.formatted(.insulin))
                                 .font(.system(size: 10, weight: .semibold, design: .rounded))
@@ -105,8 +100,8 @@ struct InsulinView: ChartContent {
                                 .fixedSize()
                             if lane > 0 {
                                 Rectangle()
-                                    .fill(bolusColor.opacity(0.45))
-                                    .frame(width: 0.7, height: CGFloat(lane) * 11)
+                                    .fill(bolusColor.opacity(0.55))
+                                    .frame(width: 0.7, height: CGFloat(lane) * 14)
                             }
                         }
                     }
