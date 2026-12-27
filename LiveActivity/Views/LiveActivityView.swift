@@ -199,6 +199,20 @@ struct LiveActivityView: View {
         .layoutPriority(2)
     }
 
+    @ViewBuilder private var precisionSmallBoostMessage: some View {
+        // Use the very same phase and dose strings as the ordinary Live Activity.
+        // Never show a stale recommendation, or a clipped dose/limit message.
+        if !context.isStale, let boost = context.state.boost {
+            ViewThatFits(in: .horizontal) {
+                LiveActivityBoostView(boost: boost, smallPresentation: true)
+                    .fixedSize(horizontal: true, vertical: false)
+                LiveActivityBoostView(boost: boost, smallPresentation: true, phaseOnly: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
+        }
+    }
+
     private func precisionSmallCard<Content: View>(_ content: Content) -> some View {
         content
             .padding(.horizontal, 7)
@@ -241,6 +255,7 @@ struct LiveActivityView: View {
                 VStack(spacing: 2) {
                     precisionSmallHeader
                     precisionSmallMetrics
+                    precisionSmallBoostMessage
                     LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 20, maxHeight: .infinity)
@@ -249,19 +264,22 @@ struct LiveActivityView: View {
 
         } else if isWatchOS {
             precisionSmallCard(
-                HStack {
-                    LiveActivityBGLabelLargeView(
-                        context: context,
-                        glucoseColor: glucoseColor
-                    )
-                    Spacer()
-                    VStack {
-                        LiveActivityGlucoseDeltaLabelView(
+                VStack(spacing: 2) {
+                    HStack {
+                        LiveActivityBGLabelLargeView(
                             context: context,
-                            glucoseColor: .primary
+                            glucoseColor: glucoseColor
                         )
-                        LiveActivityUpdatedLabelView(context: context, isDetailedLayout: false)
+                        Spacer()
+                        VStack {
+                            LiveActivityGlucoseDeltaLabelView(
+                                context: context,
+                                glucoseColor: .primary
+                            )
+                            LiveActivityUpdatedLabelView(context: context, isDetailedLayout: false)
+                        }
                     }
+                    precisionSmallBoostMessage
                 }
             )
 

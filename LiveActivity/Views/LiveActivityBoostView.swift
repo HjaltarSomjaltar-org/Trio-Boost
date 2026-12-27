@@ -5,6 +5,8 @@ import WidgetKit
 struct LiveActivityBoostView: View {
     let boost: LiveActivityAttributes.BoostLine
     var precisionCompact = false
+    var smallPresentation = false
+    var phaseOnly = false
 
     private var phaseColor: Color {
         switch boost.mealState {
@@ -26,13 +28,15 @@ struct LiveActivityBoostView: View {
 
     // One line, as the lock-screen Live Activity has little height to spare.
     var body: some View {
-        (
-            Text(boost.phase).fontWeight(.semibold).foregroundColor(phaseColor)
-                + Text(" · ") + Text(boost.dose).foregroundColor(doseColor)
-        )
-        .font(precisionCompact ? .system(size: 11, weight: .medium) : .footnote)
-        .lineLimit(precisionCompact ? 2 : 1)
-        .minimumScaleFactor(0.75)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        let phase = Text(boost.phase).fontWeight(.semibold).foregroundColor(phaseColor)
+        let message = phaseOnly ? phase
+            : phase + Text(" · ") + Text(boost.dose).foregroundColor(doseColor)
+
+        message
+            .font(smallPresentation ? .system(size: 10, weight: .medium)
+                : precisionCompact ? .system(size: 11, weight: .medium) : .footnote)
+            .lineLimit(smallPresentation ? 1 : precisionCompact ? 2 : 1)
+            .minimumScaleFactor(smallPresentation ? 0.65 : 0.75)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
