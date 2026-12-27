@@ -277,47 +277,116 @@ struct BlackGoldRim<S: InsettableShape>: View {
 /// curve is confined to the screen margins and cannot obscure values.
 private struct BlackGoldRibbonShape: Shape {
     var edgeOnly = false
+    var secondary = false
 
     func path(in rect: CGRect) -> Path {
         let w = rect.width, h = rect.height
         var p = Path()
-        p.move(to: CGPoint(x: -0.07 * w, y: -0.16 * h))
-        p.addCurve(to: CGPoint(x: w * 1.08, y: h * 0.60),
-                   control1: CGPoint(x: w * 0.52, y: h * 0.05),
-                   control2: CGPoint(x: w * 0.47, y: h * 1.16))
+        p.move(to: CGPoint(x: -0.07 * w, y: 0.94 * h))
+        p.addCurve(to: CGPoint(x: w * 0.48, y: h * 0.57),
+                   control1: CGPoint(x: w * 0.13, y: h * 0.76),
+                   control2: CGPoint(x: w * 0.30, y: h * 0.53))
+        if secondary {
+            p.addCurve(to: CGPoint(x: w * 1.08, y: h * 0.43),
+                       control1: CGPoint(x: w * 0.71, y: h * 0.72),
+                       control2: CGPoint(x: w * 0.87, y: h * 0.57))
+        } else {
+            p.addCurve(to: CGPoint(x: w * 1.08, y: -0.36 * h),
+                       control1: CGPoint(x: w * 0.74, y: h * 0.51),
+                       control2: CGPoint(x: w * 0.84, y: h * 0.03))
+        }
         if !edgeOnly {
-            p.addCurve(to: CGPoint(x: -0.07 * w, y: -0.16 * h),
-                       control1: CGPoint(x: w * 0.55, y: h * 1.22),
-                       control2: CGPoint(x: w * 0.55, y: h * 0.40))
+            let outerY: CGFloat = secondary ? 0.59 : -0.16
+            p.addLine(to: CGPoint(x: w * 1.08, y: outerY * h))
+            p.addCurve(to: CGPoint(x: w * 0.48, y: h * 0.64),
+                       control1: CGPoint(x: w * 0.86, y: (secondary ? 0.76 : 0.22) * h),
+                       control2: CGPoint(x: w * 0.70, y: h * 0.71))
+            p.addCurve(to: CGPoint(x: -0.07 * w, y: 0.94 * h),
+                       control1: CGPoint(x: w * 0.30, y: h * 0.58),
+                       control2: CGPoint(x: w * 0.13, y: h * 0.77))
             p.closeSubpath()
         }
         return p
     }
 }
 
+/// Two illuminated folds with local gold reflections, not a uniform glowing
+/// outline. Static and decorative so neither CGM data nor input is affected.
 struct BlackGoldRibbon: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var silk: LinearGradient {
+        LinearGradient(stops: [
+            .init(color: .clear, location: 0),
+            .init(color: BlackGoldChrome.bronze.opacity(0.12), location: 0.28),
+            .init(color: BlackGoldChrome.gold.opacity(0.28), location: 0.48),
+            .init(color: BlackGoldChrome.highlight.opacity(0.50), location: 0.65),
+            .init(color: BlackGoldChrome.ember.opacity(0.25), location: 0.83),
+            .init(color: .clear, location: 1)
+        ], startPoint: .leading, endPoint: .trailing)
+    }
+
+    private var seam: LinearGradient {
+        LinearGradient(stops: [
+            .init(color: .clear, location: 0),
+            .init(color: BlackGoldChrome.bronze.opacity(0.35), location: 0.28),
+            .init(color: BlackGoldChrome.gold, location: 0.52),
+            .init(color: BlackGoldChrome.highlight, location: 0.70),
+            .init(color: BlackGoldChrome.gold.opacity(0.5), location: 0.88),
+            .init(color: .clear, location: 1)
+        ], startPoint: .leading, endPoint: .trailing)
+    }
+
     var body: some View {
-        ZStack {
-            BlackGoldRibbonShape()
-                .fill(
-                    LinearGradient(
-                        colors: [.clear, BlackGoldChrome.bronze.opacity(0.12), BlackGoldChrome.gold.opacity(0.34), BlackGoldChrome.ember.opacity(0.08), .black],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    )
-                )
-            BlackGoldRibbonShape(edgeOnly: true)
-                .stroke(BlackGoldChrome.champagne.opacity(0.16), lineWidth: 2)
-                .blur(radius: 2.5)
-            BlackGoldRibbonShape(edgeOnly: true)
-                .stroke(
-                    LinearGradient(colors: [.clear, BlackGoldChrome.ember, BlackGoldChrome.highlight, BlackGoldChrome.gold, .clear],
-                                   startPoint: .leading, endPoint: .trailing),
-                    lineWidth: 0.9
-                )
+        if colorScheme == .dark && contrast != .increased && !reduceTransparency {
+            ZStack {
+                BlackGoldRibbonShape(secondary: true).fill(silk).opacity(0.75)
+                BlackGoldRibbonShape().fill(silk)
+                // A broad, soft reflection at the fold, localized by the gradient.
+                BlackGoldRibbonShape(edgeOnly: true)
+                    .stroke(seam.opacity(0.24), lineWidth: 7)
+                    .blur(radius: 5)
+                BlackGoldRibbonShape(edgeOnly: true, secondary: true)
+                    .stroke(seam.opacity(0.15), lineWidth: 4)
+                    .blur(radius: 3)
+                BlackGoldRibbonShape(edgeOnly: true)
+                    .stroke(seam, lineWidth: 1.1)
+                BlackGoldRibbonShape(edgeOnly: true, secondary: true)
+                    .stroke(seam.opacity(0.85), lineWidth: 0.75)
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
-        .clipped()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    }
+}
+
+/// A broad, curved specular reflection on satin metal, kept significantly
+/// dimmer than the gold edges and the clinical labels.
+private struct PrecisionMetalSheenShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        p.move(to: CGPoint(x: w * 0.37, y: h))
+        p.addQuadCurve(to: CGPoint(x: w * 0.76, y: 0),
+                       control: CGPoint(x: w * 0.58, y: h * 0.34))
+        p.addLine(to: CGPoint(x: w * 0.94, y: 0))
+        p.addQuadCurve(to: CGPoint(x: w * 0.62, y: h),
+                       control: CGPoint(x: w * 0.78, y: h * 0.59))
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct PrecisionMetalSheen: View {
+    var body: some View {
+        PrecisionMetalSheenShape()
+            .fill(LinearGradient(colors: [.clear, Color.white.opacity(0.095), Color.white.opacity(0.045), .clear],
+                                 startPoint: .topTrailing, endPoint: .bottomLeading))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -418,7 +487,7 @@ struct BlackGoldHomeBackdrop: View {
                     Color.black
                     PrecisionBrushedMetal()
                     BlackGoldRibbon()
-                        .frame(width: geo.size.width * 0.68, height: 108)
+                        .frame(width: geo.size.width * 0.74, height: 108)
                 }
             }
             .ignoresSafeArea()
@@ -589,6 +658,7 @@ struct BlackGoldInstrumentPlate: View {
                     PrecisionBrushedMetal().clipShape(shape)
                     shape.fill(LinearGradient(colors: [.clear, Color.white.opacity(0.055), .clear],
                                               startPoint: .leading, endPoint: .trailing))
+                    PrecisionMetalSheen().clipShape(shape)
                 }
                 let wideBevel: CGFloat = primaryFrame ? 2.5 : 1.2
                 shape.strokeBorder(

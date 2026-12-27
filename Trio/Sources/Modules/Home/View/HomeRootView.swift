@@ -554,8 +554,20 @@ extension Home {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                .background {
+                    Color.black
+                        .overlay(alignment: .bottom) {
+                            if railVisible {
+                                BlackGoldRibbon()
+                                    .rotationEffect(.degrees(180))
+                                    .frame(height: max(geo.safeAreaInsets.bottom + 5, 28))
+                            }
+                        }
+                        .ignoresSafeArea(edges: .bottom)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
-            .background { Color.black.ignoresSafeArea(edges: .bottom).allowsHitTesting(false) }
             .blur(radius: state.waitForSuggestion ? 8 : 0)
             .onChange(of: selectedTab) {
                 if selectedTab != 3, !settingsPath.isEmpty {
@@ -585,7 +597,7 @@ extension Home {
                     PrecisionBrushedMetal()
                     LinearGradient(colors: [Color.white.opacity(0.055), .clear, Color.white.opacity(0.035)],
                                    startPoint: .top, endPoint: .bottom)
-                    BlackGoldRibbon().rotationEffect(.degrees(180)).frame(height: 12)
+                    PrecisionMetalSheen().opacity(0.75)
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
