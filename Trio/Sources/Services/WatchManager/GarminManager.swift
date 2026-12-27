@@ -1097,7 +1097,7 @@ extension BaseGarminManager: IQUIOverrideDelegate, IQDeviceEventDelegate, IQAppM
 
         // Heart rate and steps from the Boost face, one of the step sources Boost blends.
         if let body = message as? [String: Any], body["boostActivity"] != nil,
-           appUUID == GarminWatchface.boost.watchfaceUUID
+           GarminWatchface.acceptsBoostActivity(from: appUUID)
         {
             let nowMs = Date().timeIntervalSince1970 * 1000
             if let steps = GarminActivityStore.shared.ingest(body, receivedAtMs: nowMs) {

@@ -133,5 +133,19 @@ struct GarminWatchStateTests {
         #expect(GarminWatchface.trio.watchfaceUUID != expected)
         #expect(GarminWatchface.swissalpine.watchfaceUUID != expected)
         #expect(GarminWatchface.complication.watchfaceUUID != expected)
+        #expect(GarminWatchface.bgtpGarmin.watchfaceUUID != expected)
+    }
+
+    @Test("BGTP private beta has its own identity and accepts the original Boost activity payload")
+    func bgtpGarminWatchfaceIdentity() throws {
+        let beta = try #require(UUID(uuidString: "1345ae6f-5483-4607-a16e-a6176f40a0a9"))
+        let original = try #require(GarminWatchface.boost.watchfaceUUID)
+        #expect(GarminWatchface.bgtpGarmin.watchfaceUUID == beta)
+        #expect(GarminWatchface.bgtpGarmin.rawValue == "bgtpGarmin")
+        #expect(Set(GarminWatchface.allCases.compactMap(\.watchfaceUUID)).count == GarminWatchface.allCases.count)
+        #expect(GarminWatchface.acceptsBoostActivity(from: beta))
+        #expect(GarminWatchface.acceptsBoostActivity(from: original))
+        let other = try #require(GarminWatchface.trio.watchfaceUUID)
+        #expect(!GarminWatchface.acceptsBoostActivity(from: other))
     }
 }
