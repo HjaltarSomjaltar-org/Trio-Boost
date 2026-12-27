@@ -124,7 +124,7 @@ struct LiveActivityChartView: View {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                 AxisGridLine(stroke: .init(lineWidth: 0.65, dash: [2, 3]))
                     .foregroundStyle(Color.white.opacity(colorScheme == .light ? 1 : 0.5))
-                AxisValueLabel().foregroundStyle(.primary).font(.system(size: 9))
+                AxisValueLabel().foregroundStyle(.primary).font(.system(size: 10))
             }
         }
         .chartYScale(domain: state.unit == "mg/dL" ? minValue ... maxValue : minValue.asMmolL ... maxValue.asMmolL)
@@ -143,7 +143,7 @@ struct LiveActivityChartView: View {
                 AxisGridLine(stroke: .init(lineWidth: 0.65, dash: [2, 3]))
                     .foregroundStyle(Color.primary.opacity(colorScheme == .light ? 1 : 0.5))
                 if !isWatchOS {
-                    AxisValueLabel(format: .dateTime.hour()).font(.system(size: 9))
+                    AxisValueLabel(format: .dateTime.hour()).font(.system(size: 10))
                 }
             }
         }

@@ -146,7 +146,7 @@ extension Home.RootView {
 
     @ViewBuilder func rightHeaderPanel() -> some View {
         VStack(alignment: .center, spacing: 4) {
-            Text("Loop").font(.caption.weight(.semibold))
+            Text("Loop").font(.system(size: 13, weight: .semibold))
             /// Loop view at bottomLeading
             LoopView(
                 dosingMode: state.dosingMode,
@@ -177,7 +177,7 @@ extension Home.RootView {
                     Text(eventualGlucose.formatted(for: state.units))
                         .font(.subheadline)
                         .fontWeight(.bold)
-                        .fontDesign(.rounded)
+                        .monospacedDigit()
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Eventual glucose"))
@@ -190,7 +190,7 @@ extension Home.RootView {
                     Image(systemName: "arrow.right.circle")
                         .font(.callout).fontWeight(.bold)
                     Text("--")
-                        .font(.callout).fontWeight(.bold).fontDesign(.rounded)
+                        .font(.callout).fontWeight(.bold).monospacedDigit()
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Eventual glucose"))

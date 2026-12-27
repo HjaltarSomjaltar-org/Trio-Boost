@@ -126,7 +126,6 @@ struct MainChartView: View {
                 windowEnd: renderWindowEnd,
                 canvasWidth: canvasWidth,
                 paneHeadingHeight: paneHeadingHeight,
-                bolusStripHeight: bolusStripHeight,
                 basalHeight: basalHeight,
                 mainHeight: mainHeight,
                 cobIobHeight: cobIobHeight,
@@ -144,7 +143,7 @@ struct MainChartView: View {
                 paneTitle("Basal (U/h)", color: .insulin)
                 Color.clear.frame(height: basalHeight)
                 paneTitle("CGM (\(units.rawValue))", color: .primary)
-                Color.clear.frame(height: mainHeight + bolusStripHeight)
+                Color.clear.frame(height: mainHeight)
                 paneTitle("IOB (U)", color: .insulin)
                 Color.clear.frame(height: cobIobHeight)
             }
@@ -250,10 +249,9 @@ extension MainChartView {
     // of the previous screen-height fractions (0.05 / 0.33 / 0.12 = 10% /
     // 66% / 24% of the 50% chart block).
     var paneHeadingHeight: CGFloat { chartHeight >= 235 ? 14 : 0 }
-    // Real bolus events have their own time-aligned strip, rather than looking
-    // like glucose values. Keep the original marker placement on small screens.
-    var bolusStripHeight: CGFloat { chartHeight >= 300 ? (chartHeight >= 375 ? 54 : 38) : 0 }
-    private var precisionPlotHeight: CGFloat { max(1, chartHeight - paneHeadingHeight * 3 - bolusStripHeight) }
+    // SMBs remain time-aligned to the original CGM points. Removing the
+    // intervening strip restores the plot area to glucose and IOB.
+    private var precisionPlotHeight: CGFloat { max(1, chartHeight - paneHeadingHeight * 3) }
     var basalHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.23 : 0.12) }
     var mainHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.51 : 0.64) }
     var cobIobHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.26 : 0.24) }
@@ -373,7 +371,7 @@ extension MainChartView {
 // MARK: - Selection overlay (rendered in the shell, never re-lays the canvas)
 
 extension MainChartView {
-    private var stackHeight: CGFloat { basalHeight + mainHeight + cobIobHeight + paneHeadingHeight * 3 + bolusStripHeight }
+    private var stackHeight: CGFloat { basalHeight + mainHeight + cobIobHeight + paneHeadingHeight * 3 }
 
     private func xPosition(for date: Date) -> CGFloat {
         CGFloat(date.timeIntervalSince(scrollPosition) / visibleSeconds) * viewportWidth
@@ -397,7 +395,7 @@ extension MainChartView {
         let fraction = span == 0 ? 0.5 : (value - domain.lowerBound) / span
         // the pane's hour labels reserve space inside the pane frame, so the
         // plot is shorter than cobIobHeight; map through the measured plot rect
-        let plotTop = cobIobPlotFrame == .zero ? paneHeadingHeight * 3 + basalHeight + mainHeight + bolusStripHeight : cobIobPlotFrame.minY
+        let plotTop = cobIobPlotFrame == .zero ? paneHeadingHeight * 3 + basalHeight + mainHeight : cobIobPlotFrame.minY
         let plotHeight = cobIobPlotFrame == .zero ? cobIobHeight : cobIobPlotFrame.height
         return plotTop + plotHeight * CGFloat(1 - min(max(fraction, 0), 1))
     }
@@ -875,7 +873,6 @@ struct MainChartCanvas: View {
     var windowEnd: Date
     var canvasWidth: CGFloat
     var paneHeadingHeight: CGFloat
-    var bolusStripHeight: CGFloat = 0
     var basalHeight: CGFloat
     var mainHeight: CGFloat
     var cobIobHeight: CGFloat
@@ -947,9 +944,6 @@ struct MainChartCanvas: View {
             basalChart
             Color.clear.frame(height: paneHeadingHeight)
             mainChart
-            if bolusStripHeight > 0 {
-                precisionBolusStrip
-            }
             Color.clear.frame(height: paneHeadingHeight)
             cobIobChart
         }
@@ -984,23 +978,6 @@ extension MainChartCanvas {
                 Color.clear.preference(key: PrecisionPanePlotFramesKey.self, value: [pane: plot])
             }
         }
-    }
-
-    private var precisionBolusStrip: some View {
-        let lanes = bolusStripHeight >= 50 ? 3 : 2
-        return Chart {
-            drawCurrentTimeMarker()
-            InsulinView(glucoseData: windowedGlucose, insulinData: windowedInsulin,
-                        units: state.units, bolusDisplayThreshold: state.bolusDisplayThreshold,
-                        plotWidth: canvasWidth, plotDuration: windowEnd.timeIntervalSince(windowStart),
-                        timelineLanes: lanes)
-        }
-        .chartXScale(domain: windowStart ... windowEnd)
-        .chartYScale(domain: 0.0 ... Double(lanes + 1))
-        .chartXAxis { mainChartXAxis }
-        .chartYAxis(.hidden)
-        .chartLegend(.hidden)
-        .frame(width: canvasWidth, height: bolusStripHeight)
     }
 
     var mainChart: some View {
@@ -1043,16 +1020,16 @@ extension MainChartCanvas {
                 viewContext: context
             )
 
-            if bolusStripHeight == 0 {
-                InsulinView(
-                    glucoseData: glucose,
-                    insulinData: insulin,
-                    units: state.units,
-                    bolusDisplayThreshold: state.bolusDisplayThreshold,
-                    plotWidth: canvasWidth,
-                    plotDuration: windowEnd.timeIntervalSince(windowStart)
-                )
-            }
+            InsulinView(
+                glucoseData: glucose,
+                insulinData: insulin,
+                units: state.units,
+                bolusDisplayThreshold: state.bolusDisplayThreshold,
+                plotWidth: canvasWidth,
+                plotDuration: windowEnd.timeIntervalSince(windowStart),
+                plotHeight: mainHeight,
+                glucoseYDomain: glucoseYDomain
+            )
 
             CarbView(
                 glucoseData: glucose,
@@ -1120,7 +1097,6 @@ extension MainChartCanvas: Equatable {
             lhs.windowEnd == rhs.windowEnd &&
             lhs.canvasWidth == rhs.canvasWidth &&
             lhs.paneHeadingHeight == rhs.paneHeadingHeight &&
-            lhs.bolusStripHeight == rhs.bolusStripHeight &&
             lhs.basalHeight == rhs.basalHeight &&
             lhs.mainHeight == rhs.mainHeight &&
             lhs.cobIobHeight == rhs.cobIobHeight &&

@@ -92,7 +92,7 @@ struct CurrentGlucoseView: View {
             HStack(alignment: .center, spacing: 4) {
                 if let value = glucose.last?.glucose, isReadingFresh {
                     Text(value == 400 ? "HIGH" : Decimal(value).formatted(for: units))
-                        .font(.system(size: 49, weight: .heavy, design: .rounded))
+                        .font(.system(size: 51, weight: .bold, design: .default))
                         .monospacedDigit()
                         .foregroundStyle(glucoseColor(for: value))
                         .lineLimit(1)
@@ -107,7 +107,7 @@ struct CurrentGlucoseView: View {
                                 .minimumScaleFactor(0.55)
                         }
                         Text(delta)
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(.system(size: 16, weight: .semibold, design: .default))
                             .monospacedDigit()
                             .foregroundStyle(glucoseColorScheme == .dynamicColor ? glucoseColor(for: value) : .primary)
                             .lineLimit(1)
@@ -124,7 +124,7 @@ struct CurrentGlucoseView: View {
                     Spacer(minLength: 0)
                     Text(date.formattedTimeAgo())
                 }
-                .font(.caption2.weight(.semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.68)
@@ -150,7 +150,7 @@ struct CurrentGlucoseView: View {
                             .minimumScaleFactor(0.65)
                     }
                 }
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .monospacedDigit()
                 .frame(height: 15)
                 .frame(maxWidth: .infinity, alignment: .trailing)

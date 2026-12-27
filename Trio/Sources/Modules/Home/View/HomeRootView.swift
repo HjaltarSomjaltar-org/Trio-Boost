@@ -259,7 +259,7 @@ extension Home {
                     } else {
                         HStack(alignment: .center, spacing: 5) {
                             VStack(spacing: 4) {
-                                Text("Pump").font(.caption.weight(.semibold))
+                                Text("Pump").font(.system(size: 13, weight: .semibold))
                                 pumpView
                             }
                             .frame(maxWidth: .infinity)
@@ -320,7 +320,7 @@ extension Home {
                         + Text(" · ")
                         + Text(boost.dose).foregroundColor(redBoostDoseColor(boost))
                 )
-                .font(.system(size: 13))
+                .font(.system(size: 14, weight: .medium))
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
                 .multilineTextAlignment(.leading)
@@ -374,7 +374,7 @@ extension Home {
                     .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
                     .shadow(color: Color.black.opacity(0.4), radius: 1)
             }
-            .font(.system(size: 25, weight: .heavy, design: .rounded))
+            .font(.system(size: 27, weight: .bold, design: .default))
             .minimumScaleFactor(0.75)
             .lineLimit(1)
             .allowsHitTesting(false)
@@ -781,6 +781,10 @@ extension Home {
                         .clipShape(PrecisionBezel(cut: 12))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
+                    }
+                    .overlay {
+                        PrecisionBrushedMetal(gold: true)
+                            .clipShape(PrecisionBezel(cut: 12))
                     }
                     .overlay {
                         PrecisionBezel(cut: 12).inset(by: 3)

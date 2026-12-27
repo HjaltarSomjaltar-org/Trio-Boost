@@ -436,6 +436,28 @@ private struct PrecisionActivityBezel: InsettableShape {
     }
 }
 
+/// Static fine gold grain, clipped exclusively to the decorative lock-screen rim.
+private struct PrecisionActivityBrushedGold: View {
+    var body: some View {
+        Canvas { context, size in
+            let slope = size.width * 0.075
+            let count = Int((size.height + slope) / 0.85)
+            for index in 0...max(0, count) {
+                let y = CGFloat(index) * 0.85 - slope
+                let variation = Double((index * 37 + 13) % 97) / 96
+                var line = Path()
+                line.move(to: CGPoint(x: 0, y: y))
+                line.addLine(to: CGPoint(x: size.width, y: y + slope))
+                context.stroke(line,
+                               with: .color((index.isMultiple(of: 3) ? Color.black : Color.white).opacity(0.07 + variation * 0.19)),
+                               lineWidth: 0.48)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct PrecisionActivityFasteners: View {
     private let light = Color(red: 0.92, green: 0.77, blue: 0.43)
 
@@ -500,8 +522,12 @@ struct LiveActivityModifiers: ViewModifier {
                                 Color(red: 0.48, green: 0.31, blue: 0.11),
                                 Color(red: 0.97, green: 0.88, blue: 0.59)
                             ], startPoint: .topLeading, endPoint: .bottomTrailing),
-                            lineWidth: 2.3
+                            lineWidth: 3.2
                         )
+                        if contrast != .increased && !reduceTransparency {
+                            PrecisionActivityBrushedGold()
+                                .mask { shape.strokeBorder(Color.white, lineWidth: 3.2) }
+                        }
                         shape.inset(by: 2).strokeBorder(
                             Color(red: 0.97, green: 0.88, blue: 0.59).opacity(0.55), lineWidth: 0.55
                         )

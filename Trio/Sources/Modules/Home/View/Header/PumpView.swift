@@ -40,9 +40,8 @@ struct PumpView: View {
         } else {
             HStack(alignment: .center, spacing: 5) {
                 if reservoir != nil || !battery.isEmpty {
-                    PrecisionPumpGlyph()
-                        .foregroundStyle(reservoir.map { $0 > 30 ? Color.primary : reservoirColor } ?? Color.primary)
-                        .frame(width: 25, height: 31)
+                    PrecisionPumpGlyph(tint: reservoir.map { $0 > 30 ? Color.primary : reservoirColor } ?? Color.primary)
+                        .frame(width: 29, height: 35)
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -68,9 +67,8 @@ struct PumpView: View {
                     HStack(spacing: 2) {
                         if reservoir == 0xDEAD_BEEF {
                             Text("50+ " + String(localized: "U", comment: "Insulin unit"))
-                                .font(.subheadline)
-                                .fontWeight(.bold)
-                                .fontDesign(.rounded)
+                                .font(.system(size: 16, weight: .semibold))
+                                .monospacedDigit()
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
                         } else {
@@ -78,9 +76,8 @@ struct PumpView: View {
                                 Formatter.integerFormatter
                                     .string(from: reservoir as NSNumber)! + String(localized: " U", comment: "Insulin unit")
                             )
-                            .font(.callout)
-                            .fontWeight(.bold)
-                            .fontDesign(.rounded)
+                            .font(.system(size: 16, weight: .semibold))
+                            .monospacedDigit()
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
                         }
@@ -97,7 +94,7 @@ struct PumpView: View {
                             .font(.callout)
                             .foregroundStyle(batteryColor)
                         Text(((battery.first?.percent ?? 100) / 100).formatted(.wholePercent))
-                            .font(.callout).fontWeight(.bold).fontDesign(.rounded)
+                            .font(.callout).fontWeight(.bold).monospacedDigit()
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Pump battery"))
@@ -125,7 +122,7 @@ struct PumpView: View {
             Text(remainingTimeString)
                 .font(date.timeIntervalSince(timerDate) > 0 ? .caption2 : .caption)
                 .fontWeight(.bold)
-                .fontDesign(.rounded)
+                .monospacedDigit()
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .frame(
@@ -290,30 +287,64 @@ struct PumpView: View {
 //    )
 // }
 
-/// Original-pump-inspired double outline, drawn natively; not a new icon asset
-/// or a representation of reservoir quantity.
+/// Machined titanium pump silhouette; decorative only. The reservoir
+/// readout and warning tint remain the actual pump state.
 private struct PrecisionPumpGlyph: View {
+    let tint: Color
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
+            let outline = LinearGradient(
+                colors: [tint.opacity(0.65), tint, tint.opacity(0.80)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+            let face = LinearGradient(
+                colors: colorScheme == .dark
+                    ? [Color(white: 0.28), Color(white: 0.08), Color(white: 0.16)]
+                    : [Color(white: 0.93), Color(white: 0.75)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 1.15))
-                    .frame(width: w * 0.79, height: h * 0.72)
-                    .offset(x: 0, y: h * 0.22)
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 1.35))
-                    .frame(width: w * 0.85, height: h * 0.67)
-                    .offset(x: w * 0.13, y: h * 0.07)
-                RoundedRectangle(cornerRadius: 2.5)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 1.0))
-                    .frame(width: w * 0.62, height: h * 0.43)
-                    .offset(x: w * 0.24, y: h * 0.18)
+                // Bevelled main body with a lower pod-shaped foot.
+                let housing = Path { p in
+                    p.move(to: CGPoint(x: w * 0.18, y: h * 0.10))
+                    p.addLine(to: CGPoint(x: w * 0.82, y: h * 0.10))
+                    p.addQuadCurve(to: CGPoint(x: w * 0.94, y: h * 0.20),
+                                   control: CGPoint(x: w * 0.94, y: h * 0.10))
+                    p.addLine(to: CGPoint(x: w * 0.94, y: h * 0.60))
+                    p.addQuadCurve(to: CGPoint(x: w * 0.82, y: h * 0.69),
+                                   control: CGPoint(x: w * 0.94, y: h * 0.69))
+                    p.addLine(to: CGPoint(x: w * 0.67, y: h * 0.69))
+                    p.addLine(to: CGPoint(x: w * 0.67, y: h * 0.83))
+                    p.addQuadCurve(to: CGPoint(x: w * 0.48, y: h * 0.94),
+                                   control: CGPoint(x: w * 0.67, y: h * 0.94))
+                    p.addLine(to: CGPoint(x: w * 0.25, y: h * 0.94))
+                    p.addQuadCurve(to: CGPoint(x: w * 0.06, y: h * 0.78),
+                                   control: CGPoint(x: w * 0.06, y: h * 0.94))
+                    p.addLine(to: CGPoint(x: w * 0.06, y: h * 0.22))
+                    p.addQuadCurve(to: CGPoint(x: w * 0.18, y: h * 0.10),
+                                   control: CGPoint(x: w * 0.06, y: h * 0.10))
+                    p.closeSubpath()
+                }
+                housing.fill(face)
+                housing.stroke(outline, style: StrokeStyle(lineWidth: 1.65, lineJoin: .round))
+                // Recessed, blank display. No simulated fill or quantity.
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Color.black.opacity(colorScheme == .dark ? 0.85 : 0.65))
+                    .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(outline, lineWidth: 1.0) }
+                    .frame(width: w * 0.66, height: h * 0.42)
+                    .offset(x: w * 0.17, y: h * 0.20)
                 RoundedRectangle(cornerRadius: 1)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 0.9))
-                    .frame(width: w * 0.23, height: h * 0.13)
-                    .offset(x: w * 0.43, y: 0)
+                    .fill(tint.opacity(0.82))
+                    .frame(width: w * 0.21, height: h * 0.065)
+                    .offset(x: w * 0.40, y: h * 0.02)
+                Capsule()
+                    .fill(tint.opacity(0.48))
+                    .frame(width: w * 0.22, height: 1)
+                    .offset(x: w * 0.20, y: h * 0.79)
             }
         }
         .allowsHitTesting(false)

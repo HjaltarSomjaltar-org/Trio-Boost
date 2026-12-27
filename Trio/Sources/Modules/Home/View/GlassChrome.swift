@@ -56,16 +56,26 @@ struct PrecisionBezel: InsettableShape {
     }
 }
 
-/// Fine satin striations with no raster assets or animation. Decorative only.
+/// Static, fine machined striations. Vary contrast and length so the surface
+/// reads as brushed metal rather than a repeating diagonal wallpaper.
 struct PrecisionBrushedMetal: View {
+    var gold = false
+
     var body: some View {
         Canvas { context, size in
-            for index in stride(from: -Int(size.height), through: Int(size.width), by: 2) {
-                let x = CGFloat(index)
+            let slope = size.width * 0.075
+            let spacing: CGFloat = gold ? 0.85 : 1.15
+            let count = Int((size.height + slope) / spacing)
+            for index in 0...max(0, count) {
+                let y = CGFloat(index) * spacing - slope
+                let variation = Double((index * 37 + 13) % 97) / 96
+                let dark = index.isMultiple(of: 3)
+                let strength = gold ? 0.07 + variation * 0.19 : 0.017 + variation * 0.055
                 var line = Path()
-                line.move(to: CGPoint(x: x, y: size.height))
-                line.addLine(to: CGPoint(x: x + size.height, y: 0))
-                context.stroke(line, with: .color(.white.opacity(index.isMultiple(of: 10) ? 0.032 : 0.012)), lineWidth: 0.5)
+                line.move(to: CGPoint(x: 0, y: y))
+                line.addLine(to: CGPoint(x: size.width, y: y + slope))
+                context.stroke(line, with: .color((dark ? Color.black : Color.white).opacity(strength)),
+                               lineWidth: gold ? 0.48 : 0.42)
             }
         }
         .allowsHitTesting(false)
@@ -81,6 +91,7 @@ private struct PrecisionFasteners: View {
                 ForEach(0..<4) { i in
                     Circle()
                         .fill(BlackGoldChrome.buttonMetal)
+                        .overlay { PrecisionBrushedMetal(gold: true).clipShape(Circle()) }
                         .overlay {
                             Capsule().fill(BlackGoldChrome.charcoal)
                                 .frame(width: 4, height: 0.8).rotationEffect(.degrees(-40))
@@ -109,8 +120,18 @@ struct BlackGoldRim<S: InsettableShape>: View {
         let line: CGFloat = contrast == .increased ? 1.8 : 1.05
         ZStack {
             if colorScheme == .dark {
-                // Reflected metal, not a neon halo. Short, narrow specular highlights
-                // form the machined edge; the dark sections are the actual bevel.
+                // Satin brass body with a fine, polished outer edge; no luminous halo.
+                if contrast != .increased && !reduceTransparency {
+                    shape.strokeBorder(
+                        LinearGradient(colors: [BlackGoldChrome.bronze, BlackGoldChrome.champagne,
+                                                BlackGoldChrome.bronze, BlackGoldChrome.gold,
+                                                BlackGoldChrome.bronze],
+                                       startPoint: .top, endPoint: .bottomTrailing),
+                        lineWidth: 3.2
+                    )
+                    PrecisionBrushedMetal(gold: true)
+                        .mask { shape.strokeBorder(Color.white, lineWidth: 3.2) }
+                }
                 shape.strokeBorder(
                     LinearGradient(
                         stops: [

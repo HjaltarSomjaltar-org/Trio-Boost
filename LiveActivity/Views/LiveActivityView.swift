@@ -32,10 +32,10 @@ struct LiveActivityView: View {
                             .rotationEffect(.degrees(Double(index) * 120))
                     }
                 }
-                .frame(width: 21, height: 21)
+                .frame(width: 23, height: 23)
                 .accessibilityHidden(true)
                 (Text("Trio ") + Text("Boost").italic())
-                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .font(.system(size: 17, weight: .bold, design: .default))
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
             }
@@ -56,7 +56,7 @@ struct LiveActivityView: View {
     private func precisionHeader(font: Font) -> some View {
         HStack(spacing: 6) {
             precisionBrand
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 105, maxWidth: .infinity, alignment: .leading)
             precisionDivider
             HStack(alignment: .center, spacing: 4) {
                 VStack(spacing: 1) {
@@ -69,36 +69,40 @@ struct LiveActivityView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     Text(context.state.unit)
-                        .font(.system(size: 9))
+                        .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
                 VStack(spacing: 1) {
                     if !context.isStale, let trend = context.state.direction {
                         Text(trend)
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(glucoseColor)
                             .lineLimit(1).minimumScaleFactor(0.55)
                     }
                     LiveActivityGlucoseDeltaLabelView(context: context, glucoseColor: glucoseColor)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1).minimumScaleFactor(0.65)
                 }
             }
+            .frame(minWidth: 92, maxWidth: 125)
             .layoutPriority(1)
             precisionDivider
             VStack(spacing: 2) {
                 if let date = context.state.date {
-                    Text(date, style: .relative)
-                        .font(.system(size: 11, weight: .medium))
+                    Text(date, style: .timer)
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(context.isStale ? Color.secondary : Color.primary)
                         .monospacedDigit()
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.65)
+                    Text("Age")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(.secondary)
                 } else {
                     Text("–").foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: 46)
+            .frame(width: 47)
         }
     }
 
@@ -113,7 +117,8 @@ struct LiveActivityView: View {
                     .foregroundStyle(color)
                     .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
             }
-            .font(.subheadline.weight(.bold))
+            .font(.system(size: 16, weight: .semibold))
+            .monospacedDigit()
             .lineLimit(1).minimumScaleFactor(0.65)
             .frame(maxWidth: .infinity)
             Rectangle().fill(precisionGold.opacity(0.42)).frame(width: 0.65, height: 16).accessibilityHidden(true)
@@ -181,7 +186,7 @@ struct LiveActivityView: View {
                 let widgetItems = context.state.detailedViewState.widgetItems.filter { $0 != .wideContinuation }
 
                 if precisionDefaultOrder {
-                    precisionHeader(font: .system(size: 30, weight: .heavy, design: .rounded))
+                    precisionHeader(font: .system(size: 35, weight: .bold, design: .default))
                     Rectangle().fill(precisionGold.opacity(0.6)).frame(height: 0.8).accessibilityHidden(true)
                     precisionMetricRail
                 } else {

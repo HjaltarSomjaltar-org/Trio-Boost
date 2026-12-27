@@ -36,7 +36,8 @@ struct LiveActivityTBRLabelView: View {
                 Text(title)
                 value
             }
-            .font(.subheadline.weight(.bold))
+            .font(.system(size: 16, weight: .semibold))
+            .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
         } else {
