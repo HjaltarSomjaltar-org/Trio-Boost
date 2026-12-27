@@ -148,6 +148,7 @@ extension SettingsExport {
                 )
             }
             .listSectionSpacing(sectionSpacing)
+            .contentMargins(.bottom, 20, for: .scrollContent)
             .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationTitle("Export Settings")

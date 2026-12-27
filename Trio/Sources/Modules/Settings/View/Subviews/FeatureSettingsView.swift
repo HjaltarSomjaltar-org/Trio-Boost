@@ -111,6 +111,7 @@ struct FeatureSettingsView: BaseView {
                 .listRowBackground(PrecisionSettingsRow())
             }
         }
+        .contentMargins(.bottom, 20, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background {
             if colorScheme == .dark {
@@ -398,6 +399,7 @@ private struct BoostAdvancedSettingsView: View {
             }
             .listRowBackground(PrecisionSettingsRow())
         }
+        .contentMargins(.bottom, 20, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background {
             if colorScheme == .dark {

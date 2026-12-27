@@ -25,6 +25,8 @@ extension Home {
         @State var isMenuPresented = false
         @State var showTreatments = false
         @State var selectedTab: Int = 0
+        @State private var precisionSettingsRootVisible = true
+        private static let precisionRailHeight: CGFloat = 65
         static let treatmentTabTag = 4
         // Dedicated brand/message strip, so the Boost text never covers pump,
         // glucose, or loop controls.
@@ -501,40 +503,53 @@ extension Home {
             }
         }
 
-        /// Black Gold Titanium keeps TabView's navigation stacks and selection,
-        /// but exposes a machined bottom rail instead of the native glass capsule.
-        /// Reserving the rail in the safe area prevents it covering chart or controls.
+        /// Reserve an actual, bounded viewport before laying out the custom rail.
+        /// Pushed settings screens use the whole viewport and the native back button;
+        /// this prevents the last row of any form from being obscured or intercepting taps.
         @ViewBuilder private func precisionTabBar() -> some View {
-            VStack(spacing: 0) {
-                TabView(selection: $selectedTab) {
-                    NavigationStack { mainView() }
+            GeometryReader { geo in
+                let railVisible = selectedTab != 3 || (precisionSettingsRootVisible && settingsPath.isEmpty)
+                let railHeight = railVisible ? Self.precisionRailHeight : 0
+                VStack(spacing: 0) {
+                    TabView(selection: $selectedTab) {
+                        NavigationStack { mainView() }
+                            .toolbar(.hidden, for: .tabBar)
+                            .tabItem { Label("Home", systemImage: "house") }
+                            .tag(0)
+                        NavigationStack { History.RootView(resolver: resolver) }
+                            .toolbar(.hidden, for: .tabBar)
+                            .tabItem { Label("History", systemImage: "chart.bar.xaxis") }
+                            .tag(1)
+                        NavigationStack { Adjustments.RootView(resolver: resolver) }
+                            .toolbar(.hidden, for: .tabBar)
+                            .tabItem { Label("Adjust", systemImage: "slider.horizontal.3") }
+                            .tag(2)
+                        NavigationStack(path: $settingsPath) {
+                            Settings.RootView(resolver: resolver)
+                                .onAppear { precisionSettingsRootVisible = true }
+                                .onDisappear { precisionSettingsRootVisible = false }
+                        }
                         .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("Home", systemImage: "house") }
-                        .tag(0)
-                    NavigationStack { History.RootView(resolver: resolver) }
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("History", systemImage: "chart.bar.xaxis") }
-                        .tag(1)
-                    NavigationStack { Adjustments.RootView(resolver: resolver) }
-                        .toolbar(.hidden, for: .tabBar)
-                        .tabItem { Label("Adjust", systemImage: "slider.horizontal.3") }
-                        .tag(2)
-                    NavigationStack(path: $settingsPath) {
-                        Settings.RootView(resolver: resolver)
+                        .environment(settingsSearchHighlight)
+                        .tabItem { Label("Settings", systemImage: "gearshape") }
+                        .tag(3)
                     }
                     .toolbar(.hidden, for: .tabBar)
-                    .environment(settingsSearchHighlight)
-                    .tabItem { Label("Settings", systemImage: "gearshape") }
-                    .tag(3)
-                }
-                .toolbar(.hidden, for: .tabBar)
-                .tint(Color.tabBar)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .tint(Color.tabBar)
+                    .frame(width: geo.size.width, height: max(0, geo.size.height - railHeight))
+                    .clipped()
+                    .contentShape(Rectangle())
 
-                precisionNavigationRail
-                    .fixedSize(horizontal: false, vertical: true)
-                    .layoutPriority(1)
+                    if railVisible {
+                        precisionNavigationRail
+                            .frame(width: geo.size.width, height: railHeight)
+                            .clipped()
+                            .contentShape(Rectangle())
+                    }
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
             }
+            .background { Color.black.ignoresSafeArea(edges: .bottom).allowsHitTesting(false) }
             .blur(radius: state.waitForSuggestion ? 8 : 0)
             .onChange(of: selectedTab) {
                 if selectedTab != 3, !settingsPath.isEmpty {
@@ -556,7 +571,7 @@ extension Home {
                 precisionNavDivider
                 precisionTabButton("Settings", icon: "gearshape", tag: 3)
             }
-            .frame(height: 65)
+            .frame(height: Self.precisionRailHeight)
             .padding(.horizontal, 7)
             .background {
                 ZStack(alignment: .bottom) {
@@ -566,7 +581,6 @@ extension Home {
                                    startPoint: .top, endPoint: .bottom)
                     BlackGoldRibbon().rotationEffect(.degrees(180)).frame(height: 12)
                 }
-                .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
