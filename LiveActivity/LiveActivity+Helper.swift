@@ -437,7 +437,7 @@ private struct PrecisionActivityBezel: InsettableShape {
 }
 
 private struct PrecisionActivityFasteners: View {
-    private let light = Color(red: 1, green: 0.88, blue: 0.42)
+    private let light = Color(red: 0.92, green: 0.77, blue: 0.43)
 
     var body: some View {
         GeometryReader { geo in
@@ -493,18 +493,28 @@ struct LiveActivityModifiers: ViewModifier {
                 if !isWatchOS && colorScheme == .dark {
                     let shape = PrecisionActivityBezel()
                     ZStack {
-                        shape.strokeBorder(Color(red: 0.82, green: 0.39, blue: 0.015), lineWidth: 4)
-                        shape.inset(by: 3).strokeBorder(Color(red: 1, green: 0.97, blue: 0.69).opacity(0.75), lineWidth: 0.8)
-                        if contrast != .increased && !reduceTransparency {
-                            shape.strokeBorder(Color(red: 1, green: 0.52, blue: 0.025).opacity(0.8), lineWidth: 4)
-                                .blur(radius: 3)
-                        }
                         shape.strokeBorder(
-                            LinearGradient(colors: [Color(red: 1, green: 0.97, blue: 0.69),
-                                                    Color(red: 1, green: 0.75, blue: 0.08),
-                                                    Color(red: 1, green: 0.89, blue: 0.38)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing),
-                            lineWidth: 1.65
+                            LinearGradient(colors: [
+                                Color(red: 0.52, green: 0.34, blue: 0.12),
+                                Color(red: 0.91, green: 0.73, blue: 0.31),
+                                Color(red: 0.48, green: 0.31, blue: 0.11),
+                                Color(red: 0.97, green: 0.88, blue: 0.59)
+                            ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                            lineWidth: 2.3
+                        )
+                        shape.inset(by: 2).strokeBorder(
+                            Color(red: 0.97, green: 0.88, blue: 0.59).opacity(0.55), lineWidth: 0.55
+                        )
+                        shape.strokeBorder(
+                            LinearGradient(stops: [
+                                .init(color: Color(red: 0.62, green: 0.45, blue: 0.19), location: 0),
+                                .init(color: Color(red: 0.99, green: 0.92, blue: 0.71), location: 0.22),
+                                .init(color: Color(red: 0.59, green: 0.42, blue: 0.17), location: 0.31),
+                                .init(color: Color(red: 0.91, green: 0.73, blue: 0.35), location: 0.66),
+                                .init(color: Color(red: 0.98, green: 0.9, blue: 0.66), location: 0.83),
+                                .init(color: Color(red: 0.52, green: 0.34, blue: 0.12), location: 1)
+                            ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                            lineWidth: contrast == .increased ? 1.7 : 0.9
                         )
                         PrecisionActivityFasteners()
                     }

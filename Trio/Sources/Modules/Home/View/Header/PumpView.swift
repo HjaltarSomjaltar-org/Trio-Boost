@@ -38,7 +38,14 @@ struct PumpView: View {
                     .multilineTextAlignment(.center).frame(maxWidth: /*@START_MENU_TOKEN@*/ .infinity/*@END_MENU_TOKEN@*/)
             }.frame(maxWidth: 100)
         } else {
-            VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .center, spacing: 5) {
+                if reservoir != nil || !battery.isEmpty {
+                    PrecisionPumpGlyph()
+                        .foregroundStyle(reservoir.map { $0 > 30 ? Color.primary : reservoirColor } ?? Color.primary)
+                        .frame(width: 25, height: 31)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 4) {
                 if reservoir == nil && battery.isEmpty {
                     VStack(alignment: .center, spacing: 12) {
                         HStack(spacing: 4) {
@@ -58,14 +65,10 @@ struct PumpView: View {
                     .frame(alignment: .top)
                 }
                 if let reservoir = reservoir {
-                    HStack(spacing: 4) {
-                        Image(systemName: "cross.vial")
-                            .font(.callout)
-                            .foregroundStyle(colorScheme == .dark && reservoir > 30 ? BlackGoldChrome.gold : reservoirColor)
-
+                    HStack(spacing: 2) {
                         if reservoir == 0xDEAD_BEEF {
                             Text("50+ " + String(localized: "U", comment: "Insulin unit"))
-                                .font(.callout)
+                                .font(.subheadline)
                                 .fontWeight(.bold)
                                 .fontDesign(.rounded)
                                 .lineLimit(1)
@@ -82,18 +85,7 @@ struct PumpView: View {
                                 .minimumScaleFactor(0.72)
                         }
                     }
-                    .padding(.vertical, 2)
-                    .padding(.horizontal, 4)
                     .foregroundStyle(colorScheme == .dark && reservoir > 30 ? Color.white : reservoirColor)
-                    .background(PrecisionBezel(cut: 5).fill(Color.black.opacity(colorScheme == .dark ? 1 : 0)))
-                    .overlay {
-                        if colorScheme == .dark && reservoir > 30 {
-                            BlackGoldRim(shape: PrecisionBezel(cut: 5))
-                        } else {
-                            PrecisionBezel(cut: 5)
-                                .strokeBorder(reservoirColor.opacity(0.8), lineWidth: 1.2)
-                        }
-                    }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Reservoir"))
                     .accessibilityValue(Text(reservoirAccessibilityValue))
@@ -115,21 +107,23 @@ struct PumpView: View {
                 if let date = expiresAtDate {
                     PatchTimer(forDate: date)
                 }
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 
     @ViewBuilder private func PatchTimer(forDate date: Date) -> some View {
         HStack(spacing: 4) {
             Image(systemName: hourglassIcon)
-                .font(.callout)
+                .font(.caption2)
                 .foregroundStyle(timerColor, timerColorSecondary)
                 .symbolRenderingMode(.palette)
 
             let remainingTimeString = remainingTimeString(time: date.timeIntervalSince(timerDate))
 
             Text(remainingTimeString)
-                .font(date.timeIntervalSince(timerDate) > 0 ? .callout : .subheadline)
+                .font(date.timeIntervalSince(timerDate) > 0 ? .caption2 : .caption)
                 .fontWeight(.bold)
                 .fontDesign(.rounded)
                 .lineLimit(2)
@@ -295,3 +289,33 @@ struct PumpView: View {
 //        pumpStatusHighlightMessage: .constant(nil)
 //    )
 // }
+
+/// Original-pump-inspired double outline, drawn natively; not a new icon asset
+/// or a representation of reservoir quantity.
+private struct PrecisionPumpGlyph: View {
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 1.15))
+                    .frame(width: w * 0.79, height: h * 0.72)
+                    .offset(x: 0, y: h * 0.22)
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 1.35))
+                    .frame(width: w * 0.85, height: h * 0.67)
+                    .offset(x: w * 0.13, y: h * 0.07)
+                RoundedRectangle(cornerRadius: 2.5)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 1.0))
+                    .frame(width: w * 0.62, height: h * 0.43)
+                    .offset(x: w * 0.24, y: h * 0.18)
+                RoundedRectangle(cornerRadius: 1)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 0.9))
+                    .frame(width: w * 0.23, height: h * 0.13)
+                    .offset(x: w * 0.43, y: 0)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}

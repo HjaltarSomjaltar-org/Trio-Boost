@@ -26,7 +26,7 @@ struct FeatureSettingsView: BaseView {
                     Text("Remote Control").navigationLink(to: .remoteControlConfig, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(
                 header: Text("Trio Personalization"),
@@ -35,7 +35,7 @@ struct FeatureSettingsView: BaseView {
                     Text("App Icons").navigationLink(to: .iconConfig, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(
                 header: Text("Anonymized Data Sharing"),
@@ -43,7 +43,7 @@ struct FeatureSettingsView: BaseView {
                     Text("App Diagnostics").navigationLink(to: .appDiagnostics, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(
                 header: Text("Boost (V6)"),
@@ -58,7 +58,7 @@ struct FeatureSettingsView: BaseView {
                     }
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             if state.boostMode != .off {
                 // Essentials at top level — mirrors the AAPS Boost V6 screen. Everything else is
@@ -81,7 +81,7 @@ struct FeatureSettingsView: BaseView {
                         isOn: $state.boostAllowWithHighTt
                     )
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
 
                 Section(
                     header: Text("Boost Night Mode"),
@@ -98,7 +98,7 @@ struct FeatureSettingsView: BaseView {
                         )
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
 
                 Section {
                     // A view of its own that observes the state model: a destination built inline
@@ -108,11 +108,17 @@ struct FeatureSettingsView: BaseView {
                         Text("Advanced Boost Settings")
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
             }
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark {
+                PrecisionSettingsBackdrop()
+            } else {
+                appState.trioBackgroundColor(for: colorScheme)
+            }
+        }
         .navigationTitle("Feature Settings")
         .navigationBarTitleDisplayMode(.automatic)
         // Wire the StateModel to the resolver so subscribe() runs and the Boost setting
@@ -151,7 +157,7 @@ private struct BoostAdvancedSettingsView: View {
                     BoostInfoText(BoostSettingInfo.rerunAutoConfig)
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(
                 header: Text("Latest Boost cycle"),
@@ -164,7 +170,7 @@ private struct BoostAdvancedSettingsView: View {
                     Text(line).font(.footnote)
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
             // Reloaded each minute: a loop can mark its dose given after the screen opens, and new loops arrive.
             .task {
                 while !Task.isCancelled {
@@ -187,7 +193,7 @@ private struct BoostAdvancedSettingsView: View {
                     value: $state.boostScale, range: 0.1 ... 3, step: 0.1
                 )
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(header: Text("Dosing (advanced)")) {
                 BoostSliderRow(
@@ -246,7 +252,7 @@ private struct BoostAdvancedSettingsView: View {
                     value: $state.boostV5TrancheThreshold, range: 0.2 ... 0.8, step: 0.01
                 )
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(
                 header: Text("Boost Night Mode — timing & gating"),
@@ -291,7 +297,7 @@ private struct BoostAdvancedSettingsView: View {
                     value: $state.boostSleepInSteps, range: 0 ... 1000, step: 50
                 )
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(header: Text("Boost V6 Pre-Meal")) {
                 BoostToggleRow(title: "Enabled", info: BoostSettingInfo.preMeal, isOn: $state.boostV6PreMealEnabled)
@@ -306,7 +312,7 @@ private struct BoostAdvancedSettingsView: View {
                     )
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(header: Text("Boost Exercise — Steps")) {
                 BoostSliderRow(
@@ -338,7 +344,7 @@ private struct BoostAdvancedSettingsView: View {
                     value: $state.boostInactivityPct, range: 100 ... 200, step: 5
                 )
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(header: Text("Boost Exercise — Heart Rate")) {
                 BoostToggleRow(
@@ -364,7 +370,7 @@ private struct BoostAdvancedSettingsView: View {
                     )
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(header: Text("Boost Post-Exercise")) {
                 BoostToggleRow(
@@ -390,10 +396,16 @@ private struct BoostAdvancedSettingsView: View {
                     )
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark {
+                PrecisionSettingsBackdrop()
+            } else {
+                appState.trioBackgroundColor(for: colorScheme)
+            }
+        }
         .navigationTitle("Advanced Boost")
         .navigationBarTitleDisplayMode(.automatic)
         .sheet(isPresented: $showAutoConfig) {

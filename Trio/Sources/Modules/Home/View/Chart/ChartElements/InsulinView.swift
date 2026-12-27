@@ -10,6 +10,7 @@ struct InsulinView: ChartContent {
     let bolusDisplayThreshold: BolusDisplayThreshold
     var plotWidth: CGFloat = 0
     var plotDuration: TimeInterval = 0
+    var timelineLanes: Int = 0
 
     var body: some ChartContent {
         drawBoluses()
@@ -23,13 +24,13 @@ struct InsulinView: ChartContent {
         let sorted = insulinData.sorted {
             ($0.timestamp ?? .distantPast) < ($1.timestamp ?? .distantPast)
         }
-        var ends = Array(repeating: -Double.infinity, count: 7)
+        var ends = Array(repeating: -Double.infinity, count: max(1, timelineLanes > 0 ? timelineLanes : 7))
         var lanes: [NSManagedObjectID: Int] = [:]
         for insulin in sorted {
             guard let date = insulin.timestamp, let amount = insulin.bolus?.amount,
                   amount.decimalValue != 0, amount.decimalValue >= bolusDisplayThreshold.rawValue else { continue }
             let label = amount.decimalValue.formatted(.insulin)
-            let halfWidth = max(15, Double(label.count) * 3.2 + 3) * secondsPerPoint
+            let halfWidth = max(15, Double(label.count + (timelineLanes > 0 ? 2 : 0)) * 3.2 + 3) * secondsPerPoint
             let time = date.timeIntervalSince1970
             let start = time - halfWidth
             // At extreme zoom-out all lanes may be occupied. Reuse the earliest cleared
@@ -46,13 +47,30 @@ struct InsulinView: ChartContent {
         let lanes = annotationLanes()
         return ForEach(insulinData) { insulin in
             let amount = insulin.bolus?.amount ?? 0 as NSDecimalNumber
-            let bolusDate = insulin.timestamp ?? Date()
+            let bolusDate = insulin.timestamp ?? Date.distantPast
             let isExternal = insulin.bolus?.isExternal == true
             // Exactly the V5 dose-dependent ramp for pump-delivered boluses.
             // Externally administered insulin keeps the V5 purple identity.
             let bolusColor = isExternal ? Color.purple : DarkFirePalette.tbr(amount.doubleValue)
 
-            if amount != 0, let glucose = MainChartHelper.timeToNearestGlucose(
+            if timelineLanes > 0, amount != 0, insulin.timestamp != nil {
+                let lane = Double(lanes[insulin.objectID] ?? 0) + 1
+                PointMark(x: .value("Time", bolusDate, unit: .second), y: .value("Lane", lane))
+                    .symbol {
+                        Image(systemName: isExternal ? "rhombus.fill" : "diamond.fill")
+                            .font(.system(size: 6, weight: .semibold))
+                            .foregroundStyle(bolusColor)
+                    }
+                    .annotation(position: .bottom, spacing: 1) {
+                        if amount.decimalValue >= bolusDisplayThreshold.rawValue {
+                            Text(amount.decimalValue.formatted(.insulin) + " U")
+                                .font(.system(size: 8, weight: .medium))
+                                .monospacedDigit()
+                                .foregroundStyle(Color.primary)
+                                .fixedSize()
+                        }
+                    }
+            } else if amount != 0, insulin.timestamp != nil, let glucose = MainChartHelper.timeToNearestGlucose(
                 glucoseValues: glucoseData,
                 time: bolusDate.timeIntervalSince1970
             )?.glucose {

@@ -42,6 +42,7 @@ extension MainChartCanvas {
             .chartXAxis { mainChartXAxis } // grid lines only; hour labels render once, on the bottom pane
             .chartYAxis(.hidden)
             .chartYScale(domain: 0 ... basalDomainMax)
+            .chartOverlay { proxy in precisionPlotFrame(proxy, pane: "basal") }
         }
     }
 
@@ -49,7 +50,10 @@ extension MainChartCanvas {
     @MainActor func recomputeBasalDomainMax() {
         let tempMax = preparedTempBasals.lazy.map(\.rate).max() ?? 0
         let profileMax = basalProfiles.lazy.map(\.amount).max() ?? 0
-        basalDomainMax = max(tempMax, profileMax, 0.1)
+        let maximum = max(tempMax, profileMax, 0.1)
+        // The same domain is sent back to the pinned axis; round up only to
+        // a readable increment, never clipping any delivered rate.
+        basalDomainMax = ceil(maximum * 10) / 10
     }
 
     /// To be used instead of "now" for basal calculations so we can skip
@@ -74,8 +78,8 @@ extension MainChartCanvas {
             ).foregroundStyle(
                 .linearGradient(
                     colors: [
-                        Color.insulin.opacity(0.6),
-                        Color.insulin.opacity(0.1)
+                        Color.insulin.opacity(0.44),
+                        Color.insulin.opacity(0.035)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -84,11 +88,11 @@ extension MainChartCanvas {
                 .opacity(basal.isScheduled ? 0.5 : 1)
 
             LineMark(x: .value("Start Date", basal.start), y: .value("Amount", basal.rate))
-                .lineStyle(.init(lineWidth: 1)).foregroundStyle(Color.insulin)
+                .lineStyle(.init(lineWidth: 1.6)).foregroundStyle(Color.insulin)
                 .opacity(basal.isScheduled ? 0.5 : 1)
 
             LineMark(x: .value("End Date", basal.end), y: .value("Amount", basal.rate))
-                .lineStyle(.init(lineWidth: 1)).foregroundStyle(Color.insulin)
+                .lineStyle(.init(lineWidth: 1.6)).foregroundStyle(Color.insulin)
                 .opacity(basal.isScheduled ? 0.5 : 1)
         }
     }

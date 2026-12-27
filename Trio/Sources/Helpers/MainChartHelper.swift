@@ -162,7 +162,7 @@ extension MainChartCanvas {
                 Date(timeIntervalSince1970: TimeInterval(NSDate().timeIntervalSince1970)),
                 unit: .second
             )
-        ).lineStyle(.init(lineWidth: 2, dash: [3])).foregroundStyle(Color(.systemGray2))
+        ).lineStyle(.init(lineWidth: 0.8, dash: [3, 3])).foregroundStyle(Color(.systemGray2).opacity(0.65))
     }
 
     /// High and low threshold lines. Horizontal rules span the whole x-domain, so they stay
@@ -232,7 +232,7 @@ extension MainChartCanvas {
     var mainChartXAxis: some AxisContent {
         AxisMarks(values: hourAxisMarks(over: windowStart ... windowEnd)) { _ in
             if displayXgridLines {
-                AxisGridLine(stroke: .init(lineWidth: 0.5, dash: [2, 3]))
+                AxisGridLine(stroke: .init(lineWidth: 0.5)).foregroundStyle(Color.secondary.opacity(0.24))
             } else {
                 AxisGridLine(stroke: .init(lineWidth: 0, dash: [2, 3]))
             }
@@ -245,7 +245,7 @@ extension MainChartCanvas {
     var basalChartXAxis: some AxisContent {
         AxisMarks(preset: .aligned, values: hourAxisMarks(over: windowStart ... windowEnd)) { value in
             if displayXgridLines {
-                AxisGridLine(stroke: .init(lineWidth: 0.5, dash: [2, 3]))
+                AxisGridLine(stroke: .init(lineWidth: 0.5)).foregroundStyle(Color.secondary.opacity(0.24))
             } else {
                 AxisGridLine(stroke: .init(lineWidth: 0, dash: [2, 3]))
             }
@@ -271,7 +271,7 @@ extension MainChartCanvas {
         let domain = combinedYDomain()
         return AxisMarks(position: .trailing, values: [domain.lowerBound, domain.upperBound]) { _ in
             if displayYgridLines {
-                AxisGridLine(stroke: .init(lineWidth: 0.5, dash: [2, 3]))
+                AxisGridLine(stroke: .init(lineWidth: 0.5)).foregroundStyle(Color.secondary.opacity(0.24))
             } else {
                 AxisGridLine(stroke: .init(lineWidth: 0, dash: [2, 3]))
             }

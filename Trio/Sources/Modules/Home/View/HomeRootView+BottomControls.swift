@@ -600,11 +600,14 @@ extension Home.RootView {
         let tirString = hasData
             ? (stats.inRangePct / 100).formatted(.upToOneDecimalPercent)
             : "--"
+        let lowPct = stats.veryLowPct + stats.lowPct
+        let highPct = stats.highPct + stats.veryHighPct
+        // Actual stats, in the order of the approved instrument face:
+        // in range, above range, below range.
         let segments: [(color: Color, fraction: CGFloat)] = hasData ? [
-            (.red, CGFloat(stats.veryLowPct / 100)),
-            (.orange, CGFloat(stats.lowPct / 100)),
-            (colorScheme == .dark ? Color(red: 0.025, green: 0.90, blue: 0.27) : .loopGreen, CGFloat(stats.inRangePct / 100)),
-            (colorScheme == .dark ? Color(red: 0.90, green: 0.03, blue: 0.92) : .purple, CGFloat((stats.highPct + stats.veryHighPct) / 100))
+            (.loopGreen, CGFloat(stats.inRangePct / 100)),
+            (.loopYellow, CGFloat(highPct / 100)),
+            (.loopRed, CGFloat(lowPct / 100))
         ] : [(Color.secondary.opacity(0.3), 1)]
 
         Button {
@@ -632,9 +635,31 @@ extension Home.RootView {
                                     .lineLimit(1).minimumScaleFactor(0.65)
                             }
                             .layoutPriority(1)
-                            statsDistributionBar(segments)
-                                .frame(height: 12)
-                                .frame(maxWidth: .infinity)
+                            VStack(spacing: 4) {
+                                statsDistributionBar(segments)
+                                    .frame(height: 9)
+                                if hasData {
+                                    HStack(spacing: 3) {
+                                        Text((stats.inRangePct / 100).formatted(.upToOneDecimalPercent))
+                                            .foregroundStyle(Color.loopGreen)
+                                        Spacer(minLength: 0)
+                                        Text((highPct / 100).formatted(.upToOneDecimalPercent))
+                                            .foregroundStyle(Color.loopYellow)
+                                        Spacer(minLength: 0)
+                                        Text((lowPct / 100).formatted(.upToOneDecimalPercent))
+                                            .foregroundStyle(Color.loopRed)
+                                    }
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.6)
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(hasData
+                                ? "In range \(tirString), above range \((highPct / 100).formatted(.upToOneDecimalPercent)), below range \((lowPct / 100).formatted(.upToOneDecimalPercent))"
+                                : "No glucose statistics"))
                         }
                     case .distributionBar:
                         VStack(alignment: .leading, spacing: 6) {
@@ -850,6 +875,18 @@ extension Home.RootView {
         settingsPath.append(SearchResultTarget(screen: .tidepoolConfig, scrollLabel: "Tidepool Integration".localized))
     }
 
+    /// The original multi-use warnings remain above the statistics rather than
+    /// hiding TIR on this dashboard. Respect an explicitly hidden stats face.
+    var precisionHasExtraStatsRow: Bool {
+        multiUsePanelState != .stats
+            && (state.settingsManager?.settings.homeStatsPanelFace ?? .timeInRange) != .hidden
+    }
+
+    var precisionBottomZoneHeight: CGFloat {
+        HomeLayout.bottomZoneHeight + (precisionHasExtraStatsRow
+            ? HomeLayout.statsBannerHeight + HomeLayout.bottomZonePadding : 0)
+    }
+
     /// Bottom-anchored fixed zone: adjustment/bolus panel above the stats banner.
     @ViewBuilder func bottomControls() -> some View {
         VStack(spacing: HomeLayout.bottomZonePadding) {
@@ -865,6 +902,11 @@ extension Home.RootView {
 
             multiUsePanel()
                 .frame(height: HomeLayout.statsBannerHeight)
+
+            if precisionHasExtraStatsRow {
+                statsBanner()
+                    .frame(height: HomeLayout.statsBannerHeight)
+            }
         }
         .padding(.vertical, HomeLayout.bottomZonePadding)
     }

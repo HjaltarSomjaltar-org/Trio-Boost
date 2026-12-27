@@ -2,14 +2,14 @@ import SwiftUI
 
 /// Black Gold decorative colors. Never use these for a glucose, dose or device-state readout.
 enum BlackGoldChrome {
-    static let charcoal = Color(red: 0.045, green: 0.025, blue: 0.004)
-    static let highlight = Color(red: 1, green: 0.97, blue: 0.69)
-    static let champagne = Color(red: 1, green: 0.80, blue: 0.20)
-    static let bronze = Color(red: 0.82, green: 0.39, blue: 0.015)
-    static let smokedTop = Color(red: 0.022, green: 0.014, blue: 0.003)
+    static let charcoal = Color(white: 0.045)
+    static let highlight = Color(red: 0.99, green: 0.92, blue: 0.71)
+    static let champagne = Color(red: 0.83, green: 0.67, blue: 0.34)
+    static let bronze = Color(red: 0.53, green: 0.35, blue: 0.12)
+    static let smokedTop = Color(white: 0.035)
     static let smokedBottom = Color.black
-    static let gold = Color(red: 1, green: 0.75, blue: 0.08)
-    static let ember = Color(red: 1, green: 0.49, blue: 0.015)
+    static let gold = Color(red: 0.92, green: 0.73, blue: 0.30)
+    static let ember = Color(red: 0.62, green: 0.41, blue: 0.13)
 
     static func metal(in scheme: ColorScheme) -> LinearGradient {
         LinearGradient(
@@ -22,7 +22,7 @@ enum BlackGoldChrome {
 
     static var buttonMetal: LinearGradient {
         LinearGradient(
-            colors: [highlight, Color(red: 1, green: 0.84, blue: 0.23), gold, ember, highlight],
+            colors: [highlight, champagne, gold, bronze, champagne],
             startPoint: .topLeading, endPoint: .bottomTrailing
         )
     }
@@ -60,12 +60,12 @@ struct PrecisionBezel: InsettableShape {
 struct PrecisionBrushedMetal: View {
     var body: some View {
         Canvas { context, size in
-            for index in stride(from: -Int(size.height), through: Int(size.width), by: 3) {
+            for index in stride(from: -Int(size.height), through: Int(size.width), by: 2) {
                 let x = CGFloat(index)
                 var line = Path()
                 line.move(to: CGPoint(x: x, y: size.height))
                 line.addLine(to: CGPoint(x: x + size.height, y: 0))
-                context.stroke(line, with: .color(.white.opacity(index.isMultiple(of: 9) ? 0.063 : 0.025)), lineWidth: 0.5)
+                context.stroke(line, with: .color(.white.opacity(index.isMultiple(of: 10) ? 0.032 : 0.012)), lineWidth: 0.5)
             }
         }
         .allowsHitTesting(false)
@@ -106,26 +106,26 @@ struct BlackGoldRim<S: InsettableShape>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let line: CGFloat = contrast == .increased ? 2 : 1.65
+        let line: CGFloat = contrast == .increased ? 1.8 : 1.05
         ZStack {
             if colorScheme == .dark {
-                if contrast != .increased && !reduceTransparency {
-                    shape.strokeBorder(BlackGoldChrome.ember.opacity(0.64 * intensity), lineWidth: 5)
-                        .blur(radius: 5)
-                    shape.strokeBorder(BlackGoldChrome.gold.opacity(0.80 * intensity), lineWidth: 2.8)
-                        .blur(radius: 1.7)
-                }
+                // Reflected metal, not a neon halo. Short, narrow specular highlights
+                // form the machined edge; the dark sections are the actual bevel.
                 shape.strokeBorder(
                     LinearGradient(
                         stops: [
-                            .init(color: BlackGoldChrome.highlight, location: 0),
-                            .init(color: BlackGoldChrome.gold, location: 0.23),
-                            .init(color: Color(red: 1, green: 0.96, blue: 0.71), location: 0.47),
-                            .init(color: BlackGoldChrome.gold, location: 0.66),
-                            .init(color: BlackGoldChrome.highlight, location: 0.84),
-                            .init(color: BlackGoldChrome.ember, location: 1)
+                            .init(color: BlackGoldChrome.bronze, location: 0),
+                            .init(color: BlackGoldChrome.champagne, location: 0.13),
+                            .init(color: BlackGoldChrome.highlight, location: 0.20),
+                            .init(color: BlackGoldChrome.bronze, location: 0.26),
+                            .init(color: BlackGoldChrome.gold, location: 0.49),
+                            .init(color: BlackGoldChrome.highlight, location: 0.56),
+                            .init(color: BlackGoldChrome.bronze, location: 0.63),
+                            .init(color: BlackGoldChrome.champagne, location: 0.81),
+                            .init(color: BlackGoldChrome.highlight, location: 0.90),
+                            .init(color: BlackGoldChrome.bronze, location: 1)
                         ], startPoint: .topLeading, endPoint: .bottomTrailing
-                    ).opacity(contrast == .increased ? 1 : max(0.75, intensity)),
+                    ).opacity(contrast == .increased ? 1 : max(0.65, intensity)),
                     lineWidth: line
                 )
             } else {
@@ -165,18 +165,18 @@ struct BlackGoldRibbon: View {
             BlackGoldRibbonShape()
                 .fill(
                     LinearGradient(
-                        colors: [.clear, BlackGoldChrome.bronze.opacity(0.22), BlackGoldChrome.gold.opacity(0.85), BlackGoldChrome.ember.opacity(0.18), .black],
+                        colors: [.clear, BlackGoldChrome.bronze.opacity(0.12), BlackGoldChrome.gold.opacity(0.34), BlackGoldChrome.ember.opacity(0.08), .black],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     )
                 )
             BlackGoldRibbonShape(edgeOnly: true)
-                .stroke(BlackGoldChrome.ember.opacity(0.65), lineWidth: 7)
-                .blur(radius: 8)
+                .stroke(BlackGoldChrome.champagne.opacity(0.16), lineWidth: 2)
+                .blur(radius: 2.5)
             BlackGoldRibbonShape(edgeOnly: true)
                 .stroke(
                     LinearGradient(colors: [.clear, BlackGoldChrome.ember, BlackGoldChrome.highlight, BlackGoldChrome.gold, .clear],
                                    startPoint: .leading, endPoint: .trailing),
-                    lineWidth: 1.6
+                    lineWidth: 0.9
                 )
         }
         .clipped()
@@ -358,21 +358,24 @@ struct BlackGoldInstrumentPlate: View {
             ZStack {
                 shape.fill(Color.black)
                 if !quiet && contrast != .increased && !reduceTransparency {
-                    shape.fill(LinearGradient(colors: [Color(white: 0.13), .black, Color(white: 0.10)],
-                                              startPoint: .topLeading, endPoint: .bottomTrailing))
+                    shape.fill(LinearGradient(
+                        colors: [Color(white: 0.105), Color(white: 0.032), Color(white: 0.018), Color(white: 0.09)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
                     PrecisionBrushedMetal().clipShape(shape)
-
-                    shape.fill(
-                        RadialGradient(colors: [BlackGoldChrome.ember.opacity(0.44), BlackGoldChrome.gold.opacity(0.11), .clear],
-                                       center: .topLeading, startRadius: 0, endRadius: 72)
-                    )
-                    shape.fill(
-                        RadialGradient(colors: [BlackGoldChrome.gold.opacity(0.30), .clear],
-                                       center: .bottomTrailing, startRadius: 0, endRadius: 64)
-                    )
+                    shape.fill(LinearGradient(colors: [.clear, Color.white.opacity(0.055), .clear],
+                                              startPoint: .leading, endPoint: .trailing))
                 }
-                shape.strokeBorder(BlackGoldChrome.bronze.opacity(0.65), lineWidth: 4.5)
-                shape.inset(by: 3.2).strokeBorder(BlackGoldChrome.highlight.opacity(0.70), lineWidth: 0.85)
+                let wideBevel: CGFloat = radius >= 16 ? 2.5 : 1.2
+                shape.strokeBorder(
+                    LinearGradient(colors: [BlackGoldChrome.bronze, BlackGoldChrome.gold, BlackGoldChrome.bronze,
+                                            BlackGoldChrome.champagne, BlackGoldChrome.bronze],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: wideBevel
+                )
+                if radius >= 16 {
+                    shape.inset(by: 2.2).strokeBorder(BlackGoldChrome.highlight.opacity(0.45), lineWidth: 0.55)
+                }
                 BlackGoldRim(shape: shape)
                 if radius >= 16 { PrecisionFasteners() }
             }
@@ -383,5 +386,47 @@ struct BlackGoldInstrumentPlate: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+/// Satin graphite on the native settings rows. The Form still owns its
+/// clipping, separators, controls, navigation, and accessibility behavior.
+struct PrecisionSettingsRow: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if colorScheme == .dark && contrast != .increased && !reduceTransparency {
+            ZStack {
+                LinearGradient(colors: [Color(white: 0.11), Color(white: 0.065), Color(white: 0.10)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                PrecisionBrushedMetal()
+            }
+            .overlay(alignment: .leading) {
+                Rectangle().fill(BlackGoldChrome.champagne.opacity(0.65)).frame(width: 0.8)
+            }
+            .overlay(alignment: .trailing) {
+                Rectangle().fill(BlackGoldChrome.bronze.opacity(0.72)).frame(width: 0.8)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        } else {
+            Color.chart
+        }
+    }
+}
+
+struct PrecisionSettingsBackdrop: View {
+    var body: some View {
+        ZStack {
+            Color.black
+            LinearGradient(colors: [Color(white: 0.065), .black, Color(white: 0.045)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            PrecisionBrushedMetal().opacity(0.55)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
