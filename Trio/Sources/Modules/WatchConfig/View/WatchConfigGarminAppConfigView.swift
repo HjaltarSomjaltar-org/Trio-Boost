@@ -13,58 +13,6 @@ struct WatchConfigGarminAppConfigView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(AppState.self) var appState
 
-    @ViewBuilder private func precisionActivityStatus(now: Date) -> some View {
-        let nowMs = now.timeIntervalSince1970 * 1000
-        let store = GarminActivityStore.shared
-        let age = store.ageMs(nowMs: nowMs)
-        let hr = store.heartRate(sinceMs: nowMs - GarminActivityStore.freshMs, nowMs: nowMs).last
-        let usable = store.stepsUsable(nowMs: nowMs)
-        VStack(alignment: .leading, spacing: 8) {
-            if state.garminSettings.watchface != .boost {
-                Label("Select the Boost watchface", systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.orange)
-            } else if !state.garminSettings.isWatchfaceDataEnabled {
-                Label("Watchface data is disabled", systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.orange)
-            } else {
-                Label(store.isLive(nowMs: nowMs) ? "Receiving step data" : "No fresh step data",
-                      systemImage: store.isLive(nowMs: nowMs) ? "checkmark.circle" : "clock")
-                    .foregroundStyle(store.isLive(nowMs: nowMs) ? Color.loopGreen : Color.orange)
-            }
-            HStack {
-                Text("Last step message")
-                Spacer()
-                if let age, age >= 0 {
-                    Text((age / 60000).formatted(.number.precision(.fractionLength(0))) + " min ago")
-                } else if age != nil {
-                    Text("Watch clock ahead")
-                } else {
-                    Text("Not received")
-                }
-            }
-            HStack {
-                Text("Recent heart rate")
-                Spacer()
-                if let hr {
-                    Text(hr.value.formatted(.number.precision(.fractionLength(0))) + " bpm")
-                } else {
-                    Text("Not received")
-                }
-            }
-            HStack {
-                Text("Steps usable by Boost")
-                Spacer()
-                Text(usable ? "Yes" : "No").foregroundStyle(usable ? Color.loopGreen : Color.secondary)
-            }
-            if !usable {
-                Text("Boost requires fresh heart rate and an uninterrupted hour of step data. The original safety checks remain active.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .font(.subheadline)
-        .monospacedDigit()
-    }
-
     var body: some View {
         Form {
             // MARK: - Watchface Selection Section
@@ -145,23 +93,6 @@ struct WatchConfigGarminAppConfigView: View {
                     }.padding(.bottom)
                 }
             ).listRowBackground(PrecisionSettingsRow())
-
-            Section {
-                TimelineView(.periodic(from: .now, by: 15)) { context in
-                    precisionActivityStatus(now: context.date)
-                }
-
-                Button("Refresh Garmin connection") {
-                    state.refreshGarminRegistration()
-                }
-                .disabled(state.devices.isEmpty || !state.garminSettings.isWatchfaceDataEnabled)
-                Text("Re-registers the current Garmin device without changing Boost settings.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("Boost Garmin Activity")
-            }
-            .listRowBackground(PrecisionSettingsRow())
 
             // MARK: - Datafield Selection Section
 
