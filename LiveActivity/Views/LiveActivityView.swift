@@ -145,37 +145,125 @@ struct LiveActivityView: View {
             && items.allSatisfy { ordinarySlots.contains($0) }
     }
 
-    var body: some View {
-        if isWatchOS, context.state.useDetailedViewWatchOS {
-            VStack {
-                HStack {
-                    LiveActivityBGLabelWatchView(context: context, glucoseColor: glucoseColor)
-                    Spacer()
-                    LiveActivityIOBLabelWatchView(context: context, additionalState: context.state.detailedViewState)
-                    Spacer()
-                    LiveActivityUpdatedLabelView(context: context, isDetailedLayout: true)
-                }
-                LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
-                    .frame(maxWidth: UIScreen.main.bounds.width * 0.9)
+    // The small ActivityFamily is shared by CarPlay and the Apple Watch Smart Stack.
+    // Keep the existing glucose, insulin and timestamp semantics and fit the chart
+    // to the available host width rather than to the iPhone's screen width.
+    private var precisionSmallHeader: some View {
+        HStack(spacing: 3) {
+            Text(context.state.bg)
+                .font(.system(size: 21, weight: .heavy))
+                .monospacedDigit()
+                .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
+                .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.65))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if let trend = context.state.direction {
+                Text(trend)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
-            .addLiveActivityModifiers(isWatchOS: true)
+            Text(context.state.change)
+                .font(.system(size: 14, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
+                .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Spacer(minLength: 4)
+            LiveActivityUpdatedLabelView(context: context, isDetailedLayout: true)
+        }
+        .lineLimit(1)
+        .layoutPriority(2)
+    }
+
+    private var precisionSmallMetrics: some View {
+        HStack(spacing: 5) {
+            HStack(spacing: 3) {
+                Text("IOB")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white)
+                LiveActivityIOBLabelWatchView(context: context, additionalState: context.state.detailedViewState)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Rectangle()
+                .fill(Color(red: 0.79, green: 0.61, blue: 0.26).opacity(0.75))
+                .frame(width: 0.8, height: 12)
+                .accessibilityHidden(true)
+            LiveActivityTBRLabelView(context: context, inline: true)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .layoutPriority(2)
+    }
+
+    private func precisionSmallCard<Content: View>(_ content: Content) -> some View {
+        content
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(Color.white)
+            .background(Color.black)
+            .overlay {
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.58, green: 0.39, blue: 0.13),
+                                Color(red: 0.98, green: 0.86, blue: 0.52),
+                                Color(red: 0.72, green: 0.49, blue: 0.19)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.3
+                    )
+                    .padding(1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .environment(\.colorScheme, .dark)
+            .privacySensitive()
+            .activityBackgroundTint(.black)
+    }
+
+    var body: some View {
+        if isWatchOS, context.state.isInitialState {
+            precisionSmallCard(
+                Text("Live Activity Expired. Open Trio to Refresh")
+                    .font(.callout.weight(.semibold))
+                    .minimumScaleFactor(0.65)
+            )
+        } else if isWatchOS, context.state.useDetailedViewWatchOS {
+            precisionSmallCard(
+                VStack(spacing: 2) {
+                    precisionSmallHeader
+                    precisionSmallMetrics
+                    LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 20, maxHeight: .infinity)
+                }
+            )
 
         } else if isWatchOS {
-            HStack {
-                LiveActivityBGLabelLargeView(
-                    context: context,
-                    glucoseColor: glucoseColor
-                )
-                Spacer()
-                VStack {
-                    LiveActivityGlucoseDeltaLabelView(
+            precisionSmallCard(
+                HStack {
+                    LiveActivityBGLabelLargeView(
                         context: context,
-                        glucoseColor: .primary
+                        glucoseColor: glucoseColor
                     )
-                    LiveActivityUpdatedLabelView(context: context, isDetailedLayout: false)
+                    Spacer()
+                    VStack {
+                        LiveActivityGlucoseDeltaLabelView(
+                            context: context,
+                            glucoseColor: .primary
+                        )
+                        LiveActivityUpdatedLabelView(context: context, isDetailedLayout: false)
+                    }
                 }
-            }
-            .addLiveActivityModifiers(isWatchOS: true)
+            )
 
         } else if context.state.isInitialState {
             Text("Live Activity Expired. Open Trio to Refresh")
