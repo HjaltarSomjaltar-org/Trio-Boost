@@ -79,12 +79,12 @@ extension Home {
             // Fixed dashboard budget. The narrow info rail sits ABOVE the
             // plotting area, instead of obscuring real basal/forecast points.
             let chartHeight = max(
-                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - HomeLayout.bottomZoneHeight,
+                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - precisionBottomZoneHeight,
                 HomeLayout.chartMinHeight
             )
             let panelWidth = max(geo.size.width - 16, 1)
             let plotWidth = max(panelWidth - 12, 1)
-            let railHeight: CGFloat = 34
+            let railHeight: CGFloat = 32
             let plotHeight = max(chartHeight - railHeight - 8 - 3, 1)
 
             if chartHeight < 195 {
@@ -196,29 +196,34 @@ extension Home {
         }
 
         @ViewBuilder func mainViewElements(_ geo: GeometryProxy) -> some View {
-            // viewport-sized content: rubber-bands for the pull-down, never scrolls
-            ScrollView(.vertical, showsIndicators: false) {
-                dashboardContent(geo)
-                    .padding(.top, isForcingLoop ? HomeLayout.refreshIndicatorHeight : 0)
-                    .animation(.easeInOut(duration: 0.25), value: isForcingLoop)
-                    .background(
-                        GeometryReader { g in
-                            Color.clear.preference(
-                                key: HomePullOffsetKey.self,
-                                value: g.frame(in: .named("homeScroll")).minY
-                            )
-                        }
-                    )
-            }
-            .coordinateSpace(name: "homeScroll")
-            .scrollBounceBehavior(.always, axes: [.vertical])
-            .modifier(HomePullOffsetReader(onChange: handlePullChange))
-            .onPreferenceChange(HomePullOffsetKey.self) { handlePullChange($0) }
-            .overlay(alignment: .top) { pullToRefreshIndicator }
-            // safe-area anchor: the tab bar can never cover the bottom controls
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            // The navigation rail and this bottom zone are ordinary layout siblings.
+            // No nested safe-area overlays can cover the TIR or warning row.
+            VStack(spacing: 0) {
+                ScrollView(.vertical, showsIndicators: false) {
+                    dashboardContent(geo)
+                        .padding(.top, isForcingLoop ? HomeLayout.refreshIndicatorHeight : 0)
+                        .animation(.easeInOut(duration: 0.25), value: isForcingLoop)
+                        .background(
+                            GeometryReader { g in
+                                Color.clear.preference(
+                                    key: HomePullOffsetKey.self,
+                                    value: g.frame(in: .named("homeScroll")).minY
+                                )
+                            }
+                        )
+                }
+                .coordinateSpace(name: "homeScroll")
+                .scrollBounceBehavior(.always, axes: [.vertical])
+                .modifier(HomePullOffsetReader(onChange: handlePullChange))
+                .onPreferenceChange(HomePullOffsetKey.self) { handlePullChange($0) }
+                .overlay(alignment: .top) { pullToRefreshIndicator }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
                 bottomControls()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { BlackGoldHomeBackdrop() }
             .background(appState.trioBackgroundColor(for: colorScheme))
             .onReceive(
@@ -260,6 +265,7 @@ extension Home {
 
                             glucoseView
                                 .frame(width: max(120, (geo.size.width - 48) * 0.43))
+                                .padding(.vertical, 7)
                                 .layoutPriority(1)
 
                             precisionHeaderDivider
@@ -296,7 +302,7 @@ extension Home {
         }
 
         private var precisionHeaderDivider: some View {
-            Rectangle().fill(BlackGoldChrome.champagne.opacity(0.68))
+            Rectangle().fill(BlackGoldChrome.champagne.opacity(0.46))
                 .frame(width: 1, height: 83)
                 .accessibilityHidden(true)
         }
@@ -357,14 +363,14 @@ extension Home {
                     }
                 }
                 .frame(width: 31, height: 30)
-                .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.55 : 0), radius: 3)
+                .shadow(color: Color.black.opacity(0.5), radius: 1)
                 .accessibilityHidden(true)
                 Text("Trio")
                     .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
                 Text("Boost")
                     .italic()
                     .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
-                    .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.48 : 0), radius: 4)
+                    .shadow(color: Color.black.opacity(0.4), radius: 1)
             }
             .font(.system(size: 25, weight: .heavy, design: .rounded))
             .minimumScaleFactor(0.75)
@@ -499,31 +505,35 @@ extension Home {
         /// but exposes a machined bottom rail instead of the native glass capsule.
         /// Reserving the rail in the safe area prevents it covering chart or controls.
         @ViewBuilder private func precisionTabBar() -> some View {
-            TabView(selection: $selectedTab) {
-                NavigationStack { mainView() }
+            VStack(spacing: 0) {
+                TabView(selection: $selectedTab) {
+                    NavigationStack { mainView() }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tabItem { Label("Home", systemImage: "house") }
+                        .tag(0)
+                    NavigationStack { History.RootView(resolver: resolver) }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tabItem { Label("History", systemImage: "chart.bar.xaxis") }
+                        .tag(1)
+                    NavigationStack { Adjustments.RootView(resolver: resolver) }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tabItem { Label("Adjust", systemImage: "slider.horizontal.3") }
+                        .tag(2)
+                    NavigationStack(path: $settingsPath) {
+                        Settings.RootView(resolver: resolver)
+                    }
                     .toolbar(.hidden, for: .tabBar)
-                    .tabItem { Label("Home", systemImage: "house") }
-                    .tag(0)
-                NavigationStack { History.RootView(resolver: resolver) }
-                    .toolbar(.hidden, for: .tabBar)
-                    .tabItem { Label("History", systemImage: "chart.bar.xaxis") }
-                    .tag(1)
-                NavigationStack { Adjustments.RootView(resolver: resolver) }
-                    .toolbar(.hidden, for: .tabBar)
-                    .tabItem { Label("Adjust", systemImage: "slider.horizontal.3") }
-                    .tag(2)
-                NavigationStack(path: $settingsPath) {
-                    Settings.RootView(resolver: resolver)
+                    .environment(settingsSearchHighlight)
+                    .tabItem { Label("Settings", systemImage: "gearshape") }
+                    .tag(3)
                 }
                 .toolbar(.hidden, for: .tabBar)
-                .environment(settingsSearchHighlight)
-                .tabItem { Label("Settings", systemImage: "gearshape") }
-                .tag(3)
-            }
-            .toolbar(.hidden, for: .tabBar)
-            .tint(Color.tabBar)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+                .tint(Color.tabBar)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
                 precisionNavigationRail
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
             }
             .blur(radius: state.waitForSuggestion ? 8 : 0)
             .onChange(of: selectedTab) {
@@ -546,7 +556,7 @@ extension Home {
                 precisionNavDivider
                 precisionTabButton("Settings", icon: "gearshape", tag: 3)
             }
-            .frame(height: 72)
+            .frame(height: 65)
             .padding(.horizontal, 7)
             .background {
                 ZStack(alignment: .bottom) {
@@ -554,12 +564,15 @@ extension Home {
                     PrecisionBrushedMetal()
                     LinearGradient(colors: [Color.white.opacity(0.055), .clear, Color.white.opacity(0.035)],
                                    startPoint: .top, endPoint: .bottom)
-                    BlackGoldRim(shape: PrecisionBezel(cut: 7))
-                    BlackGoldRibbon().rotationEffect(.degrees(180)).frame(height: 17)
+                    BlackGoldRibbon().rotationEffect(.degrees(180)).frame(height: 12)
                 }
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+            }
+            .overlay(alignment: .top) {
+                Rectangle().fill(BlackGoldChrome.champagne.opacity(0.72)).frame(height: 0.8)
+                    .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
 
@@ -761,7 +774,7 @@ extension Home {
                         BlackGoldRim(shape: PrecisionBezel(cut: 12))
                     }
                     .frame(width: 53, height: 47)
-                    .shadow(color: BlackGoldChrome.ember.opacity(colorScheme == .dark ? 0.80 : 0.12), radius: 5)
+                    .shadow(color: Color.black.opacity(0.65), radius: 2, y: 1)
                 Image(systemName: "plus")
                     .font(.system(size: 25, weight: .bold, design: .rounded))
                     .foregroundStyle(colorScheme == .dark ? Color.white : BlackGoldChrome.charcoal)

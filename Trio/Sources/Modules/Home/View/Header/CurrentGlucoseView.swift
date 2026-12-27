@@ -88,11 +88,11 @@ struct CurrentGlucoseView: View {
     }
 
     @ViewBuilder private func bobbleAndTag(triangleColor: Color) -> some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 3) {
             HStack(alignment: .center, spacing: 4) {
                 if let value = glucose.last?.glucose, isReadingFresh {
                     Text(value == 400 ? "HIGH" : Decimal(value).formatted(for: units))
-                        .font(.system(size: 55, weight: .heavy, design: .rounded))
+                        .font(.system(size: 49, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(glucoseColor(for: value))
                         .lineLimit(1)
@@ -129,18 +129,31 @@ struct CurrentGlucoseView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.68)
             }
+            // Lifecycle tag is fully *inside* the central panel. The upstream
+            // bobble tag had negative bottom padding intended for a circle; it
+            // pushed the countdown over the machined header edge.
             if (cgmProgress != nil && shouldShowArc) || tagLabel != nil {
                 HStack(spacing: 4) {
                     if let progress = cgmProgress, shouldShowArc {
-                        SensorLifecycleArcView(progress: progress.percentComplete, progressState: progress.progressState,
-                                               displayDiameter: 17)
+                        SensorLifecycleArcView(progress: progress.percentComplete,
+                                               progressState: progress.progressState,
+                                               displayDiameter: 12)
                     }
                     if let tag = tagLabel {
-                        SensorStatusTagView(text: tag.text, theme: tag.theme, iconSystemName: tag.icon)
+                        if let icon = tag.icon {
+                            Image(systemName: icon)
+                                .foregroundStyle(tag.theme.textColor)
+                        }
+                        Text(tag.text)
+                            .foregroundStyle(tag.theme.textColor)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.70)
+                            .minimumScaleFactor(0.65)
                     }
                 }
+                .font(.system(size: 10, weight: .semibold))
+                .monospacedDigit()
+                .frame(height: 15)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .frame(maxWidth: .infinity)

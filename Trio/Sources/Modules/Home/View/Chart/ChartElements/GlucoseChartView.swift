@@ -60,9 +60,9 @@ struct GlucoseChartView: ChartContent {
                     .symbol {
                         Circle()
                             .fill(pointColor(for: item))
-                            .overlay(Circle().strokeBorder(.white.opacity(0.20), lineWidth: 0.5))
-                            .frame(width: 6.5, height: 6.5)
-                            .shadow(color: pointColor(for: item).opacity(0.35), radius: 1.5)
+                            .overlay(Circle().strokeBorder(.white.opacity(0.13), lineWidth: 0.3))
+                            .frame(width: 4, height: 4)
+                            .shadow(color: pointColor(for: item).opacity(0.14), radius: 0.6)
                     }
                 } else {
                     PointMark(
@@ -70,7 +70,7 @@ struct GlucoseChartView: ChartContent {
                         y: .value("Value", glucoseToDisplay)
                     )
                     .foregroundStyle(pointColor(for: item))
-                    .symbolSize(20)
+                    .symbolSize(12)
                     .symbol(.circle)
                 }
             }

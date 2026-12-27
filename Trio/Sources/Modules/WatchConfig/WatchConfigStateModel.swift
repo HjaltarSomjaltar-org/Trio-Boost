@@ -174,6 +174,12 @@ extension WatchConfig {
         func deleteGarminDevice() {
             garmin.updateDeviceList(devices)
         }
+        /// Explicit reconnection aid. Keep the same device list and settings;
+        /// this re-registers the ConnectIQ event/message handlers.
+        func refreshGarminRegistration() {
+            garmin.updateDeviceList(devices)
+        }
+
 
         /// Handles watchface selection changes by automatically disabling data transmission
         /// to allow the user to switch watchfaces on their Garmin device without data conflicts

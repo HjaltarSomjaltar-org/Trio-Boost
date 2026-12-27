@@ -207,7 +207,7 @@ extension Settings {
                                 }
                             }
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(PrecisionSettingsRow())
 
                     let miniHintTextColorForDisabled: Color = colorScheme == .dark ? .orange : .accentColor
                     let miniHintTextColor: Color = dosingModeDisabled ? miniHintTextColorForDisabled : .secondary
@@ -266,7 +266,7 @@ extension Settings {
                             }.padding(.bottom)
                         }
                     )
-                    .listRowBackground(Color.chart)
+                    .listRowBackground(PrecisionSettingsRow())
                     .settingsSearchTarget(label: String(localized: "Dosing Mode"))
                     .onAppear {
                         dosingModeDisabled = !state.hasCgmAndPump()
@@ -280,7 +280,7 @@ extension Settings {
                             }
                         }
                     )
-                    .listRowBackground(Color.chart)
+                    .listRowBackground(PrecisionSettingsRow())
 
                     Section(
                         content: {
@@ -291,7 +291,7 @@ extension Settings {
                             ReportLinkRow(title: "Ask on Facebook", url: "https://facebook.triodocs.org")
                         },
                         header: { Text("Support & Community") }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(PrecisionSettingsRow())
 
                     if !releaseNotesService.releases.isEmpty {
                         Section(
@@ -330,7 +330,7 @@ extension Settings {
                                     }
                                 }
                             }
-                        ).listRowBackground(Color.chart)
+                        ).listRowBackground(PrecisionSettingsRow())
                     }
 
                     Section(
@@ -342,7 +342,7 @@ extension Settings {
                             ))
                                 .navigationLink(to: .settingsExport, from: self)
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(PrecisionSettingsRow())
 
                 } else {
                     Section(
@@ -372,7 +372,7 @@ extension Settings {
                                     Text("found.")
                             }
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(PrecisionSettingsRow())
                 }
             }
             .overlay(alignment: .bottom) {
@@ -387,7 +387,13 @@ extension Settings {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden).background {
+            if colorScheme == .dark {
+                PrecisionSettingsBackdrop()
+            } else {
+                appState.trioBackgroundColor(for: colorScheme)
+            }
+        }
             .sheet(item: $hintPayload) { payload in
                 SettingInputHintView(
                     hintDetent: $hintDetent,

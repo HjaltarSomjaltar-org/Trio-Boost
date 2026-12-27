@@ -1073,6 +1073,9 @@ extension BaseGarminManager: IQUIOverrideDelegate, IQDeviceEventDelegate, IQAppM
     func deviceCharacteristicsDiscovered(_ device: IQDevice) {
         info(.watch, "Garmin device connected and ready")
         readyDevices.insert(device.uuid)
+        // The watch may have restarted while this phone still holds the old
+        // broadcast hash. Do not deduplicate the first resync after discovery.
+        lastSentDataHash = nil
 
         // Trigger a data send now that device is ready
         // This ensures newly connected devices get data promptly
@@ -1105,6 +1108,11 @@ extension BaseGarminManager: IQUIOverrideDelegate, IQDeviceEventDelegate, IQAppM
             } else {
                 warning(.watch, "Garmin activity message not understood, keys: \(body.keys.sorted())")
             }
+            return
+        }
+
+        if let body = message as? [String: Any], body["boostActivity"] != nil {
+            warning(.watch, "Ignored Garmin activity from non-Boost watchface \(appName)")
             return
         }
 

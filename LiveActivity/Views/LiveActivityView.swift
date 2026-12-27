@@ -18,7 +18,7 @@ struct LiveActivityView: View {
     }
 
     private var precisionGold: Color {
-        colorScheme == .dark ? Color(red: 1, green: 0.81, blue: 0.20) : Color(red: 0.52, green: 0.31, blue: 0.04)
+        colorScheme == .dark ? Color(red: 0.92, green: 0.73, blue: 0.30) : Color(red: 0.52, green: 0.31, blue: 0.04)
     }
 
     private var precisionBrand: some View {
@@ -41,7 +41,7 @@ struct LiveActivityView: View {
             }
             .foregroundStyle(precisionGold)
             if let boost = context.state.boost {
-                LiveActivityBoostView(boost: boost)
+                LiveActivityBoostView(boost: boost, precisionCompact: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,23 +56,49 @@ struct LiveActivityView: View {
     private func precisionHeader(font: Font) -> some View {
         HStack(spacing: 6) {
             precisionBrand
+                .frame(maxWidth: .infinity, alignment: .leading)
             precisionDivider
-            VStack(alignment: .center, spacing: 2) {
-                LiveActivityBGAndTrendView(context: context, size: .expanded, glucoseColor: glucoseColor)
-                    .font(font)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.55)
-                Text(context.state.unit).font(.caption2).foregroundStyle(.secondary)
+            HStack(alignment: .center, spacing: 4) {
+                VStack(spacing: 1) {
+                    Text(context.state.bg)
+                        .font(font)
+                        .fontWeight(.heavy)
+                        .monospacedDigit()
+                        .foregroundStyle(glucoseColor)
+                        .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.65))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text(context.state.unit)
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                }
+                VStack(spacing: 1) {
+                    if !context.isStale, let trend = context.state.direction {
+                        Text(trend)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(glucoseColor)
+                            .lineLimit(1).minimumScaleFactor(0.55)
+                    }
+                    LiveActivityGlucoseDeltaLabelView(context: context, glucoseColor: glucoseColor)
+                        .font(.system(size: 12, weight: .semibold))
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                }
             }
             .layoutPriority(1)
-            VStack(alignment: .trailing, spacing: 2) {
-                LiveActivityGlucoseDeltaLabelView(context: context, glucoseColor: glucoseColor)
-                    .font(.subheadline.weight(.bold))
-                LiveActivityUpdatedLabelView(context: context, isDetailedLayout: false)
-                    .font(.caption)
+            precisionDivider
+            VStack(spacing: 2) {
+                if let date = context.state.date {
+                    Text(date, style: .relative)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(context.isStale ? Color.secondary : Color.primary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                } else {
+                    Text("–").foregroundStyle(.secondary)
+                }
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.65)
+            .frame(maxWidth: 46)
         }
     }
 
@@ -90,7 +116,7 @@ struct LiveActivityView: View {
             .font(.subheadline.weight(.bold))
             .lineLimit(1).minimumScaleFactor(0.65)
             .frame(maxWidth: .infinity)
-            precisionDivider
+            Rectangle().fill(precisionGold.opacity(0.42)).frame(width: 0.65, height: 16).accessibilityHidden(true)
             LiveActivityTBRLabelView(context: context, inline: true)
                 .frame(maxWidth: .infinity)
         }
@@ -98,12 +124,20 @@ struct LiveActivityView: View {
     }
 
     private var precisionDefaultOrder: Bool {
-        let items = context.state.detailedViewState.widgetItems.filter { $0 != .wideContinuation }
+        // A wide glucose widget consumes two of the old configuration slots.
+        // On this theme the ordinary BG/IOB/updated arrangement is normalized
+        // to the approved header + IOB/TBR rail, even if COB was previously hidden.
+        // Other explicit widget choices (e.g. TDD) retain their custom arrangement.
+        let items = context.state.detailedViewState.widgetItems.filter {
+            $0 != .wideContinuation && $0 != .empty
+        }
         let glucoseSlots: [LiveActivityAttributes.LiveActivityItem] = [
-            .currentGlucose, .currentGlucoseLarge, .currentGlucoseColored, .currentGlucoseLargeUncolored
+            .currentGlucose, .currentGlucoseLarge, .currentGlucoseColored, .currentGlucoseLargeUncolored,
+            .currentGlucoseWide, .currentGlucoseWideUncolored
         ]
-        return items.count == 4 && glucoseSlots.contains(items[0])
-            && items[1] == .iob && items[2] == .cob && items[3] == .updatedLabel
+        let ordinarySlots = glucoseSlots + [.iob, .cob, .updatedLabel]
+        return items.contains(where: { glucoseSlots.contains($0) })
+            && items.allSatisfy { ordinarySlots.contains($0) }
     }
 
     var body: some View {
@@ -147,7 +181,7 @@ struct LiveActivityView: View {
                 let widgetItems = context.state.detailedViewState.widgetItems.filter { $0 != .wideContinuation }
 
                 if precisionDefaultOrder {
-                    precisionHeader(font: .title.bold())
+                    precisionHeader(font: .system(size: 30, weight: .heavy, design: .rounded))
                     Rectangle().fill(precisionGold.opacity(0.6)).frame(height: 0.8).accessibilityHidden(true)
                     precisionMetricRail
                 } else {
@@ -260,12 +294,12 @@ struct LiveActivityView: View {
                     }
                 }
 
-                Rectangle().fill(Color(red: 1, green: 0.75, blue: 0.08).opacity(0.65))
+                Rectangle().fill(precisionGold.opacity(0.45))
                     .frame(height: 1)
                     .accessibilityHidden(true)
                 LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
                     .frame(maxWidth: UIScreen.main.bounds.width * 0.9)
-                    .frame(height: context.state.boost == nil ? 80 : 62) // room for the Boost line
+                    .frame(height: precisionDefaultOrder ? 72 : (context.state.boost == nil ? 80 : 62))
                     .overlay(alignment: .topLeading) {
                         HStack(spacing: 4) {
                             if context.state.detailedViewState.isOverrideActive {

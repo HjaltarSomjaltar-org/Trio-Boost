@@ -4,6 +4,7 @@ import WidgetKit
 /// Boost's meal phase and dose, coloured as on the AAPS Boost meal widget.
 struct LiveActivityBoostView: View {
     let boost: LiveActivityAttributes.BoostLine
+    var precisionCompact = false
 
     private var phaseColor: Color {
         switch boost.mealState {
@@ -29,9 +30,9 @@ struct LiveActivityBoostView: View {
             Text(boost.phase).fontWeight(.semibold).foregroundColor(phaseColor)
                 + Text(" · ") + Text(boost.dose).foregroundColor(doseColor)
         )
-        .font(.footnote)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .font(precisionCompact ? .system(size: 9, weight: .medium) : .footnote)
+        .lineLimit(precisionCompact ? 2 : 1)
+        .minimumScaleFactor(0.75)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

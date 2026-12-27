@@ -107,6 +107,7 @@ struct MainChartView: View {
     /// Measured plot rect of the COB/IOB pane (canvas y-coords) for overlay alignment.
     @State private var cobIobPlotFrame: CGRect = .zero
     @State private var precisionBasalMax: Double = 0.1
+    @State private var precisionPlotFrames: [String: CGRect] = [:]
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -125,6 +126,7 @@ struct MainChartView: View {
                 windowEnd: renderWindowEnd,
                 canvasWidth: canvasWidth,
                 paneHeadingHeight: paneHeadingHeight,
+                bolusStripHeight: bolusStripHeight,
                 basalHeight: basalHeight,
                 mainHeight: mainHeight,
                 cobIobHeight: cobIobHeight,
@@ -136,46 +138,18 @@ struct MainChartView: View {
 
             nowOffscreenGradient
 
-            // Pinned y-axis labels over the glucose pane, ABOVE the scrolled-back gradient
-            // so the labels are never dimmed by it. Pure overlay; never re-lays the canvas.
-            // CRITICAL: the explicit viewport-width frame below is load-bearing. `.offset`
-            // does not shrink the canvas's *layout* bounds, so this ZStack is canvas-width
-            // (~9x the screen); an unconstrained sibling inherits that width and its
-            // trailing-aligned content renders thousands of points off-screen — which is
-            // exactly how three axis-overlay attempts rendered "nothing".
+            // Heads stay above the shared plot, while fixed axes are in a
+            // separate gutter outside the clipped, horizontally panned canvas.
             VStack(spacing: 0) {
                 paneTitle("Basal (U/h)", color: .insulin)
-                if paneHeadingHeight > 0 {
-                    PrecisionRateAxis(domain: 0 ... precisionBasalMax, color: .secondary, showGrid: displayYgridLines)
-                        .frame(height: basalHeight)
-                } else {
-                    Color.clear.frame(height: basalHeight)
-                }
+                Color.clear.frame(height: basalHeight)
                 paneTitle("CGM (\(units.rawValue))", color: .primary)
-                StaticYAxisChart(
-                    yDomain: paddedGlucoseYDomain,
-                    units: units,
-                    displayYgridLines: displayYgridLines
-                )
-                .equatable()
-                .frame(height: mainHeight)
-                // Keep the axis labels off the screen edge.
-                .padding(.trailing, 4)
+                Color.clear.frame(height: mainHeight + bolusStripHeight)
                 paneTitle("IOB (U)", color: .insulin)
-                // Use the *measured* real plot rect below. Hour labels consume
-                // space at its bottom; never align a value against the full pane height.
                 Color.clear.frame(height: cobIobHeight)
             }
             .frame(width: viewportWidth, height: stackHeight, alignment: .topLeading)
             .allowsHitTesting(false)
-
-            if cobIobPlotFrame.height > 0 && paneHeadingHeight > 0 {
-                PrecisionRateAxis(domain: iobDomain, color: .insulin, showGrid: displayYgridLines)
-                    .frame(width: viewportWidth, height: cobIobPlotFrame.height)
-                    .offset(y: cobIobPlotFrame.minY)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
 
             selectionOverlay
                 .allowsHitTesting(false)
@@ -189,6 +163,7 @@ struct MainChartView: View {
         .contentShape(Rectangle())
         .onPreferenceChange(CobIobPlotFrameKey.self) { cobIobPlotFrame = $0 }
         .onPreferenceChange(PrecisionBasalDomainKey.self) { precisionBasalMax = max(0.1, $0) }
+        .onPreferenceChange(PrecisionPanePlotFramesKey.self) { precisionPlotFrames = $0 }
         .simultaneousGesture(panAndInspectGesture)
         .simultaneousGesture(magnifyGesture)
         .simultaneousGesture(TapGesture(count: 2).onEnded { cycleZoomPreset() })
@@ -223,6 +198,13 @@ struct MainChartView: View {
                 updateRenderWindow(force: true)
                 mainChartHasInitialized = true
             }
+        }
+        .padding(.leading, axisGutter)
+        .overlay(alignment: .topLeading) {
+            precisionAxes
+                .frame(width: fullViewportWidth, height: stackHeight)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         // The chart is a custom gesture canvas VoiceOver cannot explore; give it a
         // spoken summary. (A full AXChartDescriptor audio graph is a follow-up that
@@ -260,16 +242,21 @@ struct MainChartView: View {
 // MARK: - Layout metrics
 
 extension MainChartView {
-    private var viewportWidth: CGFloat { max(availableWidth ?? geo.size.width, 1) }
+    private var fullViewportWidth: CGFloat { max(availableWidth ?? geo.size.width, 1) }
+    private var axisGutter: CGFloat { min(33, fullViewportWidth * 0.15) }
+    private var viewportWidth: CGFloat { max(fullViewportWidth - axisGutter, 1) }
 
     // Pane splits of the chart's own allocation, preserving the proportions
     // of the previous screen-height fractions (0.05 / 0.33 / 0.12 = 10% /
     // 66% / 24% of the 50% chart block).
-    var paneHeadingHeight: CGFloat { chartHeight >= 270 ? 16 : 0 }
-    private var precisionPlotHeight: CGFloat { max(1, chartHeight - paneHeadingHeight * 3) }
-    var basalHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.22 : 0.10) }
-    var mainHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.53 : 0.66) }
-    var cobIobHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.25 : 0.24) }
+    var paneHeadingHeight: CGFloat { chartHeight >= 235 ? 14 : 0 }
+    // Real bolus events have their own time-aligned strip, rather than looking
+    // like glucose values. Keep the original marker placement on small screens.
+    var bolusStripHeight: CGFloat { chartHeight >= 300 ? (chartHeight >= 375 ? 54 : 38) : 0 }
+    private var precisionPlotHeight: CGFloat { max(1, chartHeight - paneHeadingHeight * 3 - bolusStripHeight) }
+    var basalHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.23 : 0.12) }
+    var mainHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.51 : 0.64) }
+    var cobIobHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.26 : 0.24) }
 
     private var iobDomain: ClosedRange<Double> {
         precisionIobDomain(state: state)
@@ -285,6 +272,27 @@ extension MainChartView {
         .frame(height: paneHeadingHeight)
         .clipped()
         .accessibilityHidden(paneHeadingHeight == 0)
+    }
+
+    private var precisionAxes: some View {
+        let glucoseDomain = NSDecimalNumber(decimal: paddedGlucoseYDomain.lowerBound).doubleValue ... NSDecimalNumber(decimal: paddedGlucoseYDomain.upperBound).doubleValue
+        return ZStack(alignment: .topLeading) {
+            if let basalFrame = precisionPlotFrames["basal"], basalFrame.height > 0 {
+                PrecisionPinnedAxis(domain: 0 ... precisionBasalMax,
+                                    rect: basalFrame, gutter: axisGutter, plotWidth: viewportWidth,
+                                    desiredCount: 3, showGrid: displayYgridLines)
+            }
+            if let glucoseFrame = precisionPlotFrames["glucose"], glucoseFrame.height > 0 {
+                PrecisionPinnedAxis(domain: glucoseDomain,
+                                    rect: glucoseFrame, gutter: axisGutter, plotWidth: viewportWidth,
+                                    desiredCount: 6, showGrid: displayYgridLines)
+            }
+            if cobIobPlotFrame.height > 0 {
+                PrecisionPinnedAxis(domain: iobDomain,
+                                    rect: cobIobPlotFrame, gutter: axisGutter, plotWidth: viewportWidth,
+                                    desiredCount: 3, showGrid: displayYgridLines)
+            }
+        }
     }
 
     private var windowSeconds: TimeInterval {
@@ -365,7 +373,7 @@ extension MainChartView {
 // MARK: - Selection overlay (rendered in the shell, never re-lays the canvas)
 
 extension MainChartView {
-    private var stackHeight: CGFloat { basalHeight + mainHeight + cobIobHeight + paneHeadingHeight * 3 }
+    private var stackHeight: CGFloat { basalHeight + mainHeight + cobIobHeight + paneHeadingHeight * 3 + bolusStripHeight }
 
     private func xPosition(for date: Date) -> CGFloat {
         CGFloat(date.timeIntervalSince(scrollPosition) / visibleSeconds) * viewportWidth
@@ -377,7 +385,10 @@ extension MainChartView {
         let span = domain.upperBound - domain.lowerBound
         let fraction = span == 0 ? 0.5 :
             Double(truncating: ((value - domain.lowerBound) / span) as NSDecimalNumber)
-        return paneHeadingHeight * 2 + basalHeight + mainHeight * CGFloat(1 - min(max(fraction, 0), 1))
+        let plot = precisionPlotFrames["glucose"]
+        let top = plot?.minY ?? paneHeadingHeight * 2 + basalHeight
+        let height = plot?.height ?? mainHeight
+        return top + height * CGFloat(1 - min(max(fraction, 0), 1))
     }
 
     private func cobIobYPosition(forChartValue value: Double) -> CGFloat {
@@ -386,7 +397,7 @@ extension MainChartView {
         let fraction = span == 0 ? 0.5 : (value - domain.lowerBound) / span
         // the pane's hour labels reserve space inside the pane frame, so the
         // plot is shorter than cobIobHeight; map through the measured plot rect
-        let plotTop = cobIobPlotFrame == .zero ? paneHeadingHeight * 3 + basalHeight + mainHeight : cobIobPlotFrame.minY
+        let plotTop = cobIobPlotFrame == .zero ? paneHeadingHeight * 3 + basalHeight + mainHeight + bolusStripHeight : cobIobPlotFrame.minY
         let plotHeight = cobIobPlotFrame == .zero ? cobIobHeight : cobIobPlotFrame.height
         return plotTop + plotHeight * CGFloat(1 - min(max(fraction, 0), 1))
     }
@@ -772,49 +783,63 @@ extension MainChartView {
 
 // MARK: - Pinned y-axis overlay
 
-/// Chart that renders only the glucose y-axis — the original `mainChartYAxis` content,
-/// verbatim — at a fixed position over the scrolling canvas. This is the successor of the
-/// old "dummy chart" overlay. It rendered "nothing" during this refactor only because its
-/// container inherited the canvas's layout width and drew the trailing labels thousands of
-/// points off-screen; with the container pinned to the viewport (see the load-bearing frame
-/// at the call site), the pattern works as it always did.
-struct StaticYAxisChart: View {
-    let yDomain: ClosedRange<Decimal>
-    let units: GlucoseUnits
-    let displayYgridLines: Bool
+/// Left gutter labels and a fine instrument grid. A label's y-coordinate is
+/// mapped through the same actual data domain and measured plot rect as its series.
+struct PrecisionPinnedAxis: View {
+    let domain: ClosedRange<Double>
+    let rect: CGRect
+    let gutter: CGFloat
+    let plotWidth: CGFloat
+    let desiredCount: Int
+    let showGrid: Bool
 
-    var body: some View {
-        Chart {
-            // Invisible content at the domain corners so both scales are resolvable and
-            // the plot (and with it the axis) materializes.
-            PointMark(x: .value("Edge", 0.0), y: .value("Min", yDomain.lowerBound))
-                .opacity(0)
-            PointMark(x: .value("Edge", 1.0), y: .value("Max", yDomain.upperBound))
-                .opacity(0)
-        }
-        .chartXScale(domain: 0.0 ... 1.0)
-        .chartYScale(domain: yDomain)
-        .chartXAxis(.hidden)
-        .chartYAxis { mainChartYAxis }
-        .chartLegend(.hidden)
+    private var ticks: [Double] {
+        let span = domain.upperBound - domain.lowerBound
+        guard span.isFinite, span > 0 else { return [] }
+        let rawStep = span / Double(max(1, desiredCount))
+        let magnitude = pow(10.0, floor(log10(rawStep)))
+        let step = ([1.0, 2.0, 2.5, 5.0, 10.0].first { $0 * magnitude >= rawStep } ?? 10) * magnitude
+        guard step.isFinite, step > 0 else { return [] }
+        let first = ceil(domain.lowerBound / step) * step
+        let count = max(0, min(12, Int(floor((domain.upperBound - first) / step + 0.000001)) + 1))
+        return (0..<count).map { first + Double($0) * step }
     }
 
-    private var mainChartYAxis: some AxisContent {
-        AxisMarks(position: .trailing) { value in
-            if displayYgridLines {
-                AxisGridLine(stroke: .init(lineWidth: 0.5, dash: [2, 4]))
-                    .foregroundStyle(Color.secondary.opacity(0.60))
-            } else {
-                AxisGridLine(stroke: .init(lineWidth: 0, dash: [2, 3]))
-            }
-            if let glucoseValue = value.as(Double.self), glucoseValue > 0 {
-                /// fix offset between the two charts...
-                if units == .mmolL {
-                    AxisTick(length: 7, stroke: .init(lineWidth: 7)).foregroundStyle(Color.clear)
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            let span = domain.upperBound - domain.lowerBound
+            if span > 0, span.isFinite {
+                ForEach(ticks, id: \.self) { tick in
+                    let y = rect.minY + rect.height * CGFloat(1 - (tick - domain.lowerBound) / span)
+                    if showGrid {
+                        Rectangle().fill(Color.secondary.opacity(0.23))
+                            .frame(width: plotWidth, height: 0.5)
+                            .position(x: gutter + plotWidth / 2, y: y)
+                    }
+                    Text(tick.formatted(.number.precision(.fractionLength(0...3))))
+                        .font(.system(size: 9, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.primary.opacity(0.87))
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                        .frame(width: max(gutter - 5, 1), alignment: .trailing)
+                        .position(x: (gutter - 5) / 2, y: y)
                 }
-                AxisValueLabel().font(.footnote).foregroundStyle(Color.primary)
+                Rectangle().fill(Color.secondary.opacity(0.45))
+                    .frame(width: 0.5, height: rect.height)
+                    .position(x: gutter, y: rect.midY)
+                Rectangle().fill(Color.secondary.opacity(0.42))
+                    .frame(width: plotWidth, height: 0.5)
+                    .position(x: gutter + plotWidth / 2, y: rect.maxY)
             }
         }
+        .allowsHitTesting(false)
+    }
+}
+
+struct PrecisionPanePlotFramesKey: PreferenceKey {
+    static let defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
     }
 }
 
@@ -827,40 +852,9 @@ struct StaticYAxisChart: View {
     return lower ... upper
 }
 
-/// Actual numeric rate axis pinned to the viewport, never synthesized demo data.
-struct PrecisionRateAxis: View {
-    let domain: ClosedRange<Double>
-    let color: Color
-    let showGrid: Bool
-
-    var body: some View {
-        Chart {
-            PointMark(x: .value("Edge", 0.0), y: .value("Minimum", domain.lowerBound)).opacity(0)
-            PointMark(x: .value("Edge", 1.0), y: .value("Maximum", domain.upperBound)).opacity(0)
-        }
-        .chartXScale(domain: 0.0 ... 1.0)
-        .chartYScale(domain: domain)
-        .chartXAxis(.hidden)
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
-                if showGrid { AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 4])) }
-                AxisValueLabel {
-                    if let rate = value.as(Double.self) {
-                        Text(rate.formatted(.number.precision(.fractionLength(0...2))))
-                            .font(.system(size: 9))
-                            .foregroundStyle(color)
-                    }
-                }
-            }
-        }
-        .chartLegend(.hidden)
-        .allowsHitTesting(false)
-    }
-}
-
 struct PrecisionBasalDomainKey: PreferenceKey {
     static let defaultValue: Double = 0.1
-    static func reduce(value: inout Double, nextValue: () -> Double) { value = nextValue() }
+    static func reduce(value: inout Double, nextValue: () -> Double) { value = max(value, nextValue()) }
 }
 
 // MARK: - Canvas (laid out once per data / zoom change; translated while panning)
@@ -881,6 +875,7 @@ struct MainChartCanvas: View {
     var windowEnd: Date
     var canvasWidth: CGFloat
     var paneHeadingHeight: CGFloat
+    var bolusStripHeight: CGFloat = 0
     var basalHeight: CGFloat
     var mainHeight: CGFloat
     var cobIobHeight: CGFloat
@@ -952,6 +947,9 @@ struct MainChartCanvas: View {
             basalChart
             Color.clear.frame(height: paneHeadingHeight)
             mainChart
+            if bolusStripHeight > 0 {
+                precisionBolusStrip
+            }
             Color.clear.frame(height: paneHeadingHeight)
             cobIobChart
         }
@@ -978,6 +976,33 @@ struct CobIobPlotFrameKey: PreferenceKey {
 // MARK: - Main (glucose) chart pane
 
 extension MainChartCanvas {
+    func precisionPlotFrame(_ proxy: ChartProxy, pane: String) -> some View {
+        GeometryReader { geo in
+            if let anchor = proxy.plotFrame {
+                let chart = geo.frame(in: .named(Self.coordinateSpaceName))
+                let plot = geo[anchor].offsetBy(dx: chart.minX, dy: chart.minY)
+                Color.clear.preference(key: PrecisionPanePlotFramesKey.self, value: [pane: plot])
+            }
+        }
+    }
+
+    private var precisionBolusStrip: some View {
+        let lanes = bolusStripHeight >= 50 ? 3 : 2
+        return Chart {
+            drawCurrentTimeMarker()
+            InsulinView(glucoseData: windowedGlucose, insulinData: windowedInsulin,
+                        units: state.units, bolusDisplayThreshold: state.bolusDisplayThreshold,
+                        plotWidth: canvasWidth, plotDuration: windowEnd.timeIntervalSince(windowStart),
+                        timelineLanes: lanes)
+        }
+        .chartXScale(domain: windowStart ... windowEnd)
+        .chartYScale(domain: 0.0 ... Double(lanes + 1))
+        .chartXAxis { mainChartXAxis }
+        .chartYAxis(.hidden)
+        .chartLegend(.hidden)
+        .frame(width: canvasWidth, height: bolusStripHeight)
+    }
+
     var mainChart: some View {
         // slice each series once per layout; these were computed properties
         // re-evaluated on every reference (glucose alone was scanned 3x)
@@ -987,6 +1012,15 @@ extension MainChartCanvas {
         let fpus = windowedFPUs
 
         return Chart {
+            if thresholdLines {
+                RectangleMark(
+                    xStart: .value("Start", windowStart), xEnd: .value("End", windowEnd),
+                    yStart: .value("Low", units == .mgdL ? lowGlucose : lowGlucose.asMmolL),
+                    yEnd: .value("High", units == .mgdL ? highGlucose : highGlucose.asMmolL)
+                )
+                .foregroundStyle(Color.loopGreen.opacity(0.095))
+                .accessibilityHidden(true)
+            }
             drawCurrentTimeMarker()
             drawThresholdLines()
 
@@ -1009,14 +1043,16 @@ extension MainChartCanvas {
                 viewContext: context
             )
 
-            InsulinView(
-                glucoseData: glucose,
-                insulinData: insulin,
-                units: state.units,
-                bolusDisplayThreshold: state.bolusDisplayThreshold,
-                plotWidth: canvasWidth,
-                plotDuration: windowEnd.timeIntervalSince(windowStart)
-            )
+            if bolusStripHeight == 0 {
+                InsulinView(
+                    glucoseData: glucose,
+                    insulinData: insulin,
+                    units: state.units,
+                    bolusDisplayThreshold: state.bolusDisplayThreshold,
+                    plotWidth: canvasWidth,
+                    plotDuration: windowEnd.timeIntervalSince(windowStart)
+                )
+            }
 
             CarbView(
                 glucoseData: glucose,
@@ -1052,6 +1088,7 @@ extension MainChartCanvas {
         .chartXAxis { mainChartXAxis }
         .chartYAxis(.hidden)
         .chartYScale(domain: glucoseYDomain)
+        .chartOverlay { proxy in precisionPlotFrame(proxy, pane: "glucose") }
         .chartLegend(.hidden)
         .chartForegroundStyleScale([
             "iob": Color.insulin,
@@ -1083,11 +1120,10 @@ extension MainChartCanvas: Equatable {
             lhs.windowEnd == rhs.windowEnd &&
             lhs.canvasWidth == rhs.canvasWidth &&
             lhs.paneHeadingHeight == rhs.paneHeadingHeight &&
+            lhs.bolusStripHeight == rhs.bolusStripHeight &&
             lhs.basalHeight == rhs.basalHeight &&
             lhs.mainHeight == rhs.mainHeight &&
             lhs.cobIobHeight == rhs.cobIobHeight &&
             lhs.glucoseYDomain == rhs.glucoseYDomain
     }
 }
-
-extension StaticYAxisChart: Equatable {}
