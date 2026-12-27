@@ -8,3 +8,6 @@ Boost phase and dose (including dose limits/reason) are decoded from existing Tr
 Without a repository secret, the workflow uses a disposable key and creates CI test artifacts. Do not upload that IQ to the store.
 For a stable beta, keep a private 4096-bit RSA PKCS#8 DER developer key and put only its base64 representation into repository Actions secret BGTP_GARMIN_KEY_BASE64. Never commit or share the private key.
 Keep the existing watchface as a backup until the new beta is installed and data/HR/steps are verified.
+
+## Beta installation
+Download the BGTP-Fenix7 artifact (not BGTP-Fenix7-CI-only), extract the .iq package, and use the developer dashboard beta-test upload. Only install it after the dashboard accepts the app identity and signature; keep the original watchface available until data exchange is validated.
