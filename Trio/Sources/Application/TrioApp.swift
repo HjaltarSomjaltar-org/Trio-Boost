@@ -376,6 +376,7 @@ extension Notification.Name {
                         .onOpenURL(perform: handleURL)
                 }
             }
+            .foregroundStyle(BlackGoldChrome.text)
             // Global upper bound on Dynamic Type: keep accessibility scaling but stop before the
             // extreme sizes that shatter dense layouts. Fragile screens cap tighter (see Home, Statistics).
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)

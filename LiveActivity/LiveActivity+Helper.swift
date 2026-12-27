@@ -74,21 +74,31 @@ extension LiveActivityAttributes.ContentState {
 }
 
 extension Color {
+    static var bgtpNeutralText: Color {
+        Color(uiColor: UIColor { traits in
+            guard traits.userInterfaceStyle == .dark, traits.accessibilityContrast != .high else {
+                return UIColor.label.resolvedColor(with: traits)
+            }
+            return UIColor(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255, alpha: 1)
+        })
+    }
+
     private static let redObsidianStops: [(Double, Double, Double, Double)] = [
-        (40, 255, 0, 0),
-        (50, 255, 35, 15),
-        (54, 255, 55, 20),
-        (60, 255, 95, 0),
-        (65, 255, 135, 0),
-        (70, 255, 174, 35),
-        (80, 190, 205, 40),
-        (90, 65, 215, 65),
-        (120, 85, 225, 75),
-        (150, 170, 215, 30),
-        (180, 255, 190, 0),
-        (250, 255, 100, 0),
-        (300, 255, 40, 20),
-        (400, 220, 20, 20)
+        (40, 255, 65, 56),
+        (54, 255, 85, 48),
+        (70, 255, 145, 35),
+        (80, 225, 205, 35),
+        (90, 155, 238, 45),
+        (100, 0, 255, 0),
+        (120, 44, 235, 100),
+        (140, 28, 220, 160),
+        (160, 28, 203, 212),
+        (180, 40, 175, 250),
+        (220, 66, 130, 255),
+        (260, 88, 102, 246),
+        (300, 125, 110, 255),
+        (350, 120, 96, 240),
+        (400, 112, 80, 232)
     ]
 
 
@@ -112,7 +122,8 @@ extension Color {
                 // Restore legibility on either the dark obsidian or native light surface.
                 return Color(uiColor: UIColor { traits in
                     let dark = traits.userInterfaceStyle == .dark
-                    let backdrop = dark ? 0.045 : 0.88
+                    if dark { return UIColor(red: CGFloat(r), green: CGFloat(g), blue: CGFloat(blue), alpha: 1) }
+                    let backdrop = 0.88
                     let end: Double = dark ? 1 : 0
                     func linear(_ channel: Double) -> Double {
                         channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
@@ -170,39 +181,14 @@ extension Color {
         }
     }
 
-    // Dynamic color - Define the hue values for the key points
-    // We'll shift color gradually one glucose point at a time
-    // We'll shift through the rainbow colors of ROY-G-BIV from low to high
-    // Start at red for lowGlucose, green for targetGlucose, and violet for highGlucose
+    // Same fixed BGTP ramp used by the app and widget chart.
     private static func calculateHueBasedGlucoseColor(
         glucoseValue: Decimal,
         highGlucose: Decimal,
         lowGlucose: Decimal,
         targetGlucose: Decimal
     ) -> Color {
-        let redHue: CGFloat = 0.0 / 360.0 // 0 degrees
-        let greenHue: CGFloat = 120.0 / 360.0 // 120 degrees
-        let purpleHue: CGFloat = 270.0 / 360.0 // 270 degrees
-
-        // Calculate the hue based on the bgLevel
-        var hue: CGFloat
-        if glucoseValue <= lowGlucose {
-            hue = redHue
-        } else if glucoseValue >= highGlucose {
-            hue = purpleHue
-        } else if glucoseValue <= targetGlucose {
-            // Interpolate between red and green
-            let ratio = CGFloat(truncating: (glucoseValue - lowGlucose) / (targetGlucose - lowGlucose) as NSNumber)
-
-            hue = redHue + ratio * (greenHue - redHue)
-        } else {
-            // Interpolate between green and purple
-            let ratio = CGFloat(truncating: (glucoseValue - targetGlucose) / (highGlucose - targetGlucose) as NSNumber)
-            hue = greenHue + ratio * (purpleHue - greenHue)
-        }
-        // Return the color with full saturation and brightness
-        let color = Color(hue: hue, saturation: 0.6, brightness: 0.9)
-        return color
+        redObsidianGlucose(glucoseValue)
     }
 }
 
@@ -359,20 +345,21 @@ enum DarkFireLiveActivityPalette {
     }
 
     private static let glucoseStops: [(Double, Double, Double, Double)] = [
-        (40, 255, 0, 0),
-        (50, 255, 35, 15),
-        (54, 255, 55, 20),
-        (60, 255, 95, 0),
-        (65, 255, 135, 0),
-        (70, 255, 174, 35),
-        (80, 190, 205, 40),
-        (90, 65, 215, 65),
-        (120, 85, 225, 75),
-        (150, 170, 215, 30),
-        (180, 255, 190, 0),
-        (250, 255, 100, 0),
-        (300, 255, 40, 20),
-        (400, 220, 20, 20)
+        (40, 255, 65, 56),
+        (54, 255, 85, 48),
+        (70, 255, 145, 35),
+        (80, 225, 205, 35),
+        (90, 155, 238, 45),
+        (100, 0, 255, 0),
+        (120, 44, 235, 100),
+        (140, 28, 220, 160),
+        (160, 28, 203, 212),
+        (180, 40, 175, 250),
+        (220, 66, 130, 255),
+        (260, 88, 102, 246),
+        (300, 125, 110, 255),
+        (350, 120, 96, 240),
+        (400, 112, 80, 232)
     ]
 
     static func glucose(_ value: Double) -> Color {
@@ -395,7 +382,7 @@ enum DarkFireLiveActivityPalette {
             }
         }
 
-        return Color(red: 220.0 / 255, green: 20.0 / 255, blue: 20.0 / 255)
+        return Color(red: 112.0 / 255, green: 80.0 / 255, blue: 232.0 / 255)
     }
 }
 
@@ -506,7 +493,7 @@ struct LiveActivityModifiers: ViewModifier {
             // Semantic UIColors do NOT (as of iOS 17.1.1). Like UIColor.systemBackgroundColor (it does not adapt to changes of
             // the interface style)
             // The colorScheme environment variable does work here, but BackgroundStyle gives us this functionality for free
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(Color.bgtpNeutralText)
             .background(BackgroundStyle.background.opacity(isWatchOS ? 1 : (colorScheme == .dark ? 0 : 0.4)))
             .background {
                 if !isWatchOS && colorScheme == .dark && !reduceTransparency && contrast != .increased {

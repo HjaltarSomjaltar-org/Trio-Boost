@@ -124,7 +124,7 @@ struct LiveActivityChartView: View {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                 AxisGridLine(stroke: .init(lineWidth: 0.65, dash: [2, 3]))
                     .foregroundStyle(Color.white.opacity(colorScheme == .light ? 1 : 0.5))
-                AxisValueLabel().foregroundStyle(.primary).font(.system(size: 10))
+                AxisValueLabel().foregroundStyle(Color.bgtpNeutralText).font(.system(size: 10))
             }
         }
         .chartYScale(domain: state.unit == "mg/dL" ? minValue ... maxValue : minValue.asMmolL ... maxValue.asMmolL)

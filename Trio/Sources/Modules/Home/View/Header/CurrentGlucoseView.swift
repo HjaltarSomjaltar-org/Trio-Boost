@@ -109,7 +109,7 @@ struct CurrentGlucoseView: View {
                         Text(delta)
                             .font(.system(size: 16, weight: .semibold, design: .default))
                             .monospacedDigit()
-                            .foregroundStyle(glucoseColorScheme == .dynamicColor ? glucoseColor(for: value) : .primary)
+                            .foregroundStyle(glucoseColorScheme == .dynamicColor ? glucoseColor(for: value) : BlackGoldChrome.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
                     }
@@ -448,7 +448,7 @@ struct CurrentGlucoseView: View {
             return DarkFirePalette.glucose(Double(glucoseValue), readoutIn: colorScheme)
         }
         guard Decimal(glucoseValue) <= lowGlucose || Decimal(glucoseValue) >= highGlucose else {
-            return Color.primary
+            return BlackGoldChrome.text
         }
         return Trio.getDynamicGlucoseColor(
             glucoseValue: Decimal(glucoseValue),

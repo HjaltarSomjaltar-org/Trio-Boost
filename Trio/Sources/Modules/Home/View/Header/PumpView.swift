@@ -40,7 +40,7 @@ struct PumpView: View {
         } else {
             HStack(alignment: .center, spacing: 5) {
                 if reservoir != nil || !battery.isEmpty {
-                    PrecisionPumpGlyph(tint: reservoir.map { $0 > 30 ? Color.primary : reservoirColor } ?? Color.primary)
+                    PrecisionPumpGlyph(tint: colorScheme == .dark ? .white : .primary)
                         .frame(width: 29, height: 35)
                         .accessibilityHidden(true)
                 }
@@ -82,7 +82,7 @@ struct PumpView: View {
                                 .minimumScaleFactor(0.72)
                         }
                     }
-                    .foregroundStyle(colorScheme == .dark && reservoir > 30 ? Color.white : reservoirColor)
+                    .foregroundStyle(colorScheme == .dark && reservoir > 30 ? BlackGoldChrome.text : reservoirColor)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Reservoir"))
                     .accessibilityValue(Text(reservoirAccessibilityValue))

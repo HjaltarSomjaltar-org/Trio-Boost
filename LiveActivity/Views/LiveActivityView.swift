@@ -17,6 +17,10 @@ struct LiveActivityView: View {
         context.state.glucoseColor
     }
 
+    private var champagneText: Color {
+        Color.bgtpNeutralText
+    }
+
     private var precisionGold: Color {
         colorScheme == .dark ? Color(red: 0.92, green: 0.73, blue: 0.30) : Color(red: 0.52, green: 0.31, blue: 0.04)
     }
@@ -91,7 +95,7 @@ struct LiveActivityView: View {
                 if let date = context.state.date {
                     Text(date, style: .timer)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(context.isStale ? Color.secondary : Color.primary)
+                        .foregroundStyle(context.isStale ? Color.secondary : champagneText)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
@@ -112,7 +116,7 @@ struct LiveActivityView: View {
                 let value = NSDecimalNumber(decimal: context.state.detailedViewState.iob).doubleValue
                 let color = context.isStale ? Color.secondary : DarkFireLiveActivityPalette.iob(value)
                 Image(systemName: "syringe.fill").foregroundStyle(color).accessibilityHidden(true)
-                Text("IOB").foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+                Text("IOB").foregroundStyle(champagneText)
                 Text(value.formatted(.number.precision(.fractionLength(1...2))) + " U")
                     .foregroundStyle(color)
                     .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
@@ -183,7 +187,7 @@ struct LiveActivityView: View {
             HStack(spacing: 3) {
                 Text("IOB")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255))
                 LiveActivityIOBLabelWatchView(context: context, additionalState: context.state.detailedViewState)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -218,7 +222,7 @@ struct LiveActivityView: View {
             .padding(.horizontal, 7)
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(Color.white)
+            .foregroundStyle(Color(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255))
             .background(Color.black)
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
