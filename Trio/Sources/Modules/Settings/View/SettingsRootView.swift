@@ -387,6 +387,7 @@ extension Settings {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .contentMargins(.bottom, 20, for: .scrollContent)
             .scrollContentBackground(.hidden).background {
             if colorScheme == .dark {
                 PrecisionSettingsBackdrop()
