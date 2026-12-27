@@ -255,11 +255,11 @@ extension MainChartCanvas {
                 AxisValueLabel(anchor: .top) {
                     Text(date.formatted(.dateTime.weekday(.abbreviated).day(.twoDigits)).uppercased())
                         .font(.footnote).bold()
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(BlackGoldChrome.text)
                 }
             } else {
                 AxisValueLabel(format: .dateTime.hour(.defaultDigits(amPM: .narrow)), anchor: .top)
-                    .font(.footnote).foregroundStyle(Color.primary)
+                    .font(.footnote).foregroundStyle(BlackGoldChrome.text)
             }
         }
     }

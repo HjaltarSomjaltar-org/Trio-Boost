@@ -96,7 +96,7 @@ struct InsulinView: ChartContent {
                             Text(amount.decimalValue.formatted(.insulin))
                                 .font(.system(size: 10, weight: .semibold, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(Color.primary)
+                                .foregroundStyle(BlackGoldChrome.text)
                                 .fixedSize()
                             if lane > 0 {
                                 Rectangle()

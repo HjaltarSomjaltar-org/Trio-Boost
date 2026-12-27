@@ -1,7 +1,21 @@
 import SwiftUI
+import UIKit
 
 /// Black Gold decorative colors. Never use these for a glucose, dose or device-state readout.
 enum BlackGoldChrome {
+    // Neutral typography only; medical/status colors are deliberately separate.
+    static let text = Color(uiColor: UIColor { traits in
+        guard traits.userInterfaceStyle == .dark, traits.accessibilityContrast != .high else {
+            return UIColor.label.resolvedColor(with: traits)
+        }
+        return UIColor(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255, alpha: 1)
+    })
+    static let mutedText = Color(uiColor: UIColor { traits in
+        guard traits.userInterfaceStyle == .dark, traits.accessibilityContrast != .high else {
+            return UIColor.secondaryLabel.resolvedColor(with: traits)
+        }
+        return UIColor(red: 196.0 / 255, green: 184.0 / 255, blue: 157.0 / 255, alpha: 1)
+    })
     static let charcoal = Color(white: 0.045)
     static let highlight = Color(red: 0.99, green: 0.92, blue: 0.71)
     static let champagne = Color(red: 0.83, green: 0.67, blue: 0.34)
@@ -744,21 +758,84 @@ struct PrecisionSettingsRow: View {
     var body: some View {
         if colorScheme == .dark && contrast != .increased && !reduceTransparency {
             ZStack {
-                LinearGradient(colors: [Color(white: 0.11), Color(white: 0.065), Color(white: 0.10)],
+                LinearGradient(colors: [Color(white: 0.115), Color(white: 0.042), Color(white: 0.085)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
-                PrecisionBrushedMetal()
+                PrecisionBrushedMetal().opacity(0.8)
+                LinearGradient(colors: [BlackGoldChrome.champagne.opacity(0.08), .clear, .clear],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
             }
             .overlay(alignment: .leading) {
-                Rectangle().fill(BlackGoldChrome.champagne.opacity(0.65)).frame(width: 0.8)
+                Rectangle().fill(BlackGoldChrome.buttonMetal).frame(width: 2)
             }
             .overlay(alignment: .trailing) {
-                Rectangle().fill(BlackGoldChrome.bronze.opacity(0.72)).frame(width: 0.8)
+                Rectangle().fill(BlackGoldChrome.buttonMetal).frame(width: 2)
+            }
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(BlackGoldChrome.champagne.opacity(0.24)).frame(height: 0.6)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         } else {
             Color.chart
         }
+    }
+}
+
+/// Decorative icons for native menu navigation; neither the destination nor control changes.
+struct PrecisionMenuLabel: View {
+    let title: Text
+    let screen: Screen
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var symbol: String {
+        switch screen {
+        case .devices, .pumpConfig: return "cpu"
+        case .cgm: return "waveform.path.ecg"
+        case .watch: return "applewatch"
+        case .therapySettings, .therapyProfiles: return "heart.text.square"
+        case .algorithmSettings, .autosensSettings, .dynamicISF: return "function"
+        case .smbSettings, .basalProfileEditor: return "syringe"
+        case .featureSettings, .algorithmAdvancedSettings: return "slider.horizontal.3"
+        case .notificationSettings, .glucoseAlerts, .deviceAlarms: return "bell"
+        case .alarmWindows, .calendarEventSettings: return "calendar"
+        case .liveActivitySettings: return "waveform.path.ecg.rectangle"
+        case .serviceSettings, .nighscoutConfig, .tidepoolConfig: return "link"
+        case .healthkit: return "heart"
+        case .unitsAndLimits: return "ruler"
+        case .targetsEditor, .targetBehavior: return "scope"
+        case .crEditor, .mealSettings: return "fork.knife"
+        case .isfEditor: return "waveform.path"
+        case .treatmentsSettings, .quickPickTreatmentsConfig: return "cross.case"
+        case .bolusCalculatorConfig: return "number"
+        case .shortcutsConfig: return "square.stack"
+        case .remoteControlConfig: return "antenna.radiowaves.left.and.right"
+        case .userInterfaceSettings, .iconConfig: return "paintpalette"
+        case .appDiagnostics: return "stethoscope"
+        default: return "gearshape"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if colorScheme == .dark && contrast != .increased {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
+                    .frame(width: 32, height: 32)
+                    .background {
+                        PrecisionBezel(cut: 6).fill(Color.black.opacity(0.55))
+                    }
+                    .overlay {
+                        PrecisionBezel(cut: 6).strokeBorder(BlackGoldChrome.champagne.opacity(0.65), lineWidth: 0.8)
+                    }
+                    .accessibilityHidden(true)
+            }
+            title
+                .foregroundStyle(BlackGoldChrome.text)
+                .fontWeight(.medium)
+        }
+        .padding(.vertical, 2)
     }
 }
 

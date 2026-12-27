@@ -19,18 +19,25 @@ struct AlgorithmSettings: BaseView {
     var body: some View {
         Form {
             Section(
-                header: Text("Oref Algorithm"),
+                header: Text("Oref Algorithm").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("Autosens").navigationLink(to: .autosensSettings, from: self)
-                    Text("Super Micro Bolus (SMB)").navigationLink(to: .smbSettings, from: self)
-                    Text("Dynamic Settings").navigationLink(to: .dynamicISF, from: self)
-                    Text("Target Behavior").navigationLink(to: .targetBehavior, from: self)
-                    Text("Additionals").navigationLink(to: .algorithmAdvancedSettings, from: self)
+                    PrecisionMenuLabel(title: Text("Autosens"), screen: .autosensSettings).navigationLink(to: .autosensSettings, from: self)
+                    PrecisionMenuLabel(title: Text("Super Micro Bolus (SMB)"), screen: .smbSettings).navigationLink(to: .smbSettings, from: self)
+                    PrecisionMenuLabel(title: Text("Dynamic Settings"), screen: .dynamicISF).navigationLink(to: .dynamicISF, from: self)
+                    PrecisionMenuLabel(title: Text("Target Behavior"), screen: .targetBehavior).navigationLink(to: .targetBehavior, from: self)
+                    PrecisionMenuLabel(title: Text("Additionals"), screen: .algorithmAdvancedSettings).navigationLink(to: .algorithmAdvancedSettings, from: self)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
         }
+        .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark {
+                PrecisionSettingsBackdrop()
+            } else {
+                appState.trioBackgroundColor(for: colorScheme)
+            }
+        }
         .navigationTitle("Algorithm Settings")
         .navigationBarTitleDisplayMode(.automatic)
     }

@@ -263,7 +263,7 @@ extension MainChartView {
     private func paneTitle(_ label: String, color: Color) -> some View {
         HStack(spacing: 5) {
             Rectangle().fill(color).frame(width: 11, height: 2)
-            Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(.primary)
+            Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(BlackGoldChrome.text)
             Rectangle().fill(Color.tabBar.opacity(0.32)).frame(height: 0.5)
         }
         .padding(.horizontal, 4)
@@ -817,7 +817,7 @@ struct PrecisionPinnedAxis: View {
                     Text(tick.formatted(.number.precision(.fractionLength(0...3))))
                         .font(.system(size: 9, weight: .medium))
                         .monospacedDigit()
-                        .foregroundStyle(Color.primary.opacity(0.87))
+                        .foregroundStyle(BlackGoldChrome.mutedText)
                         .lineLimit(1).minimumScaleFactor(0.65)
                         .frame(width: max(gutter - 5, 1), alignment: .trailing)
                         .position(x: (gutter - 5) / 2, y: y)

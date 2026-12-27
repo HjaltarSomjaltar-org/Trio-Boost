@@ -19,17 +19,24 @@ struct DevicesView: BaseView {
     var body: some View {
         Form {
             Section(
-                header: Text("Setup & Configuration"),
+                header: Text("Setup & Configuration").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("Insulin Pump").navigationLink(to: .pumpConfig, from: self)
-                    Text("Continuous Glucose Monitor").navigationLink(to: .cgm, from: self)
-                    Text("Smart Watch").navigationLink(to: .watch, from: self)
+                    PrecisionMenuLabel(title: Text("Insulin Pump"), screen: .pumpConfig).navigationLink(to: .pumpConfig, from: self)
+                    PrecisionMenuLabel(title: Text("Continuous Glucose Monitor"), screen: .cgm).navigationLink(to: .cgm, from: self)
+                    PrecisionMenuLabel(title: Text("Smart Watch"), screen: .watch).navigationLink(to: .watch, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
+        .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark {
+                PrecisionSettingsBackdrop()
+            } else {
+                appState.trioBackgroundColor(for: colorScheme)
+            }
+        }
         .navigationTitle("Devices")
         .navigationBarTitleDisplayMode(.automatic)
     }

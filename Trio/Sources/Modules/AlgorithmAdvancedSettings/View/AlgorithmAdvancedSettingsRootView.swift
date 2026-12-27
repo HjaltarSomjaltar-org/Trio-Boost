@@ -401,8 +401,15 @@ extension AlgorithmAdvancedSettings {
                     sheetTitle: String(localized: "Help", comment: "Help sheet title")
                 )
             }
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
             .scrollContentBackground(.hidden)
-            .background(appState.trioBackgroundColor(for: colorScheme))
+            .background {
+                if colorScheme == .dark {
+                    PrecisionSettingsBackdrop()
+                } else {
+                    appState.trioBackgroundColor(for: colorScheme)
+                }
+            }
             .onAppear(perform: configureView)
             .navigationTitle("Additionals")
             .navigationBarTitleDisplayMode(.automatic)

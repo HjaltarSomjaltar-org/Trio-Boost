@@ -26,7 +26,7 @@ extension UnitsLimitsSettings {
                             Text("mmol/L").tag(1)
                         }
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(PrecisionSettingsRow())
 
                 SettingInputSection(
                     decimalValue: $state.maxIOB,
@@ -138,7 +138,7 @@ extension UnitsLimitsSettings {
                             .font(.footnote)
                             .foregroundStyle(Color.orange)
                     }
-                    .listRowBackground(Color.chart)
+                    .listRowBackground(PrecisionSettingsRow())
                 }
 
                 SettingInputSection(
@@ -226,7 +226,14 @@ extension UnitsLimitsSettings {
                     sheetTitle: String(localized: "Help", comment: "Help sheet title")
                 )
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
+            .scrollContentBackground(.hidden).background {
+                if colorScheme == .dark {
+                    PrecisionSettingsBackdrop()
+                } else {
+                    appState.trioBackgroundColor(for: colorScheme)
+                }
+            }
             .onAppear(perform: configureView)
             .navigationTitle("Units and Limits")
             .navigationBarTitleDisplayMode(.automatic)

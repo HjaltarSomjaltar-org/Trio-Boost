@@ -129,7 +129,7 @@ extension Home {
                                 .fontDesign(.rounded)
                                 .lineLimit(1)
                         }
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(BlackGoldChrome.mutedText)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .glassMaterialFill(Capsule())
@@ -151,7 +151,7 @@ extension Home {
                                     .font(.system(size: 13, weight: .semibold))
                                     .lineLimit(1)
                             }
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(BlackGoldChrome.mutedText)
                             .padding(.horizontal, 4)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text("Active profile \(profileName)"))
@@ -192,7 +192,7 @@ extension Home {
                 Image(systemName: "info")
                     .font(.callout)
                     .fontWeight(.semibold)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(BlackGoldChrome.text)
                     .frame(width: 32, height: 32)
                     .overlay { BlackGoldRim(shape: Circle()) }
                     .accessibilityLabel(Text("Chart legend"))
@@ -230,6 +230,7 @@ extension Home {
                     .layoutPriority(1)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
             .background { BlackGoldHomeBackdrop() }
             .background(appState.trioBackgroundColor(for: colorScheme))
             .onReceive(
@@ -635,7 +636,7 @@ extension Home {
                         .fill(active ? BlackGoldChrome.gold : Color.clear)
                         .frame(width: 42, height: 2)
                 }
-                .foregroundStyle(active ? BlackGoldChrome.gold : Color.white)
+                .foregroundStyle(active ? BlackGoldChrome.gold : BlackGoldChrome.text)
                 .frame(maxWidth: .infinity, minHeight: 55)
                 .contentShape(Rectangle())
                 .overlay(alignment: .topTrailing) {
@@ -818,7 +819,7 @@ extension Home {
                     .shadow(color: Color.black.opacity(0.65), radius: 2, y: 1)
                 Image(systemName: "plus")
                     .font(.system(size: 25, weight: .bold, design: .rounded))
-                    .foregroundStyle(colorScheme == .dark ? Color.white : BlackGoldChrome.charcoal)
+                    .foregroundStyle(colorScheme == .dark ? BlackGoldChrome.text : BlackGoldChrome.charcoal)
                     .shadow(color: .black.opacity(0.7), radius: 1)
             }
                 .frame(width: 57, height: 55)

@@ -46,7 +46,7 @@ struct CarbView: ChartContent {
                 .symbolSize(0)
                 .annotation(position: .bottom) {
                     Text(Formatter.integerFormatter.string(from: carbAmount as NSNumber)!).font(.caption2)
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(BlackGoldChrome.text)
                 }
             }
         }

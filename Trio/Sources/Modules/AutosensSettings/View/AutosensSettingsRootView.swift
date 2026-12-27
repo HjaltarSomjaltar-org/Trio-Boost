@@ -108,7 +108,7 @@ extension AutosensSettings {
                         ).buttonStyle(BorderlessButtonStyle())
                     }.padding(.top)
                 }.padding(.bottom)
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
         }
 
         var body: some View {
@@ -220,7 +220,14 @@ extension AutosensSettings {
                     sheetTitle: String(localized: "Help", comment: "Help sheet title")
                 )
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
+            .scrollContentBackground(.hidden).background {
+                if colorScheme == .dark {
+                    PrecisionSettingsBackdrop()
+                } else {
+                    appState.trioBackgroundColor(for: colorScheme)
+                }
+            }
             .onAppear(perform: configureView)
             .navigationTitle("Autosens")
             .navigationBarTitleDisplayMode(.automatic)

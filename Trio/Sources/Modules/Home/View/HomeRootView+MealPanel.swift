@@ -97,7 +97,7 @@ extension Home.RootView {
                 Image(systemName: "syringe.fill")
                     .foregroundStyle(iobColor)
                     .accessibilityHidden(true)
-                Text("IOB").foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+                Text("IOB").foregroundStyle(BlackGoldChrome.text)
                 Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
                     .foregroundStyle(iobColor)
                     .monospacedDigit()
@@ -172,7 +172,7 @@ extension Home.RootView {
                 .foregroundStyle(color)
                 .shadow(color: edge, radius: 0.6)
                 .accessibilityHidden(true)
-            Text(title).foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+            Text(title).foregroundStyle(BlackGoldChrome.text)
             Text(value).foregroundStyle(color).monospacedDigit()
                 .shadow(color: edge, radius: 0.6)
         }
@@ -206,7 +206,7 @@ extension Home.RootView {
                     }
                     .padding(.vertical, 5)
                     .padding(.horizontal, 10)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(BlackGoldChrome.mutedText)
                     .overlay(
                         Capsule()
                             .stroke(Color.primary.opacity(0.4), lineWidth: 2)
@@ -214,7 +214,7 @@ extension Home.RootView {
                 } else {
                     Image(systemName: "bell")
                         .font(.callout)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(BlackGoldChrome.text)
                         .frame(width: 32, height: 32)
                         .foregroundStyle(Color.tabBar)
                 }

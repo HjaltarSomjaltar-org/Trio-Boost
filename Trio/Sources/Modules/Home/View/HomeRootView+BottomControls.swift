@@ -188,7 +188,7 @@ extension Home.RootView {
                     .frame(alignment: .leading)
                 Text(overrideString.text)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(BlackGoldChrome.mutedText)
                     .accessibilityLabel(overrideString.spoken)
             }
         }
@@ -202,7 +202,7 @@ extension Home.RootView {
                     .font(.subheadline).fontWeight(.semibold)
                 Text(tempTargetString.text)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(BlackGoldChrome.mutedText)
                     .accessibilityLabel(tempTargetString.spoken)
             }
         }
@@ -287,11 +287,11 @@ extension Home.RootView {
             VStack(alignment: .leading, spacing: 1) {
                 Text("No Active Adjustment")
                     .font(.subheadline).fontWeight(.semibold)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(BlackGoldChrome.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("Profile at \(1.0.formatted(.wholePercent))")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(BlackGoldChrome.mutedText)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
@@ -575,7 +575,7 @@ extension Home.RootView {
             } label: {
                 Image(systemName: "xmark.app")
                     .font(.title)
-                    .foregroundColor(.primary)
+                    .foregroundColor(BlackGoldChrome.text)
             }
             .accessibilityLabel(Text("Stop meal-time reminder"))
         }
@@ -586,20 +586,85 @@ extension Home.RootView {
         .padding(.horizontal, 10)
     }
 
+    /// One geometry for both the capsules and their labels. Zero values do not
+    /// create a fake visible segment. Narrow segments still keep a readable label.
+    private func statsDistributionLayout(
+        _ segments: [(color: Color, fraction: CGFloat)], width: CGFloat
+    ) -> [(center: CGFloat, width: CGFloat)] {
+        let positive = segments.filter { $0.fraction > 0 }
+        let total = positive.reduce(CGFloat.zero) { $0 + $1.fraction }
+        let spacing = min(CGFloat(2), width / CGFloat(max(positive.count * 2, 1)))
+        let available = max(width - spacing * CGFloat(max(positive.count - 1, 0)), 0)
+        var cursor: CGFloat = 0
+        var shown = 0
+        return segments.map { segment in
+            guard segment.fraction > 0, total > 0 else {
+                return (center: min(cursor, width), width: 0)
+            }
+            if shown > 0 { cursor += spacing }
+            let segmentWidth = available * segment.fraction / total
+            let center = cursor + segmentWidth / 2
+            cursor += segmentWidth
+            shown += 1
+            return (center: center, width: segmentWidth)
+        }
+    }
+
     func statsDistributionBar(_ segments: [(color: Color, fraction: CGFloat)]) -> some View {
         GeometryReader { g in
-            let spacing: CGFloat = 2
-            let shown = segments.filter { $0.fraction > 0.005 }
-            let available = max(g.size.width - spacing * CGFloat(max(shown.count - 1, 0)), 0)
-            HStack(spacing: spacing) {
-                ForEach(Array(shown.enumerated()), id: \.offset) { _, segment in
-                    Capsule()
-                        .fill(segment.color)
-                        .frame(width: available * segment.fraction)
+            let layout = statsDistributionLayout(segments, width: g.size.width)
+            ZStack(alignment: .topLeading) {
+                ForEach(segments.indices, id: \.self) { index in
+                    if layout[index].width > 0 {
+                        Capsule()
+                            .fill(segments[index].color)
+                            .frame(width: layout[index].width, height: g.size.height)
+                            .position(x: layout[index].center, y: g.size.height / 2)
+                    }
                 }
             }
-            .frame(maxHeight: .infinity)
         }
+    }
+
+    private func statsDistributionLabels(
+        _ segments: [(color: Color, fraction: CGFloat)], labels: [String]
+    ) -> some View {
+        GeometryReader { g in
+            let width = max(g.size.width, 0)
+            let layout = statsDistributionLayout(segments, width: width)
+            // Estimate each label's footprint (including localized decimal and percent
+            // separators) and scale all footprints only when the viewport is very narrow.
+            let idealWidths = labels.map { max(CGFloat(19), CGFloat($0.count) * 5.5 + 3) }
+            let idealTotal = idealWidths.reduce(0, +)
+            let scale = idealTotal > 0 ? min(1, width / idealTotal) : 1
+            let cells = idealWidths.map { $0 * scale }
+            // Prefer the true center; constrain just enough to avoid overlap
+            // (including 0% at an edge), rather than spreading labels evenly.
+            let centers = layout.enumerated().map { index, segment in
+                let half = cells[index] / 2
+                let left = cells.prefix(index).reduce(0, +) + half
+                let right = width - cells.dropFirst(index + 1).reduce(0, +) - half
+                return min(max(segment.center, left), right)
+            }
+            let separated = centers.enumerated().reduce(into: [CGFloat]()) { result, pair in
+                let index = pair.offset
+                let minimum = index > 0
+                    ? result[index - 1] + (cells[index - 1] + cells[index]) / 2
+                    : cells[index] / 2
+                result.append(max(pair.element, minimum))
+            }
+            ForEach(labels.indices, id: \.self) { index in
+                Text(labels[index])
+                    .font(.system(size: 9, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(segments[index].color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                    .frame(width: cells[index])
+                    .position(x: separated[index], y: g.size.height / 2)
+            }
+        }
+        .frame(height: 12)
     }
 
     private func gmiString(_ meanGlucose: Double?) -> String {
@@ -654,7 +719,7 @@ extension Home.RootView {
                                     .foregroundStyle(hasData ? Color.loopGreen : .secondary)
                                 (Text("Time in Range", comment: "Stats banner subtitle") + Text(" · ") + Text(range.scopeName))
                                     .font(.caption2)
-                                    .foregroundStyle(.primary)
+                                    .foregroundStyle(BlackGoldChrome.text)
                                     .lineLimit(1).minimumScaleFactor(0.65)
                             }
                             .layoutPriority(1)
@@ -662,20 +727,11 @@ extension Home.RootView {
                                 statsDistributionBar(segments)
                                     .frame(height: 9)
                                 if hasData {
-                                    HStack(spacing: 3) {
-                                        Text((stats.inRangePct / 100).formatted(.upToOneDecimalPercent))
-                                            .foregroundStyle(Color.loopGreen)
-                                        Spacer(minLength: 0)
-                                        Text((highPct / 100).formatted(.upToOneDecimalPercent))
-                                            .foregroundStyle(Color.loopYellow)
-                                        Spacer(minLength: 0)
-                                        Text((lowPct / 100).formatted(.upToOneDecimalPercent))
-                                            .foregroundStyle(Color.loopRed)
-                                    }
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .monospacedDigit()
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.6)
+                                    statsDistributionLabels(segments, labels: [
+                                        (stats.inRangePct / 100).formatted(.upToOneDecimalPercent),
+                                        (highPct / 100).formatted(.upToOneDecimalPercent),
+                                        (lowPct / 100).formatted(.upToOneDecimalPercent)
+                                    ])
                                 }
                             }
                             .frame(maxWidth: .infinity)
@@ -692,7 +748,7 @@ extension Home.RootView {
                                     + Text(range.scopeName)
                             )
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(BlackGoldChrome.mutedText)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
 
@@ -707,17 +763,17 @@ extension Home.RootView {
                                     + Text(" \(averageString) \u{00B7} GMI \(gmiValueString)")
                             )
                             .font(.subheadline).fontWeight(.semibold)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(BlackGoldChrome.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             Text(range.averageSubtitle)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(BlackGoldChrome.mutedText)
                         }
                     case .hidden:
                         Text("View Statistics", comment: "Stats banner hidden face")
                             .font(.subheadline).fontWeight(.semibold)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(BlackGoldChrome.mutedText)
                     }
 
                     Spacer(minLength: 8)
@@ -770,10 +826,10 @@ extension Home.RootView {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title)
                             .font(.subheadline).fontWeight(.semibold)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(BlackGoldChrome.text)
                         Text(subtitle)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(BlackGoldChrome.mutedText)
                     }
 
                     Spacer(minLength: 8)

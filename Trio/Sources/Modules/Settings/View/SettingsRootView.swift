@@ -95,7 +95,7 @@ extension Settings {
                 } else {
                     Text("Latest version: Fetching...")
                         .font(.footnote)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(BlackGoldChrome.mutedText)
                 }
 
                 // Show latest dev version on any branch except main
@@ -122,7 +122,7 @@ extension Settings {
                     } else {
                         Text("Latest dev: Fetching...")
                             .font(.footnote)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(BlackGoldChrome.mutedText)
                     }
                 }
             }
@@ -186,7 +186,7 @@ extension Settings {
                                             .font(.headline)
                                         Text(verbatim: "Boost \(BoostVersion.synced)")
                                             .font(.footnote)
-                                            .foregroundColor(.secondary)
+                                            .foregroundColor(BlackGoldChrome.mutedText)
                                         if let expirationDate = buildDetails.calculateExpirationDate() {
                                             let formattedDate = DateFormatter.localizedString(
                                                 from: expirationDate,
@@ -195,11 +195,11 @@ extension Settings {
                                             )
                                             Text("\(buildDetails.expirationHeaderString): \(formattedDate)")
                                                 .font(.footnote)
-                                                .foregroundColor(.secondary)
+                                                .foregroundColor(BlackGoldChrome.mutedText)
                                         } else {
                                             Text("Simulator Build has no expiry")
                                                 .font(.footnote)
-                                                .foregroundColor(.secondary)
+                                                .foregroundColor(BlackGoldChrome.mutedText)
                                         }
 
                                         versionInfoView
@@ -212,7 +212,7 @@ extension Settings {
                     let miniHintTextColorForDisabled: Color = colorScheme == .dark ? .orange : .accentColor
                     let miniHintTextColor: Color = dosingModeDisabled ? miniHintTextColorForDisabled : .secondary
                     Section(
-                        header: Text("Automated Insulin Delivery"),
+                        header: Text("Automated Insulin Delivery").foregroundStyle(BlackGoldChrome.mutedText),
                         content: {
                             VStack {
                                 Picker(
@@ -273,10 +273,11 @@ extension Settings {
                     }
 
                     Section(
-                        header: Text("Trio Configuration"),
+                        header: Text("Trio Configuration").foregroundStyle(BlackGoldChrome.mutedText),
                         content: {
                             ForEach(SettingItems.trioConfig) { item in
-                                Text(LocalizedStringKey(item.title)).navigationLink(to: item.view, from: self)
+                                PrecisionMenuLabel(title: Text(LocalizedStringKey(item.title)), screen: item.view)
+                                    .navigationLink(to: item.view, from: self)
                             }
                         }
                     )
@@ -290,33 +291,33 @@ extension Settings {
                             ReportLinkRow(title: "Ask on Discord", url: "https://discord.triodocs.org")
                             ReportLinkRow(title: "Ask on Facebook", url: "https://facebook.triodocs.org")
                         },
-                        header: { Text("Support & Community") }
+                        header: { Text("Support & Community").foregroundStyle(BlackGoldChrome.mutedText) }
                     ).listRowBackground(PrecisionSettingsRow())
 
                     if !releaseNotesService.releases.isEmpty {
                         Section(
-                            header: Text("Release Notes"),
+                            header: Text("Release Notes").foregroundStyle(BlackGoldChrome.mutedText),
                             content: {
                                 if let current = releaseNotesService.notes {
                                     NavigationLink(destination: ReleaseNotesDetailView(notes: current)) {
                                         HStack {
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(current.name)
-                                                    .foregroundColor(.primary)
+                                                    .foregroundColor(BlackGoldChrome.text)
 
                                                 Text(
                                                     "Current release",
                                                     comment: "Marks the release notes entry matching the running build"
                                                 )
                                                 .font(.caption)
-                                                .foregroundColor(.secondary)
+                                                .foregroundColor(BlackGoldChrome.mutedText)
                                             }
 
                                             Spacer()
 
                                             Text(current.publishedDateString)
                                                 .font(.caption)
-                                                .foregroundColor(.secondary)
+                                                .foregroundColor(BlackGoldChrome.mutedText)
                                         }
                                     }
                                 }
@@ -326,7 +327,7 @@ extension Settings {
                                         destination: ReleaseNotesListView(releases: releaseNotesService.previousReleases)
                                     ) {
                                         Text("Release Notes")
-                                            .foregroundColor(.primary)
+                                            .foregroundColor(BlackGoldChrome.text)
                                     }
                                 }
                             }
@@ -334,7 +335,7 @@ extension Settings {
                     }
 
                     Section(
-                        header: Text("Trio Backup"),
+                        header: Text("Trio Backup").foregroundStyle(BlackGoldChrome.mutedText),
                         content: {
                             Text(String(
                                 localized: "Export Settings",
@@ -346,7 +347,7 @@ extension Settings {
 
                 } else {
                     Section(
-                        header: Text("Search Results"),
+                        header: Text("Search Results").foregroundStyle(BlackGoldChrome.mutedText),
                         content: {
                             if filteredItems.isNotEmpty {
                                 ForEach(filteredItems) { filteredItem in
@@ -359,7 +360,7 @@ extension Settings {
                                             if let path = filteredItem.settingItem.path {
                                                 Text(path.map(\.localized).joined(separator: " > "))
                                                     .font(.caption)
-                                                    .foregroundColor(.secondary)
+                                                    .foregroundColor(BlackGoldChrome.mutedText)
                                             }
                                         }
                                     }
@@ -387,6 +388,7 @@ extension Settings {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
             .contentMargins(.bottom, 20, for: .scrollContent)
             .scrollContentBackground(.hidden).background {
             if colorScheme == .dark {
@@ -410,6 +412,8 @@ extension Settings {
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.automatic)
+            .toolbarBackground(colorScheme == .dark ? Color.black : Color(.systemBackground), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(

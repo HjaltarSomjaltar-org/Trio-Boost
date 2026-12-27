@@ -115,7 +115,7 @@ struct CurrentGlucoseView: View {
                     }
                 } else {
                     Text("– –").font(.system(size: 39, weight: .bold, design: .rounded))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(BlackGoldChrome.mutedText)
                 }
             }
             if let date = glucose.last?.date, isReadingFresh {
@@ -125,7 +125,7 @@ struct CurrentGlucoseView: View {
                     Text(date.formattedTimeAgo())
                 }
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(BlackGoldChrome.mutedText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.68)
             }
@@ -139,7 +139,7 @@ struct CurrentGlucoseView: View {
                         // ten-day gold-to-silver ruler; warmup stays separate.
                         Text("CGM")
                             .font(.system(size: 9, weight: .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(BlackGoldChrome.mutedText)
                         PrecisionCGMLifecycleMeter(remainingFraction: fraction)
                     } else if let progress = cgmProgress, shouldShowLifecycle {
                         SensorLifecycleArcView(progress: progress.percentComplete,
@@ -266,7 +266,7 @@ struct CurrentGlucoseView: View {
             } else {
                 Text("– –")
                     .font(.system(size: 40, weight: .bold, design: .rounded))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(BlackGoldChrome.mutedText)
             }
         }
         if let date = glucose.last?.date, isReadingFresh {
@@ -277,12 +277,12 @@ struct CurrentGlucoseView: View {
                         .foregroundStyle(
                             glucoseColorScheme == .dynamicColor
                                 ? (glucose.last.map { glucoseColor(for: $0.glucose) } ?? Color.secondary)
-                                : (colorScheme == .dark ? Color.white.opacity(0.9) : Color.secondary)
+                                : (BlackGoldChrome.mutedText)
                         )
                 }
                 .font(.callout).fontWeight(.bold)
                 .monospacedDigit()
-                .foregroundStyle(colorScheme == .dark ? Color.white.opacity(0.9) : Color.secondary)
+                .foregroundStyle(BlackGoldChrome.mutedText)
             }
             .frame(alignment: .top)
         }

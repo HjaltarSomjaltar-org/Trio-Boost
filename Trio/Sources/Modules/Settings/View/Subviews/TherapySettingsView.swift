@@ -19,34 +19,41 @@ struct TherapySettingsView: BaseView {
     var body: some View {
         Form {
             Section(
-                header: Text("Basic Settings"),
+                header: Text("Basic Settings").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("Units and Limits").navigationLink(to: .unitsAndLimits, from: self)
+                    PrecisionMenuLabel(title: Text("Units and Limits"), screen: .unitsAndLimits).navigationLink(to: .unitsAndLimits, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Profiles"),
+                header: Text("Profiles").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("Therapy Profiles").navigationLink(to: .therapyProfiles, from: self)
+                    PrecisionMenuLabel(title: Text("Therapy Profiles"), screen: .therapyProfiles).navigationLink(to: .therapyProfiles, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Basic Insulin Rates & Targets"),
+                header: Text("Basic Insulin Rates & Targets").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("Glucose Targets").navigationLink(to: .targetsEditor, from: self)
-                    Text("Basal Rates").navigationLink(to: .basalProfileEditor, from: self)
-                    Text("Carb Ratios").navigationLink(to: .crEditor, from: self)
-                    Text("Insulin Sensitivities").navigationLink(to: .isfEditor, from: self)
+                    PrecisionMenuLabel(title: Text("Glucose Targets"), screen: .targetsEditor).navigationLink(to: .targetsEditor, from: self)
+                    PrecisionMenuLabel(title: Text("Basal Rates"), screen: .basalProfileEditor).navigationLink(to: .basalProfileEditor, from: self)
+                    PrecisionMenuLabel(title: Text("Carb Ratios"), screen: .crEditor).navigationLink(to: .crEditor, from: self)
+                    PrecisionMenuLabel(title: Text("Insulin Sensitivities"), screen: .isfEditor).navigationLink(to: .isfEditor, from: self)
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
+        .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark {
+                PrecisionSettingsBackdrop()
+            } else {
+                appState.trioBackgroundColor(for: colorScheme)
+            }
+        }
         .navigationTitle("Therapy Settings")
         .navigationBarTitleDisplayMode(.automatic)
     }

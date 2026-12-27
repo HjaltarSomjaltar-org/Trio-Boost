@@ -81,7 +81,7 @@ extension CGMSettings {
                         }
                     }
                 )
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
 
                 if state.cgmCurrent.type == .plugin && state.cgmCurrent.id.contains("Libre") {
                     Section {
@@ -89,7 +89,7 @@ extension CGMSettings {
                             destination: Calibrations.RootView(resolver: resolver),
                             label: { Text("Libre Calibrations") }
                         )
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(PrecisionSettingsRow())
                 }
 
                 if state.cgmCurrent.type == .plugin,
@@ -103,7 +103,7 @@ extension CGMSettings {
                             kinds: [.cgm],
                             logExport: state.logExport
                         )
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(PrecisionSettingsRow())
                 }
 
                 SettingInputSection(
@@ -154,7 +154,14 @@ extension CGMSettings {
                     }
                 )
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
+            .scrollContentBackground(.hidden).background {
+                if colorScheme == .dark {
+                    PrecisionSettingsBackdrop()
+                } else {
+                    appState.trioBackgroundColor(for: colorScheme)
+                }
+            }
             .onAppear(perform: configureView)
             .navigationBarTitleDisplayMode(.automatic)
             .navigationTitle("CGM")
