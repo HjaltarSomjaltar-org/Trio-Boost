@@ -205,25 +205,47 @@ private struct PrecisionProfileEngraving: View {
 struct BlackGoldRim<S: InsettableShape>: View {
     let shape: S
     var intensity: Double = 1
+    var bandWidth: CGFloat = 3.2
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let line: CGFloat = contrast == .increased ? 1.8 : 1.05
+        let line: CGFloat = contrast == .increased ? 1.8 : (bandWidth > 4 ? 1.2 : 1.05)
         ZStack {
             if colorScheme == .dark {
-                // Satin brass body with a fine, polished outer edge; no luminous halo.
-                if contrast != .increased && !reduceTransparency {
+                // Deep satin-gold bevel, with crisp highlights confined to its edge.
+                // Keep the solid metal band in accessibility modes, but omit its grain.
+                if (contrast != .increased && !reduceTransparency) || bandWidth > 4 {
                     shape.strokeBorder(
-                        LinearGradient(colors: [BlackGoldChrome.bronze, BlackGoldChrome.champagne,
-                                                BlackGoldChrome.bronze, BlackGoldChrome.gold,
-                                                BlackGoldChrome.bronze],
-                                       startPoint: .top, endPoint: .bottomTrailing),
-                        lineWidth: 3.2
+                        LinearGradient(
+                            stops: [
+                                .init(color: BlackGoldChrome.bronze, location: 0),
+                                .init(color: BlackGoldChrome.champagne, location: 0.18),
+                                .init(color: BlackGoldChrome.highlight, location: 0.29),
+                                .init(color: BlackGoldChrome.bronze, location: 0.40),
+                                .init(color: BlackGoldChrome.gold, location: 0.62),
+                                .init(color: BlackGoldChrome.champagne, location: 0.75),
+                                .init(color: BlackGoldChrome.bronze, location: 1)
+                            ], startPoint: .topLeading, endPoint: .bottomTrailing
+                        ),
+                        lineWidth: bandWidth
                     )
-                    PrecisionBrushedMetal(gold: true)
-                        .mask { shape.strokeBorder(Color.white, lineWidth: 3.2) }
+                    if contrast != .increased && !reduceTransparency {
+                        PrecisionBrushedMetal(gold: true)
+                            .mask { shape.strokeBorder(Color.white, lineWidth: bandWidth) }
+                    }
+                    if bandWidth > 4 {
+                        shape.inset(by: bandWidth - 1.0)
+                            .strokeBorder(BlackGoldChrome.charcoal.opacity(0.85), lineWidth: 0.65)
+                        shape.inset(by: bandWidth - 1.85)
+                            .strokeBorder(
+                                LinearGradient(colors: [BlackGoldChrome.highlight, BlackGoldChrome.bronze,
+                                                        BlackGoldChrome.highlight, BlackGoldChrome.gold],
+                                               startPoint: .topTrailing, endPoint: .bottomLeading),
+                                lineWidth: 0.65
+                            )
+                    }
                 }
                 shape.strokeBorder(
                     LinearGradient(
@@ -462,6 +484,7 @@ extension View {
 struct BlackGoldInstrumentPlate: View {
     var quiet = false
     var radius: CGFloat = 18
+    var primaryFrame = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -480,18 +503,15 @@ struct BlackGoldInstrumentPlate: View {
                     shape.fill(LinearGradient(colors: [.clear, Color.white.opacity(0.055), .clear],
                                               startPoint: .leading, endPoint: .trailing))
                 }
-                let wideBevel: CGFloat = radius >= 16 ? 2.5 : 1.2
+                let wideBevel: CGFloat = primaryFrame ? 2.5 : 1.2
                 shape.strokeBorder(
                     LinearGradient(colors: [BlackGoldChrome.bronze, BlackGoldChrome.gold, BlackGoldChrome.bronze,
                                             BlackGoldChrome.champagne, BlackGoldChrome.bronze],
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
                     lineWidth: wideBevel
                 )
-                if radius >= 16 {
-                    shape.inset(by: 2.2).strokeBorder(BlackGoldChrome.highlight.opacity(0.45), lineWidth: 0.55)
-                }
-                BlackGoldRim(shape: shape)
-                if radius >= 16 { PrecisionFasteners() }
+                BlackGoldRim(shape: shape, bandWidth: primaryFrame ? 5.2 : 1.6)
+                if primaryFrame { PrecisionFasteners() }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)

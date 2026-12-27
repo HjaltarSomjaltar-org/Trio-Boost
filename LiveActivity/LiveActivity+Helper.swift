@@ -522,15 +522,16 @@ struct LiveActivityModifiers: ViewModifier {
                                 Color(red: 0.48, green: 0.31, blue: 0.11),
                                 Color(red: 0.97, green: 0.88, blue: 0.59)
                             ], startPoint: .topLeading, endPoint: .bottomTrailing),
-                            lineWidth: 3.2
+                            lineWidth: 4.2
                         )
                         if contrast != .increased && !reduceTransparency {
                             PrecisionActivityBrushedGold()
-                                .mask { shape.strokeBorder(Color.white, lineWidth: 3.2) }
+                                .mask { shape.strokeBorder(Color.white, lineWidth: 4.2) }
                         }
-                        shape.inset(by: 2).strokeBorder(
-                            Color(red: 0.97, green: 0.88, blue: 0.59).opacity(0.55), lineWidth: 0.55
+                        shape.inset(by: 2.6).strokeBorder(
+                            Color(red: 0.97, green: 0.88, blue: 0.59).opacity(0.72), lineWidth: 0.65
                         )
+                        shape.inset(by: 3.5).strokeBorder(Color.black.opacity(0.8), lineWidth: 0.5)
                         shape.strokeBorder(
                             LinearGradient(stops: [
                                 .init(color: Color(red: 0.62, green: 0.45, blue: 0.19), location: 0),

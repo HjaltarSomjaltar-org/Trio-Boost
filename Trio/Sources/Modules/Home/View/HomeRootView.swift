@@ -176,7 +176,7 @@ extension Home {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
                 .frame(width: panelWidth, height: chartHeight)
-                .background { BlackGoldInstrumentPlate(quiet: true, radius: 16) }
+                .background { BlackGoldInstrumentPlate(quiet: true, radius: 16, primaryFrame: true) }
             }
         }
 
@@ -280,7 +280,7 @@ extension Home {
                 // fixed slot: header state changes never reflow the zones below
                 .frame(height: HomeLayout.headerHeight)
                 .background {
-                    BlackGoldInstrumentPlate(radius: 22)
+                    BlackGoldInstrumentPlate(radius: 22, primaryFrame: true)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                 }
