@@ -13,7 +13,9 @@ tree = ET.parse(manifest)
 app = tree.getroot().find("iq:application", ns)
 assert app is not None
 assert app.attrib["id"] == "c87388c1f2c74b3baec0ed1d11af74de"
-# Only the requested device. Keep the UUID known to Trio.
+# Private BGTP beta has its own identity, accepted by the paired BGTP Trio app.
+app.attrib["id"] = "1345ae6f54834607a16ea6176f40a0a9"
+# Only the requested device. Keep the new BGTP UUID stable.
 products = app.find("iq:products", ns)
 assert products is not None
 for product in list(products):
@@ -49,4 +51,4 @@ s = strings.read_text()
 s, n = re.subn(r'(<string\s+id="AppName">)[^<]*(</string>)', r'\g<1>BGTP Trio Boost\2', s)
 assert n == 1
 strings.write_text(s)
-print("Prepared fenix7 face; preserved Trio UUID and HR/steps transmitter.")
+print("Prepared fenix7 face; assigned BGTP private beta UUID; preserved HR/steps transmitter.")
