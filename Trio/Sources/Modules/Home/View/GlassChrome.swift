@@ -16,6 +16,19 @@ enum BlackGoldChrome {
         }
         return UIColor(red: 196.0 / 255, green: 184.0 / 255, blue: 157.0 / 255, alpha: 1)
     })
+    // Activity identity colors, not glucose or clinical status classifications.
+    static let heartRate = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 1, green: 98.0 / 255, blue: 103.0 / 255, alpha: 1)
+        }
+        return UIColor(red: 177.0 / 255, green: 35.0 / 255, blue: 49.0 / 255, alpha: 1)
+    })
+    static let steps = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 67.0 / 255, green: 221.0 / 255, blue: 194.0 / 255, alpha: 1)
+        }
+        return UIColor(red: 0, green: 112.0 / 255, blue: 95.0 / 255, alpha: 1)
+    })
     static let charcoal = Color(white: 0.045)
     static let highlight = Color(red: 0.99, green: 0.92, blue: 0.71)
     static let champagne = Color(red: 0.83, green: 0.67, blue: 0.34)

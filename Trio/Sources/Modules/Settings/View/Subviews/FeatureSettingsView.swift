@@ -296,7 +296,7 @@ private struct BoostAdvancedSettingsView: View {
                 )
                 BoostSliderRow(
                     title: "Sleep-in steps (60m)", info: BoostSettingInfo.sleepInSteps,
-                    value: $state.boostSleepInSteps, range: 0 ... 1000, step: 50
+                    value: $state.boostSleepInSteps, range: 0 ... 1000, step: 50, metricColor: BlackGoldChrome.steps
                 )
             }
             .listRowBackground(PrecisionSettingsRow())
@@ -316,22 +316,22 @@ private struct BoostAdvancedSettingsView: View {
             }
             .listRowBackground(PrecisionSettingsRow())
 
-            Section(header: Text("Boost Exercise — Steps").foregroundStyle(BlackGoldChrome.mutedText)) {
+            Section(header: Text("Boost Exercise — Steps").foregroundStyle(BlackGoldChrome.steps)) {
                 BoostSliderRow(
                     title: "Active steps / 5 min", info: BoostSettingInfo.activitySteps(5, 420),
-                    value: $state.boostActivitySteps5, range: 0 ... 5000, step: 10
+                    value: $state.boostActivitySteps5, range: 0 ... 5000, step: 10, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Active steps / 15 min", info: BoostSettingInfo.activitySteps(15, 800),
-                    value: $state.boostActivitySteps15, range: 0 ... 10000, step: 25
+                    value: $state.boostActivitySteps15, range: 0 ... 10000, step: 25, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Active steps / 30 min", info: BoostSettingInfo.activitySteps(30, 1200),
-                    value: $state.boostActivitySteps30, range: 0 ... 10000, step: 50
+                    value: $state.boostActivitySteps30, range: 0 ... 10000, step: 50, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Active steps / 60 min", info: BoostSettingInfo.activitySteps(60, 1800),
-                    value: $state.boostActivitySteps60, range: 0 ... 10000, step: 50
+                    value: $state.boostActivitySteps60, range: 0 ... 10000, step: 50, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Activity profile %", info: BoostSettingInfo.activityPct,
@@ -339,7 +339,7 @@ private struct BoostAdvancedSettingsView: View {
                 )
                 BoostSliderRow(
                     title: "Inactive steps / 60 min", info: BoostSettingInfo.inactivitySteps,
-                    value: $state.boostInactivitySteps, range: 0 ... 1000, step: 25
+                    value: $state.boostInactivitySteps, range: 0 ... 1000, step: 25, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Inactivity profile %", info: BoostSettingInfo.inactivityPct,
@@ -348,27 +348,27 @@ private struct BoostAdvancedSettingsView: View {
             }
             .listRowBackground(PrecisionSettingsRow())
 
-            Section(header: Text("Boost Exercise — Heart Rate").foregroundStyle(BlackGoldChrome.mutedText)) {
+            Section(header: Text("Boost Exercise — Heart Rate").foregroundStyle(BlackGoldChrome.heartRate)) {
                 BoostToggleRow(
                     title: "HR integration", info: BoostSettingInfo.hrIntegration,
-                    isOn: $state.boostHrIntegrationEnabled
+                    isOn: $state.boostHrIntegrationEnabled, metricColor: BlackGoldChrome.heartRate
                 )
                 if state.boostHrIntegrationEnabled {
                     BoostSliderRow(
                         title: "Max HR (bpm)", info: BoostSettingInfo.hrMax,
-                        value: $state.boostHrMaxBpm, range: 150 ... 220, step: 1
+                        value: $state.boostHrMaxBpm, range: 150 ... 220, step: 1, metricColor: BlackGoldChrome.heartRate
                     )
                     BoostSliderRow(
                         title: "Resting HR (bpm)", info: BoostSettingInfo.hrResting,
-                        value: $state.boostHrRestingBpm, range: 30 ... 100, step: 1
+                        value: $state.boostHrRestingBpm, range: 30 ... 100, step: 1, metricColor: BlackGoldChrome.heartRate
                     )
                     BoostSliderRow(
                         title: "HR averaging window (minutes)", info: BoostSettingInfo.hrWindow,
-                        value: $state.boostHrWindowMinutes, range: 5 ... 60, step: 1
+                        value: $state.boostHrWindowMinutes, range: 5 ... 60, step: 1, metricColor: BlackGoldChrome.heartRate
                     )
                     BoostToggleRow(
                         title: "Stress detection", info: BoostSettingInfo.hrStress,
-                        isOn: $state.boostHrStressDetection
+                        isOn: $state.boostHrStressDetection, metricColor: BlackGoldChrome.heartRate
                     )
                 }
             }
@@ -601,14 +601,15 @@ private struct BoostSliderRow: View {
     /// Decimals shown; by default from the step. The cumulative cap is written by auto-config to 0.01 U.
     var decimals: Int?
     var onUserEdit: (() -> Void)?
+    var metricColor: Color? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title)
+                Text(title).foregroundStyle(metricColor ?? BlackGoldChrome.text)
                 Spacer()
                 Text(String(format: "%.\(decimals ?? (step >= 1 ? 0 : step >= 0.1 ? 1 : 2))f", value.doubleValue))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(metricColor ?? BlackGoldChrome.mutedText)
             }
             BoostInfoText(info)
             Slider(
@@ -697,10 +698,13 @@ private struct BoostToggleRow: View {
     let title: String
     let info: String
     @Binding var isOn: Bool
+    var metricColor: Color? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Toggle(title, isOn: $isOn)
+            Toggle(isOn: $isOn) {
+                Text(title).foregroundStyle(metricColor ?? BlackGoldChrome.text)
+            }
             BoostInfoText(info)
         }
     }

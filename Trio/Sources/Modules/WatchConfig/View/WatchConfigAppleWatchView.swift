@@ -145,10 +145,10 @@ struct WatchConfigAppleWatchView: BaseView {
 
     private func stepRow(_ label: LocalizedStringKey, _ steps: Int?) -> some View {
         HStack {
-            Text(label)
+            Text(label).foregroundStyle(BlackGoldChrome.steps)
             Spacer()
             if let steps {
-                Text("\(steps)")
+                Text("\(steps)").foregroundStyle(BlackGoldChrome.steps)
             } else {
                 Text("--").foregroundStyle(.secondary)
             }
@@ -447,10 +447,10 @@ struct WatchConfigAppleWatchView: BaseView {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
                             VStack(spacing: 8) {
                                 HStack {
-                                    Text("Heart Rate")
+                                    Text("Heart Rate").foregroundStyle(BlackGoldChrome.heartRate)
                                     Spacer()
                                     if let heartRate = state.latestHeartRate {
-                                        Text("\(Int(heartRate.bpm.rounded())) bpm")
+                                        Text("\(Int(heartRate.bpm.rounded())) bpm").foregroundStyle(BlackGoldChrome.heartRate)
                                     } else {
                                         Text("No data").foregroundStyle(.secondary)
                                     }
@@ -464,9 +464,9 @@ struct WatchConfigAppleWatchView: BaseView {
                                 stepRow("Steps (last 30 min)", recent?.last30Minutes)
                                 stepRow("Steps (last 60 min)", recent?.last60Minutes)
                                 HStack {
-                                    Text("Steps (today)")
+                                    Text("Steps (today)").foregroundStyle(BlackGoldChrome.steps)
                                     Spacer()
-                                    Text("\(state.stepsToday)")
+                                    Text("\(state.stepsToday)").foregroundStyle(BlackGoldChrome.steps)
                                 }
                                 ageRow(state.lastStepUpdate, now: context.date)
                             }
