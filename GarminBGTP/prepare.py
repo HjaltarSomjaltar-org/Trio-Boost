@@ -15,7 +15,7 @@ assert app is not None
 assert app.attrib["id"] == "c87388c1f2c74b3baec0ed1d11af74de"
 # Private BGTP beta has its own identity, accepted by the paired BGTP Trio app.
 app.attrib["id"] = "1345ae6f54834607a16ea6176f40a0a9"
-app.attrib["version"] = "1.0.4"
+app.attrib["version"] = "1.0.5"
 # Only the requested device. Keep the new BGTP UUID stable.
 products = app.find("iq:products", ns)
 assert products is not None
@@ -66,7 +66,6 @@ settings.write_text("""<settings>
             <listEntry value="16777130">@Strings.BgtpChampagne</listEntry>
             <listEntry value="16777215">@Strings.BgtpWhite</listEntry>
             <listEntry value="11184810">@Strings.BgtpSilver</listEntry>
-            <listEntry value="16755285">@Strings.BgtpGold</listEntry>
             <listEntry value="11206655">@Strings.BgtpIce</listEntry>
         </settingConfig>
     </setting>
@@ -74,9 +73,8 @@ settings.write_text("""<settings>
 """)
 s = strings.read_text()
 strings.write_text(s.replace("</strings>", """    <string id="BgtpFontColor">Font color</string>
-    <string id="BgtpChampagne">Champagne</string>
+    <string id="BgtpChampagne">Champagne gold</string>
     <string id="BgtpWhite">White</string>
     <string id="BgtpSilver">Silver</string>
-    <string id="BgtpGold">Gold</string>
     <string id="BgtpIce">Ice blue</string>
 </strings>"""))
