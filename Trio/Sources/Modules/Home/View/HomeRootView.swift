@@ -90,8 +90,8 @@ extension Home {
             )
             let panelWidth = max(geo.size.width - 16, 1)
             let plotWidth = max(panelWidth - 12, 1)
-            let railHeight: CGFloat = 32
-            let plotHeight = max(chartHeight - railHeight - 8 - 3, 1)
+            let railHeight: CGFloat = 30
+            let plotHeight = max(chartHeight - railHeight - 7 - 1, 1)
 
             if chartHeight < 195 {
                 // Compact devices retain the original graph allocation.
@@ -141,7 +141,7 @@ extension Home {
                 }
 
             } else {
-                VStack(spacing: 3) {
+                VStack(spacing: 1) {
                     HStack(spacing: 6) {
                         if let profileName = state.activeTherapyProfileName {
                             HStack(spacing: 3) {
@@ -178,7 +178,8 @@ extension Home {
                     .frame(width: plotWidth, height: plotHeight)
                 }
                 .padding(.horizontal, 6)
-                .padding(.vertical, 4)
+                .padding(.top, 3)
+                .padding(.bottom, 4)
                 .frame(width: panelWidth, height: chartHeight)
                 .background { BlackGoldInstrumentPlate(quiet: true, radius: 16, primaryFrame: true) }
             }

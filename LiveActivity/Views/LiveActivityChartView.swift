@@ -60,26 +60,9 @@ struct LiveActivityChartView: View {
             return max(baseEnd, predictionEnd)
         }()
 
-        // TODO: workaround for now: set low value to 55, to have dynamic color shades between 55 and user-set low (approx. 70); same for high glucose
-        let hardCodedLow = isMgdL ? Decimal(55) : 55.asMmolL
-        let hardCodedHigh = isMgdL ? Decimal(220) : 220.asMmolL
-        let hasStaticColorScheme = context.state.glucoseColorScheme == "staticColor"
-
-        let highColor = Color.getDynamicGlucoseColor(
-            glucoseValue: yAxisRuleMarkMax,
-            highGlucoseColorValue: !hasStaticColorScheme ? hardCodedHigh : yAxisRuleMarkMax,
-            lowGlucoseColorValue: !hasStaticColorScheme ? hardCodedLow : yAxisRuleMarkMin,
-            targetGlucose: target,
-            glucoseColorScheme: context.state.glucoseColorScheme
-        )
-
-        let lowColor = Color.getDynamicGlucoseColor(
-            glucoseValue: yAxisRuleMarkMin,
-            highGlucoseColorValue: !hasStaticColorScheme ? hardCodedHigh : yAxisRuleMarkMax,
-            lowGlucoseColorValue: !hasStaticColorScheme ? hardCodedLow : yAxisRuleMarkMin,
-            targetGlucose: target,
-            glucoseColorScheme: context.state.glucoseColorScheme
-        )
+        // Match the fixed limit guides in the main chart, independently of BG colors.
+        let highColor = Color(red: 0.96, green: 0.72, blue: 0.25)
+        let lowColor = Color(red: 1.0, green: 0.37, blue: 0.32)
 
         Chart {
             if !isWatchOS {

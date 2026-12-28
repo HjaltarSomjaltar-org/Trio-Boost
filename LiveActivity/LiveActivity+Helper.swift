@@ -507,11 +507,14 @@ struct LiveActivityModifiers: ViewModifier {
                     let shape = PrecisionActivityBezel()
                     ZStack {
                         shape.strokeBorder(
-                            LinearGradient(colors: [
-                                Color(red: 0.52, green: 0.34, blue: 0.12),
-                                Color(red: 0.91, green: 0.73, blue: 0.31),
-                                Color(red: 0.48, green: 0.31, blue: 0.11),
-                                Color(red: 0.97, green: 0.88, blue: 0.59)
+                            LinearGradient(stops: [
+                                .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0),
+                                .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.18),
+                                .init(color: Color(red: 0.99, green: 0.92, blue: 0.71), location: 0.29),
+                                .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0.40),
+                                .init(color: Color(red: 0.92, green: 0.73, blue: 0.30), location: 0.62),
+                                .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.75),
+                                .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 1)
                             ], startPoint: .topLeading, endPoint: .bottomTrailing),
                             lineWidth: 4.2
                         )

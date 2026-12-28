@@ -79,16 +79,16 @@ struct LiveActivityView: View {
                 VStack(spacing: 1) {
                     if !context.isStale, let trend = context.state.direction {
                         Text(trend)
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.system(size: 19, weight: .semibold))
                             .foregroundStyle(glucoseColor)
                             .lineLimit(1).minimumScaleFactor(0.55)
                     }
                     LiveActivityGlucoseDeltaLabelView(context: context, glucoseColor: glucoseColor)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .lineLimit(1).minimumScaleFactor(0.65)
                 }
             }
-            .frame(minWidth: 92, maxWidth: 125)
+            .frame(minWidth: 96, maxWidth: 130)
             .layoutPriority(1)
             precisionDivider
             VStack(spacing: 2) {
@@ -155,7 +155,7 @@ struct LiveActivityView: View {
     private var precisionSmallHeader: some View {
         HStack(spacing: 3) {
             Text(context.state.bg)
-                .font(.system(size: 21, weight: .heavy))
+                .font(.system(size: 23, weight: .heavy))
                 .monospacedDigit()
                 .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
                 .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.65))
@@ -163,13 +163,13 @@ struct LiveActivityView: View {
                 .minimumScaleFactor(0.6)
             if let trend = context.state.direction {
                 Text(trend)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
             Text(context.state.change)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
                 .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
@@ -296,7 +296,7 @@ struct LiveActivityView: View {
                 let widgetItems = context.state.detailedViewState.widgetItems.filter { $0 != .wideContinuation }
 
                 if precisionDefaultOrder {
-                    precisionHeader(font: .system(size: 35, weight: .bold, design: .default))
+                    precisionHeader(font: .system(size: 38, weight: .bold, design: .default))
                     Rectangle().fill(precisionGold.opacity(0.6)).frame(height: 0.8).accessibilityHidden(true)
                     precisionMetricRail
                 } else {

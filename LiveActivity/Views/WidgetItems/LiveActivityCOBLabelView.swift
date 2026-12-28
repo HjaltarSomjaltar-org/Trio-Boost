@@ -43,7 +43,7 @@ struct LiveActivityTBRLabelView: View {
                     .foregroundStyle(rateColor)
                     .shadow(color: deepBlueEdge, radius: 0.6)
                     .accessibilityHidden(true)
-                Text(title).foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+                Text(title).foregroundStyle(Color.bgtpNeutralText)
                 value.shadow(color: deepBlueEdge, radius: 0.6)
             }
             .font(.system(size: 16, weight: .semibold))
@@ -63,7 +63,7 @@ struct LiveActivityTBRLabelView: View {
                         .foregroundStyle(rateColor)
                         .shadow(color: deepBlueEdge, radius: 0.6)
                         .accessibilityHidden(true)
-                    Text(title).foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+                    Text(title).foregroundStyle(Color.bgtpNeutralText)
                 }
                 .font(.caption)
             }
