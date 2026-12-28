@@ -19,6 +19,8 @@ class BoostFaceView extends WatchUi.WatchFace {
     const AMBER = 0xFFAA00;
     const RED = 0xFF5555;
     const BLACK = 0x000000;
+    const HEART_CORAL = 0xFF5555;
+    const STEPS_MINT = 0x55FFAA;
     const VC = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
     function initialize() { WatchFace.initialize(); }
@@ -250,17 +252,19 @@ class BoostFaceView extends WatchUi.WatchFace {
         var steps = (info != null) ? info.steps : null;
         var ss = steps == null ? "--" : (steps >= 10000 ? (steps / 1000.0).format("%.1f") + "k" : steps.format("%d"));
 
-        dc.setColor(CREAM, Graphics.COLOR_TRANSPARENT);
+        var hrColor = hr == null || hr <= 0 ? TITANIUM : HEART_CORAL;
+        var stepsColor = steps == null ? TITANIUM : STEPS_MINT;
+        dc.setColor(hrColor, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(52, 220, 3); dc.fillCircle(57, 220, 3);
         dc.fillPolygon([[49,221],[60,221],[54,227]]);
-        label(dc,76,222,value(hr,"%d",""),18,11,32,CREAM,true,Graphics.FONT_TINY);
+        label(dc,76,222,value(hr,"%d",""),18,11,32,hrColor,true,Graphics.FONT_TINY);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(97,216,97,231);
-        dc.setColor(CREAM, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(stepsColor, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(105,219,2); dc.fillRoundedRectangle(103,222,4,6,2);
         dc.fillCircle(112,216,2); dc.fillRoundedRectangle(110,219,4,6,2);
-        label(dc,135,222,ss,18,11,37,CREAM,true,Graphics.FONT_TINY);
+        label(dc,135,222,ss,18,11,37,stepsColor,true,Graphics.FONT_TINY);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(156,216,156,231);
