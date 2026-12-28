@@ -6,6 +6,7 @@ import WidgetKit
 struct LiveActivityTBRLabelView: View {
     var context: ActivityViewContext<LiveActivityAttributes>
     var inline: Bool = false
+    var compact: Bool = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -38,7 +39,7 @@ struct LiveActivityTBRLabelView: View {
 
     @ViewBuilder var body: some View {
         if inline {
-            HStack(spacing: 4) {
+            HStack(spacing: compact ? 2 : 4) {
                 Image(systemName: "waveform.path")
                     .foregroundStyle(rateColor)
                     .shadow(color: deepBlueEdge, radius: 0.6)
@@ -46,7 +47,7 @@ struct LiveActivityTBRLabelView: View {
                 Text(title).foregroundStyle(Color.bgtpNeutralText)
                 value.shadow(color: deepBlueEdge, radius: 0.6)
             }
-            .font(.system(size: 16, weight: .semibold))
+            .font(.system(size: compact ? 10 : 16, weight: .semibold))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.6)

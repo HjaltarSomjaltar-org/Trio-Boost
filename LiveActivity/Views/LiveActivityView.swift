@@ -6,6 +6,8 @@ import WidgetKit
 struct LiveActivityView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.isWatchOS) var isWatchOS
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var context: ActivityViewContext<LiveActivityAttributes>
 
@@ -183,23 +185,24 @@ struct LiveActivityView: View {
     }
 
     private var precisionSmallMetrics: some View {
-        HStack(spacing: 5) {
-            HStack(spacing: 3) {
+        // CarPlay / small ActivityFamily: compact secondary metrics leave the chart more room.
+        HStack(spacing: 4) {
+            HStack(spacing: 2) {
                 Text("IOB")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255))
-                LiveActivityIOBLabelWatchView(context: context, additionalState: context.state.detailedViewState)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color.bgtpNeutralText)
+                LiveActivityIOBLabelWatchView(context: context, additionalState: context.state.detailedViewState, compact: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Rectangle()
                 .fill(Color(red: 0.79, green: 0.61, blue: 0.26).opacity(0.75))
-                .frame(width: 0.8, height: 12)
+                .frame(width: 0.8, height: 9)
                 .accessibilityHidden(true)
-            LiveActivityTBRLabelView(context: context, inline: true)
+            LiveActivityTBRLabelView(context: context, inline: true, compact: true)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
+        .minimumScaleFactor(0.75)
         .layoutPriority(2)
     }
 
@@ -220,27 +223,35 @@ struct LiveActivityView: View {
     private func precisionSmallCard<Content: View>(_ content: Content) -> some View {
         content
             .padding(.horizontal, 7)
-            .padding(.vertical, 4)
+            .padding(.vertical, 3)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(Color(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255))
             .background(Color.black)
             .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.58, green: 0.39, blue: 0.13),
-                                Color(red: 0.98, green: 0.86, blue: 0.52),
-                                Color(red: 0.72, green: 0.49, blue: 0.19)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.3
+                let shape = RoundedRectangle(cornerRadius: 10)
+                ZStack {
+                    shape.strokeBorder(
+                        LinearGradient(stops: [
+                            .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0),
+                            .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.18),
+                            .init(color: Color(red: 0.99, green: 0.92, blue: 0.71), location: 0.29),
+                            .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0.40),
+                            .init(color: Color(red: 0.92, green: 0.73, blue: 0.30), location: 0.62),
+                            .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.75),
+                            .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 1)
+                        ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 1.8
                     )
-                    .padding(1)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                    if contrast != .increased && !reduceTransparency {
+                        PrecisionActivityBrushedGold()
+                            .mask { shape.strokeBorder(Color.white, lineWidth: 1.8) }
+                    }
+                    shape.inset(by: 1.3)
+                        .strokeBorder(Color(red: 0.97, green: 0.88, blue: 0.59).opacity(0.7), lineWidth: 0.45)
+                }
+                .padding(1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
             .environment(\.colorScheme, .dark)
             .privacySensitive()
@@ -256,7 +267,7 @@ struct LiveActivityView: View {
             )
         } else if isWatchOS, context.state.useDetailedViewWatchOS {
             precisionSmallCard(
-                VStack(spacing: 2) {
+                VStack(spacing: 1) {
                     precisionSmallHeader
                     precisionSmallMetrics
                     precisionSmallBoostMessage
