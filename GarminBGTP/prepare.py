@@ -15,7 +15,7 @@ assert app is not None
 assert app.attrib["id"] == "c87388c1f2c74b3baec0ed1d11af74de"
 # Private BGTP beta has its own identity, accepted by the paired BGTP Trio app.
 app.attrib["id"] = "1345ae6f54834607a16ea6176f40a0a9"
-app.attrib["version"] = "1.0.5"
+app.attrib["version"] = "1.1.0"
 # Only the requested device. Keep the new BGTP UUID stable.
 products = app.find("iq:products", ns)
 assert products is not None
@@ -58,13 +58,13 @@ print("Prepared fenix7 face; assigned BGTP private beta UUID; preserved HR/steps
 properties = root / "resources/properties.xml"
 s = properties.read_text()
 assert "</properties>" in s
-properties.write_text(s.replace("</properties>", '    <property id="bgtpFontColor" type="number">16777130</property>\n</properties>'))
+properties.write_text(s.replace("</properties>", '    <property id="bgtpFontColor" type="number">16777215</property>\n</properties>'))
 settings = root / "resources/settings/settings.xml"
 settings.write_text("""<settings>
     <setting propertyKey="@Properties.bgtpFontColor" title="@Strings.BgtpFontColor">
         <settingConfig type="list">
-            <listEntry value="16777130">@Strings.BgtpChampagne</listEntry>
             <listEntry value="16777215">@Strings.BgtpWhite</listEntry>
+            <listEntry value="16755285">@Strings.BgtpChampagne</listEntry>
             <listEntry value="11184810">@Strings.BgtpSilver</listEntry>
             <listEntry value="11206655">@Strings.BgtpIce</listEntry>
         </settingConfig>
