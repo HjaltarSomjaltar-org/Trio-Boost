@@ -428,7 +428,7 @@ private struct PrecisionActivityBezel: InsettableShape {
 }
 
 /// Static fine gold grain, clipped exclusively to the decorative lock-screen rim.
-private struct PrecisionActivityBrushedGold: View {
+struct PrecisionActivityBrushedGold: View {
     var body: some View {
         Canvas { context, size in
             let slope = size.width * 0.075
