@@ -1,5 +1,5 @@
 # BGTP for Garmin Fenix 7
-Titanium Cockpit v1.2.0 (user-approved concept B): three raised octagonal therapy pods, central glucose, side HR/steps pods flanking the clock, bottom Boost messages. The 260x260 MIP palette uses champagne as the new default; the neutral-text selector remains available, independently of the fixed warm gold frame and data-value colors. No COB/TIR.
+Titanium Precision v1.3.0 (user-supplied reference): date and large gold clock with Boost mark, dominant glucose with matching dynamic trend/delta, central Boost messages, aligned IOB/TBR/ISF, HR/steps row and battery. Trio's dark activity colors (HR coral #FF6267, steps mint #43DDC2) and BG/ISF anchors use nearest native 64-color MIP values. Same configurable neutral text and warm gold frame. No COB/TIR.
 This release keeps the same private beta identity and source transport. Loop age is displayed within its status ring; CGM age is explicitly separate.
 Builds from tim2000s/BoostGarmin trio commit 5e25319ef10e1706cce5dffdded4d666a69d8ecd; the overlay does not edit the activity transmitter.
 BGTP's private beta uses 1345ae6f-5483-4607-a16e-a6176f40a0a9. The paired BGTP Trio app offers BGTP Garmin separately from Boost. The status ring represents enacted loop freshness, not proof that closed-loop dosing is enabled; Trio's existing wire payload has no explicit loop-mode field.
