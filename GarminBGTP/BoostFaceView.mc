@@ -12,7 +12,7 @@ using Toybox.Math;
 // 260x260 fenix7, using the native 64-color MIP palette.
 // Display only: no change to Trio insulin delivery or the upstream activity transmitter.
 class BoostFaceView extends WatchUi.WatchFace {
-    var CREAM = 0xFFFFAA; // native MIP champagne; configurable neutral text
+    var CREAM = 0xFFAA55; // stronger native MIP gold; configurable neutral text
     const TITANIUM = 0xAAAAAA; // muted / stale data
     const GOLD = 0xFFAA55; // native MIP warm metal trim
     const GREEN = 0x55FF55;
@@ -79,9 +79,10 @@ class BoostFaceView extends WatchUi.WatchFace {
     }
 
     function rule(dc,x1,y1,x2,y2) as Void {
-        dc.setPenWidth(1);
+        dc.setPenWidth(y1 == y2 && (x2-x1) >= 100 ? 2 : 1);
         dc.setColor(GOLD,Graphics.COLOR_TRANSPARENT);
         dc.drawLine(x1,y1,x2,y2);
+        dc.setPenWidth(1);
     }
 
     // Three interlocking rounded lobes, drawn in pixels to avoid asset scaling.
@@ -134,6 +135,76 @@ class BoostFaceView extends WatchUi.WatchFace {
         if (boxFits(dc,x,y,msg,f,maxWidth,maxHeight)) {
             dc.setColor(col,Graphics.COLOR_TRANSPARENT);
             dc.drawText(x,y,f,msg,VC);
+        }
+    }
+
+    // Fixed-height, display-only numeric glyphs, rasterized from the freely
+    // licensed DejaVu Sans Condensed Bold typeface. Native pixel runs avoid
+    // watch firmware font fallback and oversized line-height metrics.
+    var numericGlyphs = {
+        "0" => [21, [3584,32704,131056,262136,524284,523260,1040638,1032446,1032318,2080895,2080895,2080895,2080895,2064511,2064511,2064511,2064511,2064511,2080895,2080895,2080895,2080895,1032318,1040638,1040638,524284,524284,262136,131056,32704,1024]],
+        "1" => [19, [0,8184,8191,8191,8191,8191,8143,8128,8128,8128,8128,8128,8128,8128,8128,8128,8128,8128,8128,8128,8128,8128,8128,8128,8128,524287,524287,524287,524287,524287,0]],
+        "2" => [19, [1984,16380,65535,131071,262143,262015,261127,522241,520192,520192,520192,258048,260096,260096,130048,65024,32512,16256,8128,4064,2032,1016,508,254,262143,524287,524287,524287,524287,524287,0]],
+        "3" => [20, [3968,65532,131068,262140,524284,523900,520196,1044480,1040384,516096,520192,520192,261632,131040,65504,131040,262112,523776,1044480,1040384,1040384,1040384,1040384,1040384,1044487,524287,524287,262143,131071,32764,896]],
+        "4" => [21, [0,261120,261632,261632,261888,262016,262016,262080,261088,261088,260592,260592,260344,260220,260220,260158,260158,260127,260111,2097151,2097151,2097151,2097151,2097151,2097151,260096,260096,260096,260096,260096,0]],
+        "5" => [20, [0,262142,262142,262142,262142,262142,62,62,62,62,1854,32766,65534,131070,262142,524286,522246,520192,520192,516096,1040384,516096,520192,520193,522247,262143,262143,131071,65535,16380,896]],
+        "6" => [21, [30720,524160,524224,524272,524272,495608,262652,252,254,126,126,65150,262143,524287,524287,1048575,2089471,2081023,2081023,2064639,2064510,2064638,2081022,2081022,1032444,1041404,524280,524272,131040,65472,3072]],
+        "7" => [20, [0,1048575,1048575,1048575,1048575,1048575,1040384,516096,520192,258048,260096,260096,129024,130048,64512,65024,32256,32512,32512,16128,16256,8064,8128,8128,4032,4064,2016,2032,2032,1008,0]],
+        "8" => [21, [7936,131040,262136,524284,1048574,1044990,1040638,1032318,1032318,1032318,1040638,516348,524284,131056,65504,262136,524284,1040638,1032318,2080895,2080895,2080895,2080895,2080895,1032318,1044990,1048574,524284,262136,65504,3584]],
+        "9" => [21, [3840,32736,65528,131068,262140,520446,516222,1040511,1040511,1040447,1032255,2089023,2089087,2089087,2093311,2097150,2097150,2097148,2097144,1036256,1032192,1032192,1040384,516096,522244,261692,131068,65532,32764,16380,896]],
+        ":" => [6, [0,0,0,0,0,0,0,0,63,63,63,63,63,63,63,63,0,0,0,0,0,0,63,63,63,63,63,63,63,63,0]],
+        "." => [6, [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,63,63,63,63,63,63,63,63,0]],
+        "-" => [11, [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2047,2047,2047,2047,2047,0,0,0,0,0,0,0,0,0,0]],
+        "+" => [22, [0,0,0,0,0,7680,7680,7680,7680,7680,7680,7680,7680,7680,7680,4194303,4194303,4194303,4194303,4194303,7680,7680,7680,7680,7680,7680,7680,7680,7680,7680,0]],
+        "," => [7, [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,126,126,126,126,126,126,126,63,63]]
+    };
+
+    function drawNumber(dc,x,y,msg,targetH,maxWidth,col) as Void {
+        var n = msg.length();
+        if (n == 0) { return; }
+        var width = 0;
+        for (var i = 0; i < n; i++) {
+            var key = msg.substring(i,i+1);
+            if (!numericGlyphs.hasKey(key)) {
+                boxLabel(dc,x,y,msg,targetH,10,maxWidth,targetH+4,col,true,Graphics.FONT_SMALL,false);
+                return;
+            }
+            width += numericGlyphs[key][0] + 2;
+        }
+        width -= 2;
+        var scale = targetH / 31.0;
+        if (width * scale > maxWidth) { scale = maxWidth / width.toFloat(); }
+        // Keep the entire glyph rectangle inside the circular screen.
+        var cx = dc.getWidth()/2.0; var cy = dc.getHeight()/2.0;
+        var r = (cx < cy ? cx : cy)-3.0;
+        while (scale > 0.25) {
+            var dx = (x > cx ? x-cx : cx-x) + width*scale/2.0 + 1.0;
+            var dy = (y > cy ? y-cy : cy-y) + 31*scale/2.0 + 1.0;
+            if (dx*dx + dy*dy <= r*r) { break; }
+            scale -= 0.025;
+        }
+        var left = x - width*scale/2.0;
+        var top = y - 31*scale/2.0;
+        var offset = 0;
+        dc.setColor(col,Graphics.COLOR_TRANSPARENT);
+        for (var k = 0; k < n; k++) {
+            var glyph = numericGlyphs[msg.substring(k,k+1)];
+            var gw = glyph[0]; var rows = glyph[1];
+            for (var row = 0; row < 31; row++) {
+                var y0 = (top+row*scale).toNumber();
+                var y1 = (top+(row+1)*scale).toNumber();
+                if (y1 <= y0) { continue; }
+                var mask = rows[row]; var c = 0;
+                while (c < gw) {
+                    if ((mask & (1 << c)) == 0) { c++; continue; }
+                    var first = c;
+                    while (c < gw && (mask & (1 << c)) != 0) { c++; }
+                    var x0 = (left+(offset+first)*scale).toNumber();
+                    var x1 = (left+(offset+c)*scale).toNumber();
+                    if (x1 > x0) { dc.fillRectangle(x0,y0,x1-x0,y1-y0); }
+                }
+            }
+            offset += gw + 2;
         }
     }
 
@@ -299,15 +370,15 @@ class BoostFaceView extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
-        var selected = Application.Properties.getValue("bgtpCockpitFontColor");
-        CREAM = selected == null ? 0xFFFFAA : selected;
+        var selected = Application.Properties.getValue("bgtpPrecisionFontColor");
+        CREAM = selected == null ? GOLD : selected;
         dc.setColor(CREAM, BLACK); dc.clear();
 
         // Date above large gold clock; logo on the left as in the supplied face.
         var clock = System.getClockTime();
         boxLabel(dc,130,17,dateString(),15,10,112,15,CREAM,true,Graphics.FONT_TINY,false);
-        boostMark(dc,61,46);
-        boxLabel(dc,147,45,clock.hour.format("%02d")+":"+clock.min.format("%02d"),54,29,143,42,CREAM,true,Graphics.FONT_NUMBER_MEDIUM,false);
+        boostMark(dc,55,47);
+        drawNumber(dc,143,47,clock.hour.format("%02d")+":"+clock.min.format("%02d"),38,140,CREAM);
         rule(dc,30,70,43,70); rule(dc,43,70,49,74); rule(dc,49,74,211,74);
         rule(dc,211,74,217,70); rule(dc,217,70,230,70);
 
@@ -317,7 +388,7 @@ class BoostFaceView extends WatchUi.WatchFace {
         var stale = age < 0 || age > 15;
         var bg = BoostData.bg();
         var glucoseCol = stale ? TITANIUM : bgColor(bg);
-        boxLabel(dc,101,103,BoostData.bgText(),69,34,132,52,glucoseCol,true,Graphics.FONT_NUMBER_HOT,false);
+        drawNumber(dc,101,102,BoostData.bgText(),49,132,glucoseCol);
         arrow(dc,176,96,stale ? null : BoostData.dir(),glucoseCol);
         boxLabel(dc,176,117,BoostData.deltaText(),24,11,45,21,glucoseCol,true,Graphics.FONT_SMALL,false);
         rule(dc,199,83,199,127);
@@ -357,9 +428,9 @@ class BoostFaceView extends WatchUi.WatchFace {
         boxLabel(dc,58,185,"IOB (U)",14,9,62,13,CREAM,true,Graphics.FONT_TINY,false);
         boxLabel(dc,130,185,"TBR (U/h)",14,9,70,13,CREAM,true,Graphics.FONT_TINY,false);
         boxLabel(dc,202,185,"ISF",14,9,62,13,CREAM,true,Graphics.FONT_TINY,false);
-        boxLabel(dc,58,201,value(iob,"%.2f",""),27,13,66,19,insulinStale ? TITANIUM : iobColor(iob),true,Graphics.FONT_SMALL,false);
-        boxLabel(dc,130,201,value(tbr,"%.2f",""),27,13,68,19,insulinStale ? TITANIUM : tbrColor(tbr),true,Graphics.FONT_SMALL,false);
-        boxLabel(dc,202,201,value(isfDisplay,BoostData.isMmol() ? "%.1f" : "%d",""),27,13,62,19,insulinStale ? TITANIUM : isfColor(isf),true,Graphics.FONT_SMALL,false);
+        drawNumber(dc,58,200,value(iob,"%.2f",""),19,66,insulinStale ? TITANIUM : iobColor(iob));
+        drawNumber(dc,130,200,value(tbr,"%.2f",""),19,68,insulinStale ? TITANIUM : tbrColor(tbr));
+        drawNumber(dc,202,200,value(isfDisplay,BoostData.isMmol() ? "%.1f" : "%d",""),19,62,insulinStale ? TITANIUM : isfColor(isf));
         rule(dc,94,179,94,209); rule(dc,166,179,166,209);
         rule(dc,43,211,217,211);
 

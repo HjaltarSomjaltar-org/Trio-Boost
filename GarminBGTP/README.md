@@ -1,5 +1,5 @@
 # BGTP for Garmin Fenix 7
-Titanium Precision v1.3.0 (user-supplied reference): date and large gold clock with Boost mark, dominant glucose with matching dynamic trend/delta, central Boost messages, aligned IOB/TBR/ISF, HR/steps row and battery. Trio's dark activity colors (HR coral #FF6267, steps mint #43DDC2) and BG/ISF anchors use nearest native 64-color MIP values. Same configurable neutral text and warm gold frame. No COB/TIR.
+Titanium Precision v1.3.1 (user-supplied reference): date and large gold clock with Boost mark, dominant glucose with matching dynamic trend/delta, central Boost messages, aligned IOB/TBR/ISF, HR/steps row and battery. Trio's dark activity colors (HR coral #FF6267, steps mint #43DDC2) and BG/ISF anchors use nearest native 64-color MIP values. Same configurable neutral text and warm gold frame. No COB/TIR.
 This release keeps the same private beta identity and source transport. Loop age is displayed within its status ring; CGM age is explicitly separate.
 Builds from tim2000s/BoostGarmin trio commit 5e25319ef10e1706cce5dffdded4d666a69d8ecd; the overlay does not edit the activity transmitter.
 BGTP's private beta uses 1345ae6f-5483-4607-a16e-a6176f40a0a9. The paired BGTP Trio app offers BGTP Garmin separately from Boost. The status ring represents enacted loop freshness, not proof that closed-loop dosing is enabled; Trio's existing wire payload has no explicit loop-mode field.
@@ -12,3 +12,5 @@ Keep the existing watchface as a backup until the new beta is installed and data
 
 ## Beta installation
 Download the BGTP-Fenix7 artifact (not BGTP-Fenix7-CI-only), extract the .iq package, and use the developer dashboard beta-test upload. Only install it after the dashboard accepts the app identity and signature; keep the original watchface available until data exchange is validated.
+
+Version 1.3.1 uses larger fixed-height numeric glyphs for clock, glucose and IOB/TBR/ISF, and stronger default gold with a new neutral-text preference key. Other selectable colors remain available. No dosing or transport changes. Numeric glyphs rasterized from DejaVu Sans Condensed Bold (DejaVu fonts license).
