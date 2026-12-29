@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 // MARK: - Zone C: meal panel (IOB / COB / delivery rate)
 
@@ -93,22 +94,45 @@ extension Home.RootView {
     private var liveMealPanel: some View {
         let iobColor = DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme)
         let iob = state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit")
-        return HStack(spacing: 3) {
-            precisionStackedMetric(title: "IOB", value: iob, color: iobColor,
-                                   spokenLabel: "Insulin on board",
-                                   spokenValue: state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U"))
-            goldMetricDivider
-            blackGoldBasalReadout
-            goldMetricDivider
-            precisionTDDReadout
-            goldMetricDivider
-            precisionISFReadout
-            goldMetricDivider
-            alarmsPill
-                .layoutPriority(1)
+        return precisionMetricRow(
+            left: {
+                self.precisionInlineMetric(title: "IOB", symbol: "syringe.fill", value: iob, color: iobColor,
+                                      spokenLabel: "Insulin on board",
+                                      spokenValue: self.state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U"))
+            },
+            right: { self.blackGoldBasalReadout },
+            accessory: { self.alarmsPill }
+        )
+        .allowsHitTesting(!isChartReadoutVisible)
+    }
+
+    var precisionTherapyPanel: some View {
+        precisionMetricRow(
+            left: { self.precisionTDDReadout },
+            right: { self.precisionISFReadout },
+            accessory: { self.chartInfoButton }
+        )
+    }
+
+    /// The same fixed accessory column and equal metric columns in BOTH rows:
+    /// changing digits, locale or the alarm countdown never moves the dividers.
+    private func precisionMetricRow<Left: View, Right: View, Accessory: View>(
+        left: @escaping () -> Left, right: @escaping () -> Right, accessory: @escaping () -> Accessory
+    ) -> some View {
+        GeometryReader { geo in
+            let accessoryWidth: CGFloat = 44
+            let gap: CGFloat = 5
+            let metricWidth = max((geo.size.width - accessoryWidth - 2 - 4 * gap) / 2, 1)
+            HStack(spacing: gap) {
+                left().frame(width: metricWidth)
+                goldMetricDivider
+                right().frame(width: metricWidth)
+                goldMetricDivider
+                accessory().frame(width: accessoryWidth)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
         .padding(.horizontal, 17)
-        .allowsHitTesting(!isChartReadoutVisible)
     }
 
     private var goldMetricDivider: some View {
@@ -132,11 +156,11 @@ extension Home.RootView {
             // Same light-to-deep blue stops as TBR, scaled across 0...70 U.
             // Values outside that range still display in full; only hue saturates.
             let color = DarkFirePalette.tbr(raw / 20, readoutIn: colorScheme)
-            precisionStackedMetric(title: "TDD", value: value, color: color,
+            precisionInlineMetric(title: "TDD", symbol: "calculator", value: value, color: color,
                                    spokenLabel: "Total daily dose, last 24 hours",
                                    spokenValue: total.formatted(.number.precision(.fractionLength(0...1))) + " " + UnitSpelling.spoken("U"))
         } else {
-            precisionStackedMetric(title: "TDD", value: "--", color: .secondary,
+            precisionInlineMetric(title: "TDD", symbol: "calculator", value: "--", color: .secondary,
                                    spokenLabel: "Total daily dose, last 24 hours", spokenValue: "Unavailable")
         }
     }
@@ -161,11 +185,11 @@ extension Home.RootView {
             // continuous BG palette, compressing its high side to the ISF scale.
             let paletteValue = raw <= 100 ? raw : 100 + (raw - 100) * 5
             let color = DarkFirePalette.glucose(paletteValue, readoutIn: colorScheme)
-            precisionStackedMetric(title: "ISF", value: display, color: color,
+            precisionInlineMetric(title: "ISF", symbol: "scope", value: display, color: color,
                                    spokenLabel: "Insulin sensitivity factor",
                                    spokenValue: display + (state.units == .mmolL ? " mmol/L per unit" : " mg/dL per unit"))
         } else {
-            precisionStackedMetric(title: "ISF", value: "--", color: .secondary,
+            precisionInlineMetric(title: "ISF", symbol: "scope", value: "--", color: .secondary,
                                    spokenLabel: "Insulin sensitivity factor", spokenValue: "Unavailable")
         }
     }
@@ -210,15 +234,21 @@ extension Home.RootView {
     }
 
     private func basalMetric(title: String, value: String, color: Color, deepBlueEdge: Bool = false, spokenLabel: String, spokenValue: String) -> some View {
-        precisionStackedMetric(title: title, value: value, color: color, deepBlueEdge: deepBlueEdge,
+        precisionInlineMetric(title: title, symbol: "waveform.path", value: value, color: color, deepBlueEdge: deepBlueEdge,
                                spokenLabel: spokenLabel, spokenValue: spokenValue)
     }
 
-    private func precisionStackedMetric(title: String, value: String, color: Color, deepBlueEdge: Bool = false, spokenLabel: String, spokenValue: String) -> some View {
+    private func precisionInlineMetric(title: String, symbol: String, value: String, color: Color, deepBlueEdge: Bool = false, spokenLabel: String, spokenValue: String) -> some View {
         let edge = deepBlueEdge ? Color.white.opacity(0.42) : .clear
-        return VStack(spacing: 1) {
+        let imageName = UIImage(systemName: symbol) == nil ? "number.square" : symbol
+        return HStack(spacing: 4) {
+            Image(systemName: imageName)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(color)
+                .shadow(color: edge, radius: 0.6)
+                .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(BlackGoldChrome.text)
             Text(value)
                 .font(.system(size: 17, weight: .semibold))

@@ -82,16 +82,17 @@ extension Home {
         }
 
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
-            // Fixed dashboard budget. The narrow info rail sits ABOVE the
-            // plotting area, instead of obscuring real basal/forecast points.
+            // Fixed dashboard budget includes both instrument rows. Only an active
+            // profile needs a dedicated rail above the plotting area.
             let chartHeight = max(
-                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - precisionBottomZoneHeight,
+                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.therapyRowsHeight - precisionBottomZoneHeight,
                 HomeLayout.chartMinHeight
             )
             let panelWidth = max(geo.size.width - 16, 1)
             let plotWidth = max(panelWidth - 12, 1)
-            let railHeight: CGFloat = 30
-            let plotHeight = max(chartHeight - railHeight - 7 - 1, 1)
+            let hasProfile = state.activeTherapyProfileName != nil
+            let railHeight: CGFloat = hasProfile ? 30 : 0
+            let plotHeight = max(chartHeight - railHeight - 7 - (hasProfile ? 1 : 0), 1)
 
             if chartHeight < 195 {
                 // Compact devices retain the original graph allocation.
@@ -113,12 +114,6 @@ extension Home {
                 }
                 // enforce the zone budget; panes flex within it
                 .frame(height: chartHeight)
-                .overlay(alignment: .bottomTrailing) {
-                    chartInfoButton
-                        .padding(.bottom, 6)
-                        .padding(.trailing, 16)
-                        .offset(x: 0, y: -18)
-                }
                 .overlay(alignment: .topLeading) {
                     if let profileName = state.activeTherapyProfileName {
                         HStack(spacing: 3) {
@@ -142,8 +137,8 @@ extension Home {
 
             } else {
                 VStack(spacing: 1) {
-                    HStack(spacing: 6) {
-                        if let profileName = state.activeTherapyProfileName {
+                    if let profileName = state.activeTherapyProfileName {
+                        HStack(spacing: 6) {
                             HStack(spacing: 3) {
                                 Image(systemName: "person.crop.circle")
                                     .font(.system(size: 11, weight: .semibold))
@@ -155,11 +150,10 @@ extension Home {
                             .padding(.horizontal, 4)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text("Active profile \(profileName)"))
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: 0)
-                        chartInfoButton
+                        .frame(height: railHeight)
                     }
-                    .frame(height: railHeight)
                     MainChartView(
                         geo: geo,
                         chartHeight: plotHeight,
@@ -185,7 +179,7 @@ extension Home {
             }
         }
 
-        @ViewBuilder private var chartInfoButton: some View {
+        @ViewBuilder var chartInfoButton: some View {
             Button {
                 state.isLegendPresented.toggle()
             } label: {
@@ -302,14 +296,22 @@ extension Home {
                     .frame(height: HomeLayout.mealSlotHeight)
                     .background {
                         BlackGoldInstrumentPlate(quiet: false, radius: 10)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3)
+                            .padding(.horizontal, HomeLayout.instrumentRowInset)
+                            .padding(.vertical, HomeLayout.metricRowVerticalInset)
                     }
                     // Fades the readout in and out. Keyed on visibility, not on the date: a
                     // scrub step leaves the flag alone, so only the swap animates and the
                     // values inside keep updating unanimated.
                     .animation(ChartSelectionLookup.readoutFade, value: isChartReadoutVisible)
                     .task(id: chartSelection) { await updateChartReadout() }
+
+                precisionTherapyPanel
+                    .frame(height: HomeLayout.mealSlotHeight)
+                    .background {
+                        BlackGoldInstrumentPlate(quiet: false, radius: 10)
+                            .padding(.horizontal, HomeLayout.instrumentRowInset)
+                            .padding(.vertical, HomeLayout.metricRowVerticalInset)
+                    }
 
                 mainChart(geo: geo)
             }
