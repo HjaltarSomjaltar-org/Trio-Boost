@@ -92,31 +92,23 @@ extension Home.RootView {
 
     private var liveMealPanel: some View {
         let iobColor = DarkFirePalette.iob(NSDecimalNumber(decimal: state.currentIOB).doubleValue, readoutIn: colorScheme)
-        return HStack(spacing: 8) {
-            HStack(spacing: 5) {
-                Image(systemName: "syringe.fill")
-                    .foregroundStyle(iobColor)
-                    .accessibilityHidden(true)
-                Text("IOB").foregroundStyle(BlackGoldChrome.text)
-                Text(state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit"))
-                    .foregroundStyle(iobColor)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-            }
-            .font(.system(size: 17, weight: .semibold, design: .default))
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Insulin on board"))
-            .accessibilityValue(Text(state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U")))
-
+        let iob = state.currentIOB.formattedIOB() + String(localized: " U", comment: "Insulin unit")
+        return HStack(spacing: 3) {
+            precisionStackedMetric(title: "IOB", value: iob, color: iobColor,
+                                   spokenLabel: "Insulin on board",
+                                   spokenValue: state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U"))
             goldMetricDivider
-            blackGoldBasalReadout.frame(maxWidth: .infinity)
+            blackGoldBasalReadout
+            goldMetricDivider
+            precisionTDDReadout
+            goldMetricDivider
+            precisionISFReadout
             goldMetricDivider
             alarmsPill
                 .layoutPriority(1)
         }
         .padding(.horizontal, 17)
+        .allowsHitTesting(!isChartReadoutVisible)
     }
 
     private var goldMetricDivider: some View {
@@ -124,6 +116,58 @@ extension Home.RootView {
             .fill(Color.tabBar.opacity(0.82))
             .frame(width: 1, height: 23)
             .accessibilityHidden(true)
+    }
+
+    // Display Trio's last stored rolling 24-hour total, not the weighted average
+    // and not a sum of the already-aggregated TDD records.
+    @ViewBuilder private var precisionTDDReadout: some View {
+        let now = max(state.timerDate, Date())
+        if let latest = state.fetchedTDDs.first,
+           let total = latest.totalDailyDose, let date = latest.timestamp,
+           date <= now, now.timeIntervalSince(date) <= 30 * 60,
+           total >= 0
+        {
+            let raw = NSDecimalNumber(decimal: total).doubleValue
+            let value = total.formatted(.number.precision(.fractionLength(0...1))) + " U"
+            // Same light-to-deep blue stops as TBR, scaled across 0...70 U.
+            // Values outside that range still display in full; only hue saturates.
+            let color = DarkFirePalette.tbr(raw / 20, readoutIn: colorScheme)
+            precisionStackedMetric(title: "TDD", value: value, color: color,
+                                   spokenLabel: "Total daily dose, last 24 hours",
+                                   spokenValue: total.formatted(.number.precision(.fractionLength(0...1))) + " " + UnitSpelling.spoken("U"))
+        } else {
+            precisionStackedMetric(title: "TDD", value: "--", color: .secondary,
+                                   spokenLabel: "Total daily dose, last 24 hours", spokenValue: "Unavailable")
+        }
+    }
+
+    // Use the latest algorithm determination, including suggested results in
+    // open loop, just like the existing Garmin readout. Color in mg/dL/U,
+    // convert the displayed number only when mmol/L is selected.
+    @ViewBuilder private var precisionISFReadout: some View {
+        let now = max(state.timerDate, Date())
+        if let determination = state.enactedAndNonEnactedDeterminations.first,
+           let sensitivity = determination.insulinSensitivity,
+           let date = determination.deliverAt,
+           date <= now, now.timeIntervalSince(date) <= 20 * 60,
+           sensitivity.doubleValue.isFinite, sensitivity.doubleValue > 0
+        {
+            let raw = sensitivity.doubleValue
+            let decimal = sensitivity.decimalValue
+            let display = state.units == .mmolL
+                ? decimal.asMmolL.formatted(.number.precision(.fractionLength(1...2)))
+                : decimal.formatted(.number.precision(.fractionLength(0...1)))
+            // 100 = vivid green; 40 = red; 160 = indigo. Use the existing
+            // continuous BG palette, compressing its high side to the ISF scale.
+            let paletteValue = raw <= 100 ? raw : 100 + (raw - 100) * 5
+            let color = DarkFirePalette.glucose(paletteValue, readoutIn: colorScheme)
+            precisionStackedMetric(title: "ISF", value: display, color: color,
+                                   spokenLabel: "Insulin sensitivity factor",
+                                   spokenValue: display + (state.units == .mmolL ? " mmol/L per unit" : " mg/dL per unit"))
+        } else {
+            precisionStackedMetric(title: "ISF", value: "--", color: .secondary,
+                                   spokenLabel: "Insulin sensitivity factor", spokenValue: "Unavailable")
+        }
     }
 
     @ViewBuilder private var blackGoldBasalReadout: some View {
@@ -166,19 +210,25 @@ extension Home.RootView {
     }
 
     private func basalMetric(title: String, value: String, color: Color, deepBlueEdge: Bool = false, spokenLabel: String, spokenValue: String) -> some View {
+        precisionStackedMetric(title: title, value: value, color: color, deepBlueEdge: deepBlueEdge,
+                               spokenLabel: spokenLabel, spokenValue: spokenValue)
+    }
+
+    private func precisionStackedMetric(title: String, value: String, color: Color, deepBlueEdge: Bool = false, spokenLabel: String, spokenValue: String) -> some View {
         let edge = deepBlueEdge ? Color.white.opacity(0.42) : .clear
-        return HStack(spacing: 4) {
-            Image(systemName: "waveform.path")
+        return VStack(spacing: 1) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(BlackGoldChrome.text)
+            Text(value)
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(color)
-                .shadow(color: edge, radius: 0.6)
-                .accessibilityHidden(true)
-            Text(title).foregroundStyle(BlackGoldChrome.text)
-            Text(value).foregroundStyle(color).monospacedDigit()
+                .monospacedDigit()
                 .shadow(color: edge, radius: 0.6)
         }
-        .font(.system(size: 18, weight: .semibold, design: .default))
         .lineLimit(1)
-        .minimumScaleFactor(0.58)
+        .minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(spokenLabel))
         .accessibilityValue(Text(spokenValue))
@@ -198,14 +248,15 @@ extension Home.RootView {
         } label: {
             Group {
                 if isSnoozed {
-                    HStack(spacing: 5) {
+                    VStack(spacing: 1) {
                         Image(systemName: "bell.slash.fill")
-                            .font(.callout)
+                            .font(.system(size: 12, weight: .semibold))
                         Text(remaining.formattedTimeSpan(.largestTwoUnits))
-                            .font(.callout).fontWeight(.bold).fontDesign(.rounded)
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
                     }
-                    .padding(.vertical, 5)
-                    .padding(.horizontal, 10)
+                    .frame(width: 44, height: 32)
                     .foregroundStyle(BlackGoldChrome.mutedText)
                     .overlay(
                         Capsule()
