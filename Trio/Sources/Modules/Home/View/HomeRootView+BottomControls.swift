@@ -586,8 +586,7 @@ extension Home.RootView {
         .padding(.horizontal, 10)
     }
 
-    /// One geometry for both the capsules and their labels. Zero values do not
-    /// create a fake visible segment. Narrow segments still keep a readable label.
+    /// Proportional capsule geometry. Zero values do not create a fake visible segment.
     private func statsDistributionLayout(
         _ segments: [(color: Color, fraction: CGFloat)], width: CGFloat
     ) -> [(center: CGFloat, width: CGFloat)] {
@@ -624,47 +623,6 @@ extension Home.RootView {
                 }
             }
         }
-    }
-
-    private func statsDistributionLabels(
-        _ segments: [(color: Color, fraction: CGFloat)], labels: [String]
-    ) -> some View {
-        GeometryReader { g in
-            let width = max(g.size.width, 0)
-            let layout = statsDistributionLayout(segments, width: width)
-            // Estimate each label's footprint (including localized decimal and percent
-            // separators) and scale all footprints only when the viewport is very narrow.
-            let idealWidths = labels.map { max(CGFloat(19), CGFloat($0.count) * 5.5 + 3) }
-            let idealTotal = idealWidths.reduce(0, +)
-            let scale = idealTotal > 0 ? min(1, width / idealTotal) : 1
-            let cells = idealWidths.map { $0 * scale }
-            // Prefer the true center; constrain just enough to avoid overlap
-            // (including 0% at an edge), rather than spreading labels evenly.
-            let centers = layout.enumerated().map { index, segment in
-                let half = cells[index] / 2
-                let left = cells.prefix(index).reduce(0, +) + half
-                let right = width - cells.dropFirst(index + 1).reduce(0, +) - half
-                return min(max(segment.center, left), right)
-            }
-            let separated = centers.enumerated().reduce(into: [CGFloat]()) { result, pair in
-                let index = pair.offset
-                let minimum = index > 0
-                    ? result[index - 1] + (cells[index - 1] + cells[index]) / 2
-                    : cells[index] / 2
-                result.append(max(pair.element, minimum))
-            }
-            ForEach(labels.indices, id: \.self) { index in
-                Text(labels[index])
-                    .font(.system(size: 9, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(segments[index].color)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                    .frame(width: cells[index])
-                    .position(x: separated[index], y: g.size.height / 2)
-            }
-        }
-        .frame(height: 12)
     }
 
     private func gmiString(_ meanGlucose: Double?) -> String {
@@ -723,18 +681,9 @@ extension Home.RootView {
                                     .lineLimit(1).minimumScaleFactor(0.65)
                             }
                             .layoutPriority(1)
-                            VStack(spacing: 4) {
-                                statsDistributionBar(segments)
-                                    .frame(height: 9)
-                                if hasData {
-                                    statsDistributionLabels(segments, labels: [
-                                        (stats.inRangePct / 100).formatted(.upToOneDecimalPercent),
-                                        (highPct / 100).formatted(.upToOneDecimalPercent),
-                                        (lowPct / 100).formatted(.upToOneDecimalPercent)
-                                    ])
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
+                            statsDistributionBar(segments)
+                                .frame(height: 9)
+                                .frame(maxWidth: .infinity)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text(hasData
                                 ? "In range \(tirString), above range \((highPct / 100).formatted(.upToOneDecimalPercent)), below range \((lowPct / 100).formatted(.upToOneDecimalPercent))"
