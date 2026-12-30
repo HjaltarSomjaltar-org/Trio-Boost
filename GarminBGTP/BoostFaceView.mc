@@ -265,8 +265,22 @@ class BoostFaceView extends WatchUi.WatchFace {
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         return (info.day_of_week + " " + info.day.format("%d") + " " + info.month).toUpper();
     }
-    function drawVitals(dc) as Void {
+    function drawBattery(dc) as Void {
         var stats = System.getSystemStats();
+        var batteryColor = stats.battery == null ? TITANIUM : (stats.battery <= 15 ? RED : (stats.battery <= 30 ? AMBER : CREAM));
+        // Independent badge under the loop ring, separate from the CGM age.
+        dc.setPenWidth(1);
+        dc.setColor(batteryColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawRectangle(201,117,11,9);
+        dc.fillRectangle(212,120,2,3);
+        if (stats.battery != null) {
+            var fill = (7 * stats.battery / 100.0).toNumber();
+            if (fill > 0) { dc.fillRectangle(203,119,fill,5); }
+        }
+        label(dc,230,121,value(stats.battery,"%d","%"),13,10,28,batteryColor,true,Graphics.FONT_TINY);
+    }
+
+    function drawVitals(dc) as Void {
         var ai = Activity.getActivityInfo();
         var hr = (ai != null) ? ai.currentHeartRate : null;
         var info = ActivityMonitor.getInfo();
@@ -276,39 +290,28 @@ class BoostFaceView extends WatchUi.WatchFace {
         var hrColor = hr == null || hr <= 0 ? TITANIUM : HEART_CORAL;
         var stepsColor = steps == null ? TITANIUM : STEPS_MINT;
 
-        // The entire face is redistributed upward, so vitals sit nearer the
-        // wide portion of the circular screen instead of crowded at its edge.
+        // Only two groups share the bottom row. Icons and numbers have separate
+        // horizontal bounds, and the 2px clearance above/below each print is retained.
         dc.setPenWidth(1);
         dc.setColor(hrColor, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(48, 212, 4);
-        dc.fillCircle(54, 212, 4);
-        dc.fillPolygon([[44,213],[58,213],[51,223]]);
-        label(dc,77,216,hr == null || hr <= 0 ? "--" : value(hr,"%d",""),22,11,36,hrColor,true,Graphics.FONT_TINY);
+        dc.fillCircle(58, 211, 5);
+        dc.fillCircle(66, 211, 5);
+        dc.fillPolygon([[53,212],[71,212],[62,225]]);
+        label(dc,96,216,hr == null || hr <= 0 ? "--" : value(hr,"%d",""),26,12,43,hrColor,true,Graphics.FONT_TINY);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(98,206,98,227);
+        dc.drawLine(130,206,130,229);
 
         dc.setColor(stepsColor, Graphics.COLOR_TRANSPARENT);
-        // Complete sole and heel on both footprints, with separation from text.
-        dc.fillRoundedRectangle(103,211,6,8,2);
-        dc.fillRoundedRectangle(104,220,4,4,1);
-        dc.fillRoundedRectangle(111,207,6,8,2);
-        dc.fillRoundedRectangle(112,216,4,4,1);
-        label(dc,140,216,ss,23,11,43,stepsColor,true,Graphics.FONT_TINY);
-
-        dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(163,206,163,227);
-
-        var batteryColor = stats.battery == null ? TITANIUM : (stats.battery <= 15 ? RED : (stats.battery <= 30 ? AMBER : CREAM));
-        dc.setColor(batteryColor,Graphics.COLOR_TRANSPARENT);
-        dc.drawRectangle(167,209,10,10);
-        dc.fillRectangle(177,212,2,4);
-        if (stats.battery != null) {
-            var fill = (6 * stats.battery / 100.0).toNumber();
-            if (fill > 0) { dc.fillRectangle(169,211,fill,6); }
-        }
-        // A slightly narrower measured field keeps even 100% inside the safe circle.
-        label(dc,197,216,value(stats.battery,"%d","%"),21,11,32,batteryColor,true,Graphics.FONT_TINY);
+        // Full footprints drawn as rounded toes and distinct heels. The
+        // tallest toe starts below the rail, and neither print touches the count.
+        dc.fillCircle(142,215,4);
+        dc.fillRoundedRectangle(138,215,8,7,3);
+        dc.fillRoundedRectangle(139,224,6,5,2);
+        dc.fillCircle(153,210,4);
+        dc.fillRoundedRectangle(149,210,8,7,3);
+        dc.fillRoundedRectangle(150,219,6,5,2);
+        label(dc,184,216,ss,26,12,46,stepsColor,true,Graphics.FONT_TINY);
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -333,6 +336,7 @@ class BoostFaceView extends WatchUi.WatchFace {
         label(dc,84,120,BoostData.isMmol() ? "mmol/L" : "mg/dL",12,10,78,CREAM,false,Graphics.FONT_TINY);
         // Loop retains its freshness semantics; separate from CGM reading age.
         ring(dc,223,98,16,loopColor());
+        drawBattery(dc);
 
         var phase = Application.Storage.getValue("boostPhase");
         var dose = Application.Storage.getValue("boostDose");
