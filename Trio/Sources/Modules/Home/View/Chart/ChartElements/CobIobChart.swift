@@ -37,34 +37,46 @@ extension MainChartCanvas {
         precisionIobDomain(state: state)
     }
 
-    /// A single, plot-aligned horizontal gradient is shared by the entire
-    /// AreaMark series. Each sample contributes the same V5 color as its
-    /// point, so the fill under higher IOB is darker blue, independent of
-    /// the chart's current vertical scale or scroll position.
-    private func precisionIobAreaGradient(
-        _ samples: [(date: Date, value: Double)],
-        projected: Bool
-    ) -> LinearGradient {
-        let duration = max(windowEnd.timeIntervalSince(windowStart), 1)
-        let ordered = samples.filter { $0.value.isFinite }.sorted { $0.date < $1.date }
-        var stops: [Gradient.Stop] = ordered.map { sample in
-            let location = min(1, max(0, sample.date.timeIntervalSince(windowStart) / duration))
-            let strength = min(1, abs(sample.value) / 9.6)
-            let opacity = projected ? 0.10 + 0.14 * strength : 0.24 + 0.25 * strength
-            return Gradient.Stop(color: DarkFirePalette.iob(sample.value).opacity(opacity),
-                                 location: CGFloat(location))
+    /// One value-aligned vertical gradient for the entire pane. Every pixel
+    /// at the same IOB level has the same color regardless of time or zoom.
+    /// These are fill-only stops: the existing points and line are unchanged.
+    private func precisionIobAreaGradient(projected: Bool) -> LinearGradient {
+        typealias Stop = (value: Double, red: Double, green: Double, blue: Double, alpha: Double)
+        let palette: [Stop] = [
+            (-1.5, 0.95, 0.25, 0.27, 0.52),
+            (-0.1, 0.99, 0.40, 0.42, 0.55),
+            (0, 170.0 / 255, 224.0 / 255, 1, 0.78),
+            (0.5, 108.0 / 255, 186.0 / 255, 245.0 / 255, 0.76),
+            (1.25, 49.0 / 255, 121.0 / 255, 209.0 / 255, 0.82),
+            (2.5, 22.0 / 255, 52.0 / 255, 126.0 / 255, 0.92),
+            (3.75, 13.0 / 255, 27.0 / 255, 83.0 / 255, 0.95),
+            (5, 7.0 / 255, 13.0 / 255, 49.0 / 255, 0.97)
+        ]
+        let domain = combinedYDomain()
+        let span = max(domain.upperBound - domain.lowerBound, 0.001)
+
+        // Interpolate an endpoint when the actual axis does not happen to
+        // include a palette stop. Clamp hue only, never the numerical axis.
+        func fillColor(at value: Double) -> Color {
+            let clamped = min(max(value, palette[0].value), palette[palette.count - 1].value)
+            let upperIndex = palette.firstIndex { $0.value >= clamped } ?? palette.count - 1
+            let low = palette[max(0, upperIndex - 1)]
+            let high = palette[upperIndex]
+            let t = high.value == low.value ? 0 : (clamped - low.value) / (high.value - low.value)
+            let red = low.red + (high.red - low.red) * t
+            let green = low.green + (high.green - low.green) * t
+            let blue = low.blue + (high.blue - low.blue) * t
+            let alpha = low.alpha + (high.alpha - low.alpha) * t
+            return Color(red: red, green: green, blue: blue).opacity(alpha * (projected ? 0.22 : 1))
         }
-        guard let first = stops.first, let last = stops.last else {
-            let neutral = Color.insulin.opacity(projected ? 0.1 : 0.2)
-            return LinearGradient(colors: [neutral, neutral], startPoint: .leading, endPoint: .trailing)
+
+        let values = [domain.lowerBound]
+            + palette.map { $0.value }.filter { $0 > domain.lowerBound && $0 < domain.upperBound }
+            + [domain.upperBound]
+        let stops = values.map { value in
+            Gradient.Stop(color: fillColor(at: value), location: CGFloat((value - domain.lowerBound) / span))
         }
-        if first.location > 0 {
-            stops.insert(Gradient.Stop(color: first.color, location: 0), at: 0)
-        }
-        if last.location < 1 {
-            stops.append(Gradient.Stop(color: last.color, location: 1))
-        }
-        return LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
+        return LinearGradient(stops: stops, startPoint: .bottom, endPoint: .top)
     }
 
     func drawIOBChart() -> some ChartContent {
@@ -85,11 +97,7 @@ extension MainChartCanvas {
             return true
         }
 
-        let samples: [(date: Date, value: Double)] = filteredDeterminations.compactMap { item in
-            guard let date = item.deliverAt, let value = item.iob?.doubleValue else { return nil }
-            return (date: date, value: value)
-        }
-        let fill = precisionIobAreaGradient(samples, projected: false)
+        let fill = precisionIobAreaGradient(projected: false)
 
         return ForEach(filteredDeterminations) { item in
 
@@ -136,7 +144,7 @@ extension MainChartCanvas {
             anchorValue: state.enactedAndNonEnactedDeterminations.first?.iob?.doubleValue
         )
 
-        let fill = precisionIobAreaGradient(points.map { (date: $0.date, value: $0.value) }, projected: true)
+        let fill = precisionIobAreaGradient(projected: true)
 
         return ForEach(points) { point in
             let amount = point.value

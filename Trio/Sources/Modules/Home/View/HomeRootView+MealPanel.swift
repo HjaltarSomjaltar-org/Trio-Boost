@@ -185,11 +185,11 @@ extension Home.RootView {
             // Therapy ISF (mg/dL/U), not a fixed value of 100 or the loop's ISF.
             // If the reference is unavailable, keep the actual readout neutral.
             let color = precisionISFColor(raw, at: now)
-            precisionInlineMetric(title: "ISF", symbol: "scope", value: display, color: color,
+            precisionInlineMetric(title: "ISF", symbol: "gauge.with.dots.needle.67percent", value: display, color: color, alignMetricStart: true,
                                    spokenLabel: "Insulin sensitivity factor",
                                    spokenValue: display + (state.units == .mmolL ? " mmol/L per unit" : " mg/dL per unit"))
         } else {
-            precisionInlineMetric(title: "ISF", symbol: "scope", value: "--", color: .secondary,
+            precisionInlineMetric(title: "ISF", symbol: "gauge.with.dots.needle.67percent", value: "--", color: .secondary, alignMetricStart: true,
                                    spokenLabel: "Insulin sensitivity factor", spokenValue: "Unavailable")
         }
     }
@@ -243,16 +243,19 @@ extension Home.RootView {
     }
 
     private func basalMetric(title: String, value: String, color: Color, deepBlueEdge: Bool = false, spokenLabel: String, spokenValue: String) -> some View {
-        precisionInlineMetric(title: title, symbol: "waveform.path", value: value, color: color, deepBlueEdge: deepBlueEdge,
+        precisionInlineMetric(title: title, symbol: "waveform.path", value: value, color: color, deepBlueEdge: deepBlueEdge, alignMetricStart: true,
                                spokenLabel: spokenLabel, spokenValue: spokenValue)
     }
 
-    private func precisionInlineMetric(title: String, symbol: String, value: String, color: Color, deepBlueEdge: Bool = false, spokenLabel: String, spokenValue: String) -> some View {
+    private func precisionInlineMetric(title: String, symbol: String, value: String, color: Color, deepBlueEdge: Bool = false, alignMetricStart: Bool = false, spokenLabel: String, spokenValue: String) -> some View {
         let edge = deepBlueEdge ? Color.white.opacity(0.42) : .clear
-        let imageName = UIImage(systemName: symbol) == nil ? "number.square" : symbol
+        let fallback = symbol.hasPrefix("gauge.") ? "speedometer" : "number.square"
+        let imageName = UIImage(systemName: symbol) == nil ? fallback : symbol
         return HStack(spacing: 4) {
             Image(systemName: imageName)
                 .font(.system(size: 18, weight: .semibold))
+                // ISF and TBR have identical symbol slots and label spacing.
+                .frame(width: alignMetricStart ? 24 : nil, height: alignMetricStart ? 22 : nil)
                 .foregroundStyle(color)
                 .shadow(color: edge, radius: 0.6)
                 .accessibilityHidden(true)
@@ -267,7 +270,7 @@ extension Home.RootView {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: alignMetricStart ? .leading : .center)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(spokenLabel))
         .accessibilityValue(Text(spokenValue))
