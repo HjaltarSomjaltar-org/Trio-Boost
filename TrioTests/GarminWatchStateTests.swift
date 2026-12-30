@@ -89,6 +89,21 @@ struct GarminWatchStateTests {
         #expect(Set([original, copy]).count == 1)
     }
 
+    @Test("BGTP scheduled Therapy reference is optional and independent of computed ISF")
+    func therapyISFPayload() throws {
+        var original = GarminWatchState()
+        original.isf = 85
+        var state = original
+        state.therapyISF = 120.5
+        let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(state)) as? [String: Any])
+        #expect(json["isf"] as? Int == 85)
+        #expect(json["therapyISF"] as? Double == 120.5)
+        #expect(state != original)
+        #expect(Set([state, original]).count == 2)
+        let missing = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(original)) as? [String: Any])
+        #expect(missing["therapyISF"] == nil)
+    }
+
     @Test("Garmin history retains its original payload format")
     func historicalPayload() throws {
         var current = GarminWatchState()

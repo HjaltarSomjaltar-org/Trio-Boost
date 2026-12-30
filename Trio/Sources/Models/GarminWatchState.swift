@@ -51,6 +51,9 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
     /// Current insulin sensitivity factor as an integer (only in first array entry)
     var isf: Int16?
 
+    /// Scheduled, unadjusted Therapy ISF in raw mg/dL/U; BGTP color reference only.
+    var therapyISF: Double?
+
     /// Sensitivity ratio
     var sensRatio: Double?
 
@@ -91,6 +94,7 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
             lhs.cob == rhs.cob &&
             lhs.eventualBG == rhs.eventualBG &&
             lhs.isf == rhs.isf &&
+            lhs.therapyISF == rhs.therapyISF &&
             lhs.sensRatio == rhs.sensRatio &&
             lhs.displayPrimaryAttributeChoice == rhs.displayPrimaryAttributeChoice &&
             lhs.displaySecondaryAttributeChoice == rhs.displaySecondaryAttributeChoice &&
@@ -116,6 +120,7 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
         hasher.combine(cob)
         hasher.combine(eventualBG)
         hasher.combine(isf)
+        hasher.combine(therapyISF)
         hasher.combine(sensRatio)
         hasher.combine(displayPrimaryAttributeChoice)
         hasher.combine(displaySecondaryAttributeChoice)
@@ -141,6 +146,7 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
         case cob
         case eventualBG
         case isf
+        case therapyISF
         case sensRatio
         case displayPrimaryAttributeChoice
         case displaySecondaryAttributeChoice
@@ -170,6 +176,7 @@ struct GarminWatchState: Hashable, Equatable, Sendable, Encodable {
         try container.encodeIfPresent(cob, forKey: .cob)
         try container.encodeIfPresent(eventualBG, forKey: .eventualBG)
         try container.encodeIfPresent(isf, forKey: .isf)
+        try container.encodeIfPresent(therapyISF, forKey: .therapyISF)
         try container.encodeIfPresent(sensRatio?.roundedDouble(toPlaces: 2), forKey: .sensRatio)
         try container.encodeIfPresent(displayPrimaryAttributeChoice, forKey: .displayPrimaryAttributeChoice)
         try container.encodeIfPresent(displaySecondaryAttributeChoice, forKey: .displaySecondaryAttributeChoice)
