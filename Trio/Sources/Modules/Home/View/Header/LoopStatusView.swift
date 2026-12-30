@@ -116,7 +116,8 @@ struct LoopStatusView: View {
 
                     TagCloudView(
                         tags: getComputedTags(determination),
-                        shouldParseToMmolL: state.units == .mmolL
+                        shouldParseToMmolL: state.units == .mmolL,
+                        lowGlucose: state.lowGlucose
                     )
 
                     Text("Current Algorithm Reasoning").bold().padding(.top)
