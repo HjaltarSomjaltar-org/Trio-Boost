@@ -81,15 +81,32 @@ extension Home {
             }
         }
 
+        @Environment(\.dynamicTypeSize) private var bolusRailDynamicType
+
+        /// Fall back to the existing full-width control on small screens and
+        /// accessibility text sizes. Keep the chart and cancel control independently tappable.
+        private func precisionUsesBolusRail(_ geo: GeometryProxy) -> Bool {
+            guard state.bolusProgress != nil, state.lastPumpBolus?.bolus?.amount != nil,
+                  state.bolusStatus == .inProgress || state.bolusStatus == .initiating,
+                  !bolusRailDynamicType.isAccessibilitySize, geo.size.width >= 350 else { return false }
+            let conservativeBottom = HomeLayout.bottomZoneHeight
+                + (precisionHasExtraStatsRow ? HomeLayout.statsBannerHeight + HomeLayout.bottomZonePadding : 0)
+            return geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight
+                - HomeLayout.therapyRowsHeight - conservativeBottom >= 245
+        }
+
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
+            let usesBolusRail = precisionUsesBolusRail(geo)
             // Fixed dashboard budget includes the single instrument row. Only an active
             // profile needs a dedicated rail above the plotting area.
             let chartHeight = max(
-                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.therapyRowsHeight - precisionBottomZoneHeight,
+                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.therapyRowsHeight - precisionBottomZoneHeight(usesBolusRail: usesBolusRail),
                 HomeLayout.chartMinHeight
             )
             let panelWidth = max(geo.size.width - 16, 1)
             let plotWidth = max(panelWidth - 12, 1)
+            let bolusRailWidth: CGFloat = usesBolusRail ? 92 : 0
+            let chartWidth = max(plotWidth - (usesBolusRail ? bolusRailWidth + 5 : 0), 1)
             let hasProfile = state.activeTherapyProfileName != nil
             let railHeight: CGFloat = hasProfile ? 30 : 0
             let plotHeight = max(chartHeight - railHeight - 7 - (hasProfile ? 1 : 0), 1)
@@ -154,21 +171,28 @@ extension Home {
                         }
                         .frame(height: railHeight)
                     }
-                    MainChartView(
-                        geo: geo,
-                        chartHeight: plotHeight,
-                        availableWidth: plotWidth,
-                        units: state.units,
-                        highGlucose: state.highGlucose,
-                        lowGlucose: state.lowGlucose,
-                        currentGlucoseTarget: state.currentGlucoseTarget,
-                        glucoseColorScheme: .dynamicColor,
-                        displayXgridLines: state.displayXgridLines,
-                        displayYgridLines: state.displayYgridLines,
-                        thresholdLines: state.thresholdLines,
-                        state: state,
-                        selection: $chartSelection
-                    )
+                    HStack(spacing: usesBolusRail ? 5 : 0) {
+                        MainChartView(
+                            geo: geo,
+                            chartHeight: plotHeight,
+                            availableWidth: chartWidth,
+                            units: state.units,
+                            highGlucose: state.highGlucose,
+                            lowGlucose: state.lowGlucose,
+                            currentGlucoseTarget: state.currentGlucoseTarget,
+                            glucoseColorScheme: .dynamicColor,
+                            displayXgridLines: state.displayXgridLines,
+                            displayYgridLines: state.displayYgridLines,
+                            thresholdLines: state.thresholdLines,
+                            state: state,
+                            selection: $chartSelection
+                        )
+                        .frame(width: chartWidth, height: plotHeight)
+                        if usesBolusRail, let progress = state.bolusProgress {
+                            precisionBolusRail(progress)
+                                .frame(width: bolusRailWidth, height: plotHeight)
+                        }
+                    }
                     .frame(width: plotWidth, height: plotHeight)
                 }
                 .padding(.horizontal, 6)
@@ -220,7 +244,7 @@ extension Home {
                 .overlay(alignment: .top) { pullToRefreshIndicator }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                bottomControls()
+                bottomControls(usesBolusRail: precisionUsesBolusRail(geo))
                     .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
             }
