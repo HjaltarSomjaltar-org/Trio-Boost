@@ -186,6 +186,10 @@ extension UserInterfaceSettings {
                     }
                 ).settingsSearchTarget(label: String(localized: "Show X-Axis Grid Lines"))
 
+                Section {
+                    Toggle("Show Glucose Peaks", isOn: $state.showGlucosePeaks)
+                }.settingsSearchTarget(label: String(localized: "Show Glucose Peaks"))
+
                 SettingInputSection(
                     decimalValue: $decimalPlaceholder,
                     booleanValue: $state.rulerMarks,

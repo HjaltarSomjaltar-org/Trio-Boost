@@ -987,6 +987,16 @@ extension MainChartCanvas {
         let insulin = windowedInsulin
         let carbs = windowedCarbs
         let fpus = windowedFPUs
+        let insulinMarks = InsulinView(
+            glucoseData: glucose, insulinData: insulin, units: state.units,
+            bolusDisplayThreshold: state.bolusDisplayThreshold,
+            plotWidth: canvasWidth, plotDuration: windowEnd.timeIntervalSince(windowStart),
+            plotHeight: mainHeight, glucoseYDomain: glucoseYDomain
+        )
+        let peaks = state.showGlucosePeaks
+            ? BGTPPeakPicker.pick(data: state.glucoseFromPersistence, windowHours: visibleSeconds / 3600 / 4)
+                .filter { $0.date >= windowStart && $0.date <= windowEnd }
+            : []
 
         return Chart {
             if thresholdLines {
@@ -1020,16 +1030,7 @@ extension MainChartCanvas {
                 viewContext: context
             )
 
-            InsulinView(
-                glucoseData: glucose,
-                insulinData: insulin,
-                units: state.units,
-                bolusDisplayThreshold: state.bolusDisplayThreshold,
-                plotWidth: canvasWidth,
-                plotDuration: windowEnd.timeIntervalSince(windowStart),
-                plotHeight: mainHeight,
-                glucoseYDomain: glucoseYDomain
-            )
+            insulinMarks
 
             CarbView(
                 glucoseData: glucose,
@@ -1065,7 +1066,20 @@ extension MainChartCanvas {
         .chartXAxis { mainChartXAxis }
         .chartYAxis(.hidden)
         .chartYScale(domain: glucoseYDomain)
-        .chartOverlay { proxy in precisionPlotFrame(proxy, pane: "glucose") }
+        .chartOverlay { proxy in
+            ZStack {
+                precisionPlotFrame(proxy, pane: "glucose")
+                if !peaks.isEmpty {
+                    BGTPPeakLabelsOverlay(
+                        proxy: proxy, peaks: peaks, glucose: glucose, carbs: carbs,
+                        insulinMarks: insulinMarks, units: state.units,
+                        glucoseColorScheme: state.glucoseColorScheme,
+                        highGlucose: state.highGlucose, lowGlucose: state.lowGlucose,
+                        target: state.currentGlucoseTarget
+                    )
+                }
+            }
+        }
         .chartLegend(.hidden)
         .chartForegroundStyleScale([
             "iob": Color.insulin,
