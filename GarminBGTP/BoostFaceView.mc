@@ -46,7 +46,19 @@ class BoostFaceView extends WatchUi.WatchFace {
         var r = (cx < cy ? cx : cy) - 3.0;
         var dx = (x > cx ? x - cx : cx - x) + dims[0] / 2.0 + 1.0;
         var dy = (y > cy ? y - cy : cy - y) + dims[1] / 2.0 + 1.0;
-        return dims[0] <= maxWidth && dx * dx + dy * dy <= r * r;
+        // Keep measured text off adjacent rails and rows even when the device
+        // selects a different vector font or a long value.
+        var maxHeight = 260;
+        if (y == 16) { maxHeight = 18; }
+        else if (y == 39) { maxHeight = 40; }
+        else if (y == 88) { maxHeight = 46; }
+        else if (y == 117) { maxHeight = 12; }
+        else if (y == 131 || y == 145) { maxHeight = 14; }
+        else if (y == 167) { maxHeight = 12; }
+        else if (y == 183) { maxHeight = 22; }
+        else if (y == 209) { maxHeight = 24; }
+        else if (y == 237) { maxHeight = 20; }
+        return dims[0] <= maxWidth && dims[1] <= maxHeight && dx * dx + dy * dy <= r * r;
     }
 
     function label(dc, x, y, msg, px, minPx, maxWidth, col, bold, fallback) as Void {
@@ -248,7 +260,7 @@ class BoostFaceView extends WatchUi.WatchFace {
         if (phase == null) { return TITANIUM; }
         // Same semantic differentiation as the iPhone: meal/watching/brakes amber,
         // observing/missing info titanium. No invented treatment status.
-        if (phase.equals("No meal seen") || phase.equals("Observing")) { return CREAM; }
+        if (phase.equals("No meal seen") || phase.equals("Observing") || phase.equals("Watching a rise")) { return CREAM; }
         return AMBER;
     }
     function doseColor(dose, tone) as Number {
@@ -268,16 +280,32 @@ class BoostFaceView extends WatchUi.WatchFace {
     function drawBattery(dc) as Void {
         var stats = System.getSystemStats();
         var batteryColor = stats.battery == null ? TITANIUM : (stats.battery <= 15 ? RED : (stats.battery <= 30 ? AMBER : CREAM));
-        // Independent badge under the loop ring, separate from the CGM age.
+        // Center the complete battery group in its own row, below the vitals.
         dc.setPenWidth(1);
+        dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
+        dc.drawLine(76,227,84,224);
+        dc.drawLine(84,224,176,224);
+        dc.drawLine(176,224,184,227);
         dc.setColor(batteryColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawRectangle(201,117,11,9);
-        dc.fillRectangle(212,120,2,3);
+        dc.drawRectangle(99,232,18,10);
+        dc.fillRectangle(117,235,2,4);
         if (stats.battery != null) {
-            var fill = (7 * stats.battery / 100.0).toNumber();
-            if (fill > 0) { dc.fillRectangle(203,119,fill,5); }
+            var fill = (13 * stats.battery / 100.0).toNumber();
+            if (fill > 0) { dc.fillRectangle(101,234,fill,6); }
         }
-        label(dc,230,121,value(stats.battery,"%d","%"),13,10,28,batteryColor,true,Graphics.FONT_TINY);
+        label(dc,140,237,value(stats.battery,"%d","%"),17,11,39,batteryColor,true,Graphics.FONT_TINY);
+    }
+
+    // One connected, closed shoeprint silhouette per foot, made from native
+    // polygons so no glyph, mask or detached heel can disappear on MIP.
+    function footprint(dc, x, y, mirror) as Void {
+        var m = mirror ? -1 : 1;
+        dc.fillPolygon([
+            [x-3*m,y-9],[x+1*m,y-10],[x+4*m,y-8],
+            [x+5*m,y-5],[x+3*m,y+2],[x+3*m,y+6],
+            [x+1*m,y+9],[x-2*m,y+9],[x-4*m,y+6],
+            [x-4*m,y+2],[x-5*m,y-3],[x-5*m,y-6]
+        ]);
     }
 
     function drawVitals(dc) as Void {
@@ -290,28 +318,21 @@ class BoostFaceView extends WatchUi.WatchFace {
         var hrColor = hr == null || hr <= 0 ? TITANIUM : HEART_CORAL;
         var stepsColor = steps == null ? TITANIUM : STEPS_MINT;
 
-        // Only two groups share the bottom row. Icons and numbers have separate
-        // horizontal bounds, and the 2px clearance above/below each print is retained.
+        // Dedicated row: neither footprint touches a divider or the step count.
         dc.setPenWidth(1);
         dc.setColor(hrColor, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(58, 211, 5);
-        dc.fillCircle(66, 211, 5);
-        dc.fillPolygon([[53,212],[71,212],[62,225]]);
-        label(dc,96,216,hr == null || hr <= 0 ? "--" : value(hr,"%d",""),26,12,43,hrColor,true,Graphics.FONT_TINY);
+        dc.fillCircle(51,205,5);
+        dc.fillCircle(59,205,5);
+        dc.fillPolygon([[46,206],[64,206],[55,219]]);
+        label(dc,94,209,hr == null || hr <= 0 ? "--" : value(hr,"%d",""),24,12,50,hrColor,true,Graphics.FONT_TINY);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(130,206,130,229);
+        dc.drawLine(130,199,130,222);
 
         dc.setColor(stepsColor, Graphics.COLOR_TRANSPARENT);
-        // Full footprints drawn as rounded toes and distinct heels. The
-        // tallest toe starts below the rail, and neither print touches the count.
-        dc.fillCircle(142,215,4);
-        dc.fillRoundedRectangle(138,215,8,7,3);
-        dc.fillRoundedRectangle(139,224,6,5,2);
-        dc.fillCircle(153,210,4);
-        dc.fillRoundedRectangle(149,210,8,7,3);
-        dc.fillRoundedRectangle(150,219,6,5,2);
-        label(dc,184,216,ss,26,12,46,stepsColor,true,Graphics.FONT_TINY);
+        footprint(dc,144,212,true);
+        footprint(dc,157,208,false);
+        label(dc,190,209,ss,24,12,49,stepsColor,true,Graphics.FONT_TINY);
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -320,23 +341,22 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.setColor(CREAM, BLACK); dc.clear();
         // Keep the entire face visible at rest on MIP; no AMOLED-style AOD layout.
         var clock = System.getClockTime();
-        label(dc,130,17,dateString(),13,10,108,CREAM,true,Graphics.FONT_SMALL);
-        emblem(dc,53,40);
-        label(dc,144,40,clock.hour.format("%02d")+":"+clock.min.format("%02d"),39,29,153,CREAM,true,Graphics.FONT_NUMBER_MEDIUM);
-        separator(dc,62,false);
+        label(dc,130,16,dateString(),13,10,112,CREAM,true,Graphics.FONT_SMALL);
+        emblem(dc,53,39);
+        label(dc,143,39,clock.hour.format("%02d")+":"+clock.min.format("%02d"),39,29,150,CREAM,true,Graphics.FONT_NUMBER_MEDIUM);
+        separator(dc,61,false);
 
         var age = BoostData.ageMin();
         var stale = age < 0 || age > 15;
         var bg = BoostData.bg();
         var glucoseCol = stale ? TITANIUM : bgColor(bg);
-        label(dc,84,87,BoostData.bgText(),58,36,108,glucoseCol,true,Graphics.FONT_NUMBER_HOT);
+        label(dc,84,88,BoostData.bgText(),53,36,109,glucoseCol,true,Graphics.FONT_NUMBER_HOT);
         arrow(dc,148,89,stale ? null : BoostData.dir(),glucoseCol);
-        label(dc,180,89,BoostData.deltaText(),22,13,40,glucoseCol,true,Graphics.FONT_SMALL);
-        label(dc,180,113,age < 0 ? "--" : (age == 0 ? "<1m" : age.format("%d")+"m"),13,10,39,stale ? TITANIUM : CREAM,true,Graphics.FONT_SMALL);
-        label(dc,84,120,BoostData.isMmol() ? "mmol/L" : "mg/dL",12,10,78,CREAM,false,Graphics.FONT_TINY);
+        label(dc,181,89,BoostData.deltaText(),21,13,39,glucoseCol,true,Graphics.FONT_SMALL);
+        label(dc,181,113,age < 0 ? "--" : (age == 0 ? "<1m" : age.format("%d")+"m"),13,10,39,stale ? TITANIUM : CREAM,true,Graphics.FONT_SMALL);
+        label(dc,84,117,BoostData.isMmol() ? "mmol/L" : "mg/dL",12,10,78,CREAM,false,Graphics.FONT_TINY);
         // Loop retains its freshness semantics; separate from CGM reading age.
-        ring(dc,223,98,16,loopColor());
-        drawBattery(dc);
+        ring(dc,223,98,15,loopColor());
 
         var phase = Application.Storage.getValue("boostPhase");
         var dose = Application.Storage.getValue("boostDose");
@@ -346,34 +366,35 @@ class BoostFaceView extends WatchUi.WatchFace {
         var nowMs = Time.now().value().toLong() * 1000;
         var boostStale = boostDate == null || boostDate > nowMs || (nowMs - boostDate) > 900000;
         if (boostStale) {
-            label(dc,130,135,"Boost data unavailable",16,11,204,TITANIUM,true,Graphics.FONT_SMALL);
-            label(dc,130,151,"See Trio",13,10,211,TITANIUM,false,Graphics.FONT_TINY);
+            label(dc,130,131,"Boost data unavailable",15,11,205,TITANIUM,true,Graphics.FONT_SMALL);
+            label(dc,130,145,"See Trio",13,10,211,TITANIUM,false,Graphics.FONT_TINY);
         } else {
             // Prefer actual phase and dose; retain meal-state text when it fits as a third field.
             var p = phase == null ? "" : phase;
             var d = dose == null ? "" : dose;
             if (p.equals("") && meal != null) { p = meal; }
             if (d.equals("") && meal != null && !p.equals(meal)) { d = meal; }
-            label(dc,130,135,p,16,11,204,boostColor(p),true,Graphics.FONT_SMALL);
-            label(dc,130,151,d,13,10,211,doseColor(d,tone),true,Graphics.FONT_SMALL);
+            label(dc,130,131,p,15,11,205,boostColor(p),true,Graphics.FONT_SMALL);
+            label(dc,130,145,d,13,10,211,doseColor(d,tone),true,Graphics.FONT_SMALL);
         }
-        separator(dc,165,true);
+        separator(dc,157,true);
 
         var iob = BoostData.iob(); var tbr = BoostData.tbr(); var isf = BoostData.isf();
         var loopAge = BoostData.loopAgeMin();
         var insulinStale = loopAge < 0 || loopAge > 20;
-        label(dc,62,175,"IOB (U)",12,10,62,CREAM,true,Graphics.FONT_TINY);
-        label(dc,130,175,"TBR (U/h)",12,10,62,CREAM,true,Graphics.FONT_TINY);
-        label(dc,198,175,"ISF",12,10,62,CREAM,true,Graphics.FONT_TINY);
-        label(dc,62,190,value(iob,"%.2f",""),24,13,62,insulinStale ? TITANIUM : iobColor(iob),true,Graphics.FONT_SMALL);
-        label(dc,130,190,value(tbr,"%.2f",""),24,13,62,insulinStale ? TITANIUM : tbrColor(tbr),true,Graphics.FONT_SMALL);
-        label(dc,198,190,value(isf,BoostData.isMmol() ? "%.1f" : "%d",""),24,13,62,insulinStale ? TITANIUM : isfColor(isf),true,Graphics.FONT_SMALL);
+        label(dc,62,167,"IOB (U)",11,10,61,CREAM,true,Graphics.FONT_TINY);
+        label(dc,130,167,"TBR (U/h)",11,10,61,CREAM,true,Graphics.FONT_TINY);
+        label(dc,198,167,"ISF",11,10,61,CREAM,true,Graphics.FONT_TINY);
+        label(dc,62,183,value(iob,"%.2f",""),25,13,62,insulinStale ? TITANIUM : iobColor(iob),true,Graphics.FONT_SMALL);
+        label(dc,130,183,value(tbr,"%.2f",""),25,13,62,insulinStale ? TITANIUM : tbrColor(tbr),true,Graphics.FONT_SMALL);
+        label(dc,198,183,value(isf,BoostData.isMmol() ? "%.1f" : "%d",""),25,13,62,insulinStale ? TITANIUM : isfColor(isf),true,Graphics.FONT_SMALL);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(96,170,96,199);
-        dc.drawLine(164,170,164,199);
-        dc.drawLine(43,202,217,202);
+        dc.drawLine(96,162,96,192);
+        dc.drawLine(164,162,164,192);
+        dc.drawLine(36,195,224,195);
         drawVitals(dc);
+        drawBattery(dc);
     }
 
     function onEnterSleep() as Void { WatchUi.requestUpdate(); }
