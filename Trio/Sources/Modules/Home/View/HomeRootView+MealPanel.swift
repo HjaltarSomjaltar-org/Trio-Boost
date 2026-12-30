@@ -181,10 +181,10 @@ extension Home.RootView {
             let display = state.units == .mmolL
                 ? decimal.asMmolL.formatted(.number.precision(.fractionLength(1...2)))
                 : decimal.formatted(.number.precision(.fractionLength(0...1)))
-            // 100 = vivid green; 40 = red; 160 = indigo. Use the existing
-            // continuous BG palette, compressing its high side to the ISF scale.
-            let paletteValue = raw <= 100 ? raw : 100 + (raw - 100) * 5
-            let color = DarkFirePalette.glucose(paletteValue, readoutIn: colorScheme)
+            // Anchor the existing display gradient at the current, unadjusted
+            // Therapy ISF (mg/dL/U), not a fixed value of 100 or the loop's ISF.
+            // If the reference is unavailable, keep the actual readout neutral.
+            let color = precisionISFColor(raw, at: now)
             precisionInlineMetric(title: "ISF", symbol: "scope", value: display, color: color,
                                    spokenLabel: "Insulin sensitivity factor",
                                    spokenValue: display + (state.units == .mmolL ? " mmol/L per unit" : " mg/dL per unit"))
@@ -192,6 +192,15 @@ extension Home.RootView {
             precisionInlineMetric(title: "ISF", symbol: "scope", value: "--", color: .secondary,
                                    spokenLabel: "Insulin sensitivity factor", spokenValue: "Unavailable")
         }
+    }
+
+    private func precisionISFColor(_ raw: Double, at date: Date) -> Color {
+        guard let reference = state.therapyISFSchedule?.sensitivity(for: date) else { return .secondary }
+        let baseline = NSDecimalNumber(decimal: reference).doubleValue
+        guard baseline.isFinite, baseline > 0 else { return .secondary }
+        let difference = raw - baseline
+        let paletteValue = 100 + (difference <= 0 ? difference : difference * 5)
+        return DarkFirePalette.glucose(paletteValue, readoutIn: colorScheme)
     }
 
     @ViewBuilder private var blackGoldBasalReadout: some View {

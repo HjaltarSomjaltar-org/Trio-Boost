@@ -90,6 +90,8 @@ extension Home {
         var manualTempBasal = false
         /// Nil while Default is the only profile.
         var activeTherapyProfileName: String?
+        // Unadjusted Therapy ISF schedule, used exclusively by the Home color readout.
+        private(set) var therapyISFSchedule: ComputedInsulinSensitivities?
         var isSmoothingEnabled = false
         var maxIOB: Decimal = 0.0
         var currentIOB: Decimal = 0.0
@@ -562,9 +564,10 @@ extension Home {
                 .store(in: &subscriptions)
         }
 
-        /// Main actor because SwiftUI reads `activeTherapyProfileName` while drawing the chart.
+        /// Main actor because SwiftUI reads the therapy profile name and ISF schedule.
         @MainActor func updateActiveTherapyProfileName() {
             activeTherapyProfileName = therapyProfileManager.profiles().count > 1 ? therapyProfileManager.activeProfileName : nil
+            therapyISFSchedule = therapyProfileManager.activeProfile().insulinSensitivities.computedInsulinSensitivies()
         }
 
         private func registerObservers() {
