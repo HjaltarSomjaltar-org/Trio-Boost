@@ -15,7 +15,7 @@ assert app is not None
 assert app.attrib["id"] == "c87388c1f2c74b3baec0ed1d11af74de"
 # Private BGTP beta has its own identity, accepted by the paired BGTP Trio app.
 app.attrib["id"] = "1345ae6f54834607a16ea6176f40a0a9"
-app.attrib["version"] = "3.1.0"
+app.attrib["version"] = "3.1.1"
 # Only the requested device. Keep the new BGTP UUID stable.
 products = app.find("iq:products", ns)
 assert products is not None
@@ -32,6 +32,12 @@ def replace_once(path, needle, replacement):
 
 # First party face UI (no upstream view code copied into the overlay).
 (root / "source/BoostFaceView.mc").write_text((overlay / "BoostFaceView.mc").read_text())
+
+# Use the actual Trio BGTP app icon, pre-rendered to the native Fenix 7 palette.
+drawables = root / "resources/drawables"
+(drawables / "bgtp_emblem.png").write_bytes((overlay / "BgtpEmblem.png").read_bytes())
+replace_once(drawables / "drawables.xml", "</drawables>",
+    '    <bitmap id="BgtpEmblem" filename="bgtp_emblem.png"/>\n</drawables>')
 
 # Extend the existing phone-push decoding; keep ActivityMonitor and Communications
 # transport exactly as upstream. All values come from the actual Trio payload.

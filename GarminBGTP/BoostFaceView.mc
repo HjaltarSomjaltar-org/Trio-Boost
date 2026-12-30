@@ -23,8 +23,12 @@ class BoostFaceView extends WatchUi.WatchFace {
     const STEPS_MINT = 0x00FFAA;
     const VC = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
+    var emblemBitmap = null;
+
     function initialize() { WatchFace.initialize(); }
-    function onLayout(dc as Graphics.Dc) as Void {}
+    function onLayout(dc as Graphics.Dc) as Void {
+        emblemBitmap = WatchUi.loadResource(Rez.Drawables.BgtpEmblem);
+    }
     function onShow() as Void {}
 
     // Fixed points are in native Fenix 7 pixels.
@@ -134,27 +138,12 @@ class BoostFaceView extends WatchUi.WatchFace {
         }
     }
 
-    // Three intertwined, rotated elongated loops, matching the BGTP gold emblem.
+    // Real Trio Boost app icon, reduced from the original artwork to 30x30
+    // native MIP pixels. All four bitmap corners are inside the active circle.
     function emblem(dc, x, y) as Void {
-        dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        for (var k = 0; k < 3; k++) {
-            var angle = -Math.PI / 2.0 + k * 2.0 * Math.PI / 3.0;
-            var ca = Math.cos(angle);
-            var sa = Math.sin(angle);
-            var lastX = 0;
-            var lastY = 0;
-            for (var j = 0; j <= 32; j++) {
-                var a = j * 2.0 * Math.PI / 32.0;
-                var u = 5.0 + 8.7 * Math.cos(a);
-                var v = 4.7 * Math.sin(a);
-                var nx = (x + ca * u - sa * v).toNumber();
-                var ny = (y + sa * u + ca * v).toNumber();
-                if (j > 0) { dc.drawLine(lastX, lastY, nx, ny); }
-                lastX = nx; lastY = ny;
-            }
+        if (emblemBitmap != null) {
+            dc.drawBitmap(x - 15, y - 15, emblemBitmap);
         }
-        dc.setPenWidth(1);
     }
 
     function q(channel) as Number {
@@ -354,8 +343,8 @@ class BoostFaceView extends WatchUi.WatchFace {
         // Keep the entire face visible at rest on MIP; no AMOLED-style AOD layout.
         var clock = System.getClockTime();
         label(dc,130,14,dateString(),13,10,104,CREAM,true,Graphics.FONT_SMALL);
-        emblem(dc,53,39);
-        label(dc,139,39,clock.hour.format("%02d")+":"+clock.min.format("%02d"),43,29,124,CREAM,true,Graphics.FONT_NUMBER_MEDIUM);
+        emblem(dc,72,43);
+        label(dc,145,39,clock.hour.format("%02d")+":"+clock.min.format("%02d"),43,29,110,CREAM,true,Graphics.FONT_NUMBER_MEDIUM);
         separator(dc,60,false);
 
         var age = BoostData.ageMin();
