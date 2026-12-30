@@ -1,5 +1,5 @@
 # BGTP for Garmin Fenix 7
-Precision Refined v1.3.2: directly based on the user's verified v1.0.4 IQ, restoring the original native fonts, subtle Champagne, four fasteners, status ring and compact bottom activity row. Only modest glucose size/spacing adjustments, evenly divided therapy columns and dynamic ISF color added. No custom raster numerals. V5 data-value palettes quantized to 260x260 MIP hardware. No COB/TIR.
+Vivid MIP v1.3.3: native 64-color high-contrast palette (pure green at 100 mg/dL, cyan-to-blue high glucose, vivid red low values), stronger gold rails, modestly larger BG and insulin typography. Keeps the existing layout, neutral font-color preference, fasteners, status ring and compact activity row. No COB/TIR.
 Builds from tim2000s/BoostGarmin trio commit 5e25319ef10e1706cce5dffdded4d666a69d8ecd; the overlay does not edit the activity transmitter.
 BGTP's private beta uses 1345ae6f-5483-4607-a16e-a6176f40a0a9. The paired BGTP Trio app offers BGTP Garmin separately from Boost. The status ring represents enacted loop freshness, not proof that closed-loop dosing is enabled; Trio's existing wire payload has no explicit loop-mode field.
 The original upstream UUID was rejected by Garmin as already registered; this private beta uses a distinct UUID instead. Do not publish a public store release without appropriate source permission.
@@ -13,3 +13,5 @@ Keep the existing watchface as a backup until the new beta is installed and data
 Download the BGTP-Fenix7 artifact (not BGTP-Fenix7-CI-only), extract the .iq package, and use the developer dashboard beta-test upload. Only install it after the dashboard accepts the app identity and signature; keep the original watchface available until data exchange is validated.
 
 The original Boost timestamp validation is intentionally retained: if the phone does not supply a current matched Boost record, 'Boost data unavailable' is displayed instead of reusing stale dosing messages. The phone's transport and dosing algorithm are not changed.
+
+The ISF display retains its existing 100 mg/dL/U color reference because the current Trio payload does not include scheduled Therapy ISF separately. The actual displayed ISF is still received from Trio.

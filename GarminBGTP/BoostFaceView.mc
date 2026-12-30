@@ -14,13 +14,13 @@ using Toybox.Math;
 class BoostFaceView extends WatchUi.WatchFace {
     var CREAM = 0xFFFFAA; // user-selected neutral foreground
     const TITANIUM = 0xAAAAAA; // approximation of BGTP #C4B89D
-    const GOLD = 0xFFAA55;
-    const GREEN = 0x55FF55;
+    const GOLD = 0xFFAA00;
+    const GREEN = 0x00FF00;
     const AMBER = 0xFFAA00;
     const RED = 0xFF5555;
     const BLACK = 0x000000;
     const HEART_CORAL = 0xFF5555;
-    const STEPS_MINT = 0x55FFAA;
+    const STEPS_MINT = 0x00FFAA;
     const VC = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
     function initialize() { WatchFace.initialize(); }
@@ -71,11 +71,11 @@ class BoostFaceView extends WatchUi.WatchFace {
     }
 
     function ring(dc, x, y, r, color) as Void {
-        // Filled outer/inner circles guarantee a consistent thick hollow 5 px stroke.
+        // Filled outer/inner circles guarantee a consistent thick hollow 6 px stroke.
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x, y, r);
         dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x, y, r - 5);
+        dc.fillCircle(x, y, r - 6);
     }
 
     // Machined BGTP screw heads: three native MIP shades and a diagonal slot.
@@ -96,12 +96,13 @@ class BoostFaceView extends WatchUi.WatchFace {
     function separator(dc, y, inverse) as Void {
         var dir = inverse ? -1 : 1;
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(1);
+        dc.setPenWidth(2);
         dc.drawLine(20, y + dir * 6, 29, y + dir * 6);
         dc.drawLine(29, y + dir * 6, 36, y);
         dc.drawLine(36, y, 224, y);
         dc.drawLine(224, y, 231, y + dir * 6);
         dc.drawLine(231, y + dir * 6, 240, y + dir * 6);
+        dc.setPenWidth(1);
         fastener(dc, 20, y + dir * 6);
         fastener(dc, 240, y + dir * 6);
     }
@@ -154,33 +155,35 @@ class BoostFaceView extends WatchUi.WatchFace {
         return TITANIUM;
     }
 
+    // Native MIP stops, selected for contrast on reflective black. The dynamic
+    // direction stays the same as Trio: red below, pure green at 100, cyan/blue above.
     function bgColor(v) as Number {
-        return ramp(v, [[40,255,65,56],
-            [54,255,85,48],
-            [70,255,145,35],
-            [80,225,205,35],
-            [90,155,238,45],
+        return ramp(v, [[40,255,0,0],
+            [54,255,85,0],
+            [70,255,170,0],
+            [80,255,255,0],
+            [90,85,255,0],
             [100,0,255,0],
-            [120,44,235,100],
-            [140,28,220,160],
-            [160,28,203,212],
-            [180,40,175,250],
-            [220,66,130,255],
-            [260,88,102,246],
-            [300,125,110,255],
-            [350,120,96,240],
-            [400,112,80,232]], false);
+            [120,0,255,85],
+            [140,0,255,170],
+            [160,0,255,255],
+            [180,0,170,255],
+            [220,0,85,255],
+            [260,85,85,255],
+            [300,170,85,255],
+            [350,170,0,255],
+            [400,170,0,255]], false);
     }
 
     function iobColor(v) as Number {
-        // Never make negative IOB blue, even with 64-color quantization.
-        if (v != null && v < 0 && v > -0.1) { return 0xFFAAAA; }
-        return ramp(v, [[-1.5,220,0,0],[-0.5,220,0,0],[-0.3,255,55,45],[-0.1,255,145,135],
-            [0,181,233,255],[1,130,202,255],[2,66,181,255],[3,45,130,250],
-            [4,34,101,245],[5,25,57,183],[7.3,25,42,165],[9.6,20,27,135]], true);
+        // Keep negative IOB visibly red; avoid low-contrast navy at high IOB.
+        if (v != null && v < 0 && v > -0.1) { return 0xFF5555; }
+        return ramp(v, [[-1.5,255,0,0],[-0.5,255,0,0],[-0.3,255,85,0],[-0.1,255,85,85],
+            [0,85,255,255],[1,0,255,255],[2,0,170,255],[3,0,170,255],
+            [4,0,85,255],[5,85,85,255],[7.3,85,85,255],[9.6,85,85,170]], true);
     }
     function tbrColor(v) as Number {
-        return ramp(v, [[0,181,233,255],[1,66,181,255],[2,34,101,245],[3.5,25,57,183]], true);
+        return ramp(v, [[0,85,255,255],[1,0,170,255],[2,0,85,255],[3.5,85,85,255]], true);
     }
 
     // The pinned Trio decoder already converts ISF to mmol/L when needed.
@@ -240,7 +243,7 @@ class BoostFaceView extends WatchUi.WatchFace {
     }
     function doseColor(dose, tone) as Number {
         if (tone != null && tone.equals("limited")) { return AMBER; }
-        if (tone != null && tone.equals("raised")) { return 0x55AAFF; }
+        if (tone != null && tone.equals("raised")) { return 0x00AAFF; }
         if (dose != null && dose.equals("No extra bolus")) { return CREAM; }
         return CREAM;
     }
@@ -265,14 +268,14 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.setColor(hrColor, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(52, 220, 3); dc.fillCircle(57, 220, 3);
         dc.fillPolygon([[49,221],[60,221],[54,227]]);
-        label(dc,76,222,hr == null || hr <= 0 ? "--" : value(hr,"%d",""),18,11,32,hrColor,true,Graphics.FONT_TINY);
+        label(dc,76,222,hr == null || hr <= 0 ? "--" : value(hr,"%d",""),19,11,32,hrColor,true,Graphics.FONT_TINY);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(97,216,97,231);
         dc.setColor(stepsColor, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(105,219,2); dc.fillRoundedRectangle(103,222,4,6,2);
         dc.fillCircle(112,216,2); dc.fillRoundedRectangle(110,219,4,6,2);
-        label(dc,135,222,ss,18,11,37,stepsColor,true,Graphics.FONT_TINY);
+        label(dc,135,222,ss,19,11,37,stepsColor,true,Graphics.FONT_TINY);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(156,216,156,231);
@@ -283,7 +286,7 @@ class BoostFaceView extends WatchUi.WatchFace {
             if (fill > 0) { dc.fillRectangle(163,220,fill,4); }
         }
         var batteryColor = stats.battery == null ? TITANIUM : (stats.battery <= 15 ? RED : (stats.battery <= 30 ? AMBER : CREAM));
-        label(dc,194,222,value(stats.battery,"%d","%"),18,11,34,batteryColor,true,Graphics.FONT_TINY);
+        label(dc,194,222,value(stats.battery,"%d","%"),19,11,34,batteryColor,true,Graphics.FONT_TINY);
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -301,7 +304,7 @@ class BoostFaceView extends WatchUi.WatchFace {
         var stale = age < 0 || age > 15;
         var bg = BoostData.bg();
         var glucoseCol = stale ? TITANIUM : bgColor(bg);
-        label(dc,80,100,BoostData.bgText(),65,39,116,glucoseCol,true,Graphics.FONT_NUMBER_HOT);
+        label(dc,80,100,BoostData.bgText(),72,39,116,glucoseCol,true,Graphics.FONT_NUMBER_HOT);
         arrow(dc,147,101,stale ? null : BoostData.dir(),glucoseCol);
         label(dc,177,101,BoostData.deltaText(),23,14,42,glucoseCol,true,Graphics.FONT_SMALL);
         label(dc,177,121,age < 0 ? "--" : (age == 0 ? "<1m" : age.format("%d")+"m"),17,11,44,stale ? TITANIUM : CREAM,true,Graphics.FONT_SMALL);
@@ -336,9 +339,9 @@ class BoostFaceView extends WatchUi.WatchFace {
         label(dc,62,185,"IOB (U)",14,10,62,CREAM,true,Graphics.FONT_TINY);
         label(dc,130,185,"TBR (U/h)",14,10,62,CREAM,true,Graphics.FONT_TINY);
         label(dc,198,185,"ISF",14,10,62,CREAM,true,Graphics.FONT_TINY);
-        label(dc,62,202,value(iob,"%.2f",""),25,13,62,insulinStale ? TITANIUM : iobColor(iob),true,Graphics.FONT_SMALL);
-        label(dc,130,202,value(tbr,"%.2f",""),25,13,62,insulinStale ? TITANIUM : tbrColor(tbr),true,Graphics.FONT_SMALL);
-        label(dc,198,202,value(isf,BoostData.isMmol() ? "%.1f" : "%d",""),25,13,62,insulinStale ? TITANIUM : isfColor(isf),true,Graphics.FONT_SMALL);
+        label(dc,62,202,value(iob,"%.2f",""),27,13,62,insulinStale ? TITANIUM : iobColor(iob),true,Graphics.FONT_SMALL);
+        label(dc,130,202,value(tbr,"%.2f",""),27,13,62,insulinStale ? TITANIUM : tbrColor(tbr),true,Graphics.FONT_SMALL);
+        label(dc,198,202,value(isf,BoostData.isMmol() ? "%.1f" : "%d",""),27,13,62,insulinStale ? TITANIUM : isfColor(isf),true,Graphics.FONT_SMALL);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(96,180,96,209);
