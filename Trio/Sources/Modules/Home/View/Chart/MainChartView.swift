@@ -261,18 +261,18 @@ extension MainChartView {
     private var axisGutter: CGFloat { min(33, fullViewportWidth * 0.15) }
     private var viewportWidth: CGFloat { max(fullViewportWidth - axisGutter, 1) }
 
-    // Pane splits of the chart's own allocation, preserving the proportions
-    // of the previous screen-height fractions (0.05 / 0.33 / 0.12 = 10% /
-    // 66% / 24% of the 50% chart block).
+    // Glucose receives the remaining height; supporting panes are compact,
+    // with an adaptive floor and a cap to avoid growing on tall displays.
     var paneHeadingHeight: CGFloat { chartHeight >= 235 ? 14 : 0 }
-    // SMBs remain time-aligned to the original CGM points. Removing the
-    // intervening strip restores the plot area to glucose and IOB.
     private var showsActivity: Bool { chartHeight >= 310 }
     private var precisionPlotHeight: CGFloat { max(1, chartHeight - paneHeadingHeight * (showsActivity ? 5 : 3)) }
-    var basalHeight: CGFloat { precisionPlotHeight * (showsActivity ? 0.17 : (paneHeadingHeight > 0 ? 0.30 : 0.16)) }
-    var mainHeight: CGFloat { precisionPlotHeight * (showsActivity ? 0.35 : (paneHeadingHeight > 0 ? 0.46 : 0.60)) }
-    var cobIobHeight: CGFloat { precisionPlotHeight * (showsActivity ? 0.15 : 0.24) }
-    var activityHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.165 : 0 }
+    private var compactPaneHeight: CGFloat {
+        min(precisionPlotHeight * 0.14, max(34, min(46, precisionPlotHeight * 0.105)))
+    }
+    var basalHeight: CGFloat { compactPaneHeight }
+    var cobIobHeight: CGFloat { compactPaneHeight }
+    var activityHeight: CGFloat { showsActivity ? compactPaneHeight : 0 }
+    var mainHeight: CGFloat { max(1, precisionPlotHeight - basalHeight - cobIobHeight - 2 * activityHeight) }
 
     private var iobDomain: ClosedRange<Double> {
         precisionIobDomain(state: state)
@@ -301,7 +301,7 @@ extension MainChartView {
             if let basalFrame = precisionPlotFrames["basal"], basalFrame.height > 0 {
                 PrecisionPinnedAxis(domain: 0 ... precisionBasalMax,
                                     rect: basalFrame, gutter: axisGutter, plotWidth: viewportWidth,
-                                    desiredCount: 3, showGrid: displayYgridLines)
+                                    desiredCount: 2, showGrid: displayYgridLines)
             }
             if let glucoseFrame = precisionPlotFrames["glucose"], glucoseFrame.height > 0 {
                 PrecisionPinnedAxis(domain: glucoseDomain,
@@ -319,7 +319,7 @@ extension MainChartView {
             if cobIobPlotFrame.height > 0 {
                 PrecisionPinnedAxis(domain: iobDomain,
                                     rect: cobIobPlotFrame, gutter: axisGutter, plotWidth: viewportWidth,
-                                    desiredCount: 3, showGrid: displayYgridLines)
+                                    desiredCount: 2, showGrid: displayYgridLines)
             }
         }
     }
@@ -1282,11 +1282,67 @@ struct PrecisionActivityHistory: Equatable {
     }
 }
 
+/// Fixed-value activity palettes. Axis expansion changes stop positions, not
+/// the color assigned to a measured bpm or steps/min value.
+private struct PrecisionActivityPalette {
+    struct Stop {
+        let value: Double
+        let red: Double
+        let green: Double
+        let blue: Double
+        init(_ value: Double, _ red: Double, _ green: Double, _ blue: Double) {
+            self.value = value
+            self.red = red / 255
+            self.green = green / 255
+            self.blue = blue / 255
+        }
+    }
+
+    let stops: [Stop]
+    static let heart = Self(stops: [
+        Stop(60, 255, 173, 181), Stop(90, 255, 120, 133),
+        Stop(120, 255, 67, 86), Stop(150, 211, 36, 57), Stop(180, 165, 16, 38)
+    ])
+    static let steps = Self(stops: [
+        Stop(0, 179, 255, 245), Stop(35, 102, 237, 219),
+        Stop(70, 38, 205, 187), Stop(105, 0, 157, 159), Stop(140, 0, 107, 118)
+    ])
+
+    func color(at value: Double, highlight: Bool = false) -> Color {
+        let v = min(max(value, stops[0].value), stops[stops.count - 1].value)
+        let index = stops.firstIndex { $0.value >= v } ?? stops.count - 1
+        let lo = stops[max(0, index - 1)]
+        let hi = stops[index]
+        let t = hi.value == lo.value ? 0 : (v - lo.value) / (hi.value - lo.value)
+        let lift = highlight ? 0.22 : 0.0
+        func channel(_ a: Double, _ b: Double) -> Double {
+            let c = a + (b - a) * t
+            return c + (1 - c) * lift
+        }
+        return Color(red: channel(lo.red, hi.red), green: channel(lo.green, hi.green), blue: channel(lo.blue, hi.blue))
+    }
+
+    func gradient(domain: ClosedRange<Double>, opacity: Double, highlight: Bool = false) -> LinearGradient {
+        let span = max(domain.upperBound - domain.lowerBound, 0.001)
+        let values = [domain.lowerBound]
+            + stops.map(\.value).filter { $0 > domain.lowerBound && $0 < domain.upperBound }
+            + [domain.upperBound]
+        let gradientStops = values.map { v in
+            Gradient.Stop(color: color(at: v, highlight: highlight).opacity(opacity),
+                          location: CGFloat((v - domain.lowerBound) / span))
+        }
+        return LinearGradient(stops: gradientStops, startPoint: .bottom, endPoint: .top)
+    }
+}
+
 extension MainChartCanvas {
     private var precisionHeartRateChart: some View {
         let rows = activity.heartRate.filter { $0.end >= windowStart && $0.end <= windowEnd }
         let domain = activity.hrDomain
         let color = PrecisionActivityHistory.hrColor
+        let palette = PrecisionActivityPalette.heart
+        let fill = palette.gradient(domain: domain, opacity: 0.60)
+        let stroke = palette.gradient(domain: domain, opacity: 1, highlight: true)
         // Connecting separate readings across large holes would imply measured activity.
         let segments = rows.reduce(into: [[PrecisionActivityHistory.Reading]]()) { groups, item in
             if let last = groups.last?.last, item.end.timeIntervalSince(last.end) <= 15 * 60 {
@@ -1308,14 +1364,15 @@ extension MainChartCanvas {
                              yStart: .value("Floor", domain.lowerBound),
                              yEnd: .value("HR", row.value),
                              series: .value("Segment", index))
-                        .foregroundStyle(LinearGradient(colors: [color.opacity(0.38), color.opacity(0.05)],
-                                                        startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(fill)
+                        .alignsMarkStylesWithPlotArea()
                     LineMark(x: .value("Time", row.end), y: .value("HR", row.value),
                              series: .value("Segment", index))
-                        .foregroundStyle(color)
+                        .foregroundStyle(stroke)
+                        .alignsMarkStylesWithPlotArea()
                         .lineStyle(StrokeStyle(lineWidth: 1.5))
                     PointMark(x: .value("Time", row.end), y: .value("HR", row.value))
-                        .foregroundStyle(color).symbolSize(7)
+                        .foregroundStyle(palette.color(at: row.value, highlight: true)).symbolSize(7)
                 }
             }
         }
@@ -1328,14 +1385,15 @@ extension MainChartCanvas {
         .chartOverlay { proxy in
             ZStack {
                 precisionPlotFrame(proxy, pane: "hr")
-                precisionActivityBadge(proxy: proxy, reading: rows.max(by: { $0.value < $1.value }), tint: color)
+                precisionActivityBadge(proxy: proxy, reading: rows.max(by: { $0.value < $1.value }), palette: palette)
             }
         }
     }
 
     private var precisionStepChart: some View {
         let rows = activity.steps.filter { $0.end > windowStart && $0.start < windowEnd }
-        let color = PrecisionActivityHistory.stepColor
+        let palette = PrecisionActivityPalette.steps
+        let fill = palette.gradient(domain: activity.stepDomain, opacity: 0.90)
         return Chart {
             drawCurrentTimeMarker()
             ForEach(rows) { row in
@@ -1343,7 +1401,7 @@ extension MainChartCanvas {
                     xStart: .value("Start", row.start), xEnd: .value("End", row.end),
                     yStart: .value("Zero", 0.0), yEnd: .value("Steps/min", row.value)
                 )
-                .foregroundStyle(LinearGradient(colors: [color, color.opacity(0.20)], startPoint: .top, endPoint: .bottom))
+                .foregroundStyle(fill)
                 .alignsMarkStylesWithPlotArea()
             }
         }
@@ -1356,12 +1414,12 @@ extension MainChartCanvas {
         .chartOverlay { proxy in
             ZStack {
                 precisionPlotFrame(proxy, pane: "steps")
-                precisionActivityBadge(proxy: proxy, reading: rows.max(by: { $0.value < $1.value }), tint: color)
+                precisionActivityBadge(proxy: proxy, reading: rows.max(by: { $0.value < $1.value }), palette: palette)
             }
         }
     }
 
-    private func precisionActivityBadge(proxy: ChartProxy, reading: PrecisionActivityHistory.Reading?, tint: Color) -> some View {
+    private func precisionActivityBadge(proxy: ChartProxy, reading: PrecisionActivityHistory.Reading?, palette: PrecisionActivityPalette) -> some View {
         GeometryReader { geo in
             if let reading, let anchor = proxy.plotFrame,
                let x = proxy.position(forX: reading.start.addingTimeInterval(reading.end.timeIntervalSince(reading.start) / 2)),
@@ -1371,7 +1429,7 @@ extension MainChartCanvas {
                     Text(reading.value.formatted(.number.precision(.fractionLength(0))))
                         .font(.system(size: 9, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(tint)
+                        .foregroundStyle(palette.color(at: reading.value, highlight: true))
                         .padding(.horizontal, 4)
                         .frame(height: 14)
                         .background { BlackGoldInstrumentPlate(quiet: true, radius: 5) }
