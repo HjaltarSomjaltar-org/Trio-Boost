@@ -14,7 +14,9 @@ using Toybox.Math;
 class BoostFaceView extends WatchUi.WatchFace {
     var CREAM = 0xFFFFAA; // user-selected neutral foreground
     const TITANIUM = 0xAAAAAA; // approximation of BGTP #C4B89D
-    const GOLD = 0xFFAA00;
+    const GOLD = 0xFFAA55; // warmer native MIP bronze-gold rail
+    const RIM_DARK = 0x555555; // subdued brushed titanium
+    const RIM_BRONZE = 0xAA5500;
     const GREEN = 0x00FF00;
     const AMBER = 0xFFAA00;
     const RED = 0xFF5555;
@@ -110,6 +112,39 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.drawLine(x - 2, y + 2, x + 2, y - 2);
     }
 
+    // A slim brushed-metal annulus, outside all existing readouts. Native
+    // 1-pixel hairlines instead of a full-screen texture preserve contrast.
+    function precisionRim(dc) as Void {
+        var cx = dc.getWidth() / 2;
+        var cy = dc.getHeight() / 2;
+        dc.setPenWidth(1);
+        dc.setColor(RIM_DARK, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(cx, cy, 128);
+        dc.drawCircle(cx, cy, 123);
+        // Horizontal machining strokes confined to the narrow perimeter.
+        for (var dy = -120; dy <= 120; dy += 4) {
+            var inner = Math.sqrt(124.0 * 124.0 - dy * dy).toNumber();
+            var outer = Math.sqrt(127.0 * 127.0 - dy * dy).toNumber();
+            dc.drawLine(cx - outer, cy + dy, cx - inner, cy + dy);
+            dc.drawLine(cx + inner, cy + dy, cx + outer, cy + dy);
+        }
+        dc.setColor(RIM_BRONZE, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(cx, cy, 126);
+        // Sixteen 5px screw heads. The perimeter is separate from the
+        // four existing central-separator fasteners.
+        for (var i = 0; i < 16; i++) {
+            var angle = i * Math.PI / 8.0;
+            var x = cx + Math.round(126.0 * Math.cos(angle)).toNumber();
+            var y = cy + Math.round(126.0 * Math.sin(angle)).toNumber();
+            dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x, y, 2);
+            dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x - 1, y - 1, 1, 1);
+            dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(x - 1, y + 1, x + 1, y - 1);
+        }
+    }
+
     function separator(dc, y, inverse) as Void {
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
@@ -202,12 +237,15 @@ class BoostFaceView extends WatchUi.WatchFace {
         return ramp(v, [[0,85,255,255],[1,0,170,255],[2,0,85,255],[3.5,85,85,255]], true);
     }
 
-    // The pinned Trio decoder already converts ISF to mmol/L when needed.
-    // Normalize only for the color ramp; the displayed value stays in user units.
+    // The phone sends the scheduled Therapy reference in raw mg/dL/U.
+    // The existing ISF readout remains the loop's calculated value, in user units.
+    // Without a valid reference, use neutral titanium rather than guessing 100.
     function isfColor(v) as Number {
-        if (v == null || v <= 0) { return TITANIUM; }
+        var reference = Application.Storage.getValue("therapyISF");
+        if (v == null || v <= 0 || reference == null || reference <= 0) { return TITANIUM; }
         var raw = v.toFloat() * (BoostData.isMmol() ? 18.0 : 1.0);
-        return bgColor(raw <= 100 ? raw : 100 + (raw-100)*5);
+        var difference = raw - reference.toFloat();
+        return bgColor(100 + (difference <= 0 ? difference : difference * 5));
     }
 
     function loopColor() as Number {
@@ -292,21 +330,18 @@ class BoostFaceView extends WatchUi.WatchFace {
         label(dc,140,237,value(stats.battery,"%d","%"),17,11,39,batteryColor,true,Graphics.FONT_TINY);
     }
 
-    // Full footprints made from native polygons and circles, so no font glyph
-    // or mask can disappear on MIP; keep each heel connected.
+    // Distinct forefoot, heel and two toe accents at native pixel resolution.
+    // A narrow heel gap gives the silhouette a readable shoe-print shape.
     function footprint(dc, x, y, mirror) as Void {
         var m = mirror ? -1 : 1;
-        // Broad forefoot and rounded heel, with four native-pixel toe accents.
         dc.fillPolygon([
-            [x-3*m,y-5],[x+1*m,y-6],[x+4*m,y-5],
-            [x+5*m,y-2],[x+3*m,y+2],[x+3*m,y+6],
-            [x+1*m,y+9],[x-2*m,y+9],[x-4*m,y+6],
-            [x-4*m,y+2],[x-5*m,y-2],[x-5*m,y-4]
+            [x-3*m,y-6],[x+2*m,y-7],[x+4*m,y-5],
+            [x+4*m,y-1],[x+2*m,y+2],[x-3*m,y+2],
+            [x-4*m,y-1],[x-4*m,y-4]
         ]);
-        dc.fillCircle(x+3*m,y-9,2);
-        dc.fillCircle(x-1*m,y-9,1);
-        dc.fillCircle(x-4*m,y-8,1);
-        dc.fillCircle(x-6*m,y-6,1);
+        dc.fillCircle(x-1*m,y+6,3);
+        dc.fillCircle(x+2*m,y-10,1);
+        dc.fillCircle(x-1*m,y-10,1);
     }
 
     function drawVitals(dc) as Void {
@@ -340,6 +375,7 @@ class BoostFaceView extends WatchUi.WatchFace {
         var selected = Application.Properties.getValue("bgtpFontColor");
         CREAM = selected == null ? 0xFFFFAA : selected;
         dc.setColor(CREAM, BLACK); dc.clear();
+        precisionRim(dc);
         // Keep the entire face visible at rest on MIP; no AMOLED-style AOD layout.
         var clock = System.getClockTime();
         label(dc,130,14,dateString(),13,10,104,CREAM,true,Graphics.FONT_SMALL);

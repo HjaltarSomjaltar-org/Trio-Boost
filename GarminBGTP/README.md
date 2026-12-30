@@ -14,6 +14,6 @@ Download the BGTP-Fenix7 artifact (not BGTP-Fenix7-CI-only), extract the .iq pac
 
 The original Boost timestamp validation is intentionally retained: if the phone does not supply a current matched Boost record, 'Boost data unavailable' is displayed instead of reusing stale dosing messages. The phone's transport and dosing algorithm are not changed.
 
-The ISF display retains its existing 100 mg/dL/U color reference because the current Trio payload does not include scheduled Therapy ISF separately. The actual displayed ISF is still received from Trio.
+v3.1.2 adds a 16-screw circular brushed titanium/bronze rim, warmer gold rails, and a clearer native-pixel footprint icon. ISF coloring now uses the optional `therapyISF` reference (scheduled Therapy ISF in raw mg/dL/U) from the paired BGTP Trio app; the displayed ISF remains the calculated loop value. If the phone is older or the reference unavailable, the ISF is neutral titanium instead of using a guessed baseline. The 64-color MIP palette quantizes gradients.
 
 The watch emblem is derived from the exact Trio app icon in iOS commit 0a7c67f683ff663dec4aa8bd3e04e4aa434a4c5a (source PNG SHA-256 cb4d8a0233fb460ed2a864767ec9f904f106804b2ab63b5ac135746fa53d928c), downsampled with Lanczos and mapped to a limited native gold/gray/cyan MIP palette. Fine brushed texture is necessarily limited at 30×30.

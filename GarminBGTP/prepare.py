@@ -15,7 +15,7 @@ assert app is not None
 assert app.attrib["id"] == "c87388c1f2c74b3baec0ed1d11af74de"
 # Private BGTP beta has its own identity, accepted by the paired BGTP Trio app.
 app.attrib["id"] = "1345ae6f54834607a16ea6176f40a0a9"
-app.attrib["version"] = "3.1.1"
+app.attrib["version"] = "3.1.2"
 # Only the requested device. Keep the new BGTP UUID stable.
 products = app.find("iq:products", ns)
 assert products is not None
@@ -45,13 +45,13 @@ service = root / "source/BgService.mc"
 replace_once(service, '                "units"  => units,\n',
     '                "units"  => units,\n' +
     ''.join(f'                "{k}" => numOrNull(s, "{k}"),\n'
-            for k in ("boostPhase", "boostDose", "boostMealState", "boostDoseTone", "boostDate")))
+            for k in ("boostPhase", "boostDose", "boostMealState", "boostDoseTone", "boostDate", "therapyISF")))
 
 data = root / "source/BoostData.mc"
 replace_once(data, '            Application.Storage.setValue(K_UNITS, data["units"]);\n',
     '            Application.Storage.setValue(K_UNITS, data["units"]);\n' +
     ''.join(f'            Application.Storage.setValue("{k}", data.hasKey("{k}") ? data["{k}"] : null);\n'
-            for k in ("boostPhase", "boostDose", "boostMealState", "boostDoseTone", "boostDate")))
+            for k in ("boostPhase", "boostDose", "boostMealState", "boostDoseTone", "boostDate", "therapyISF")))
 
 strings = root / "resources/strings/strings.xml"
 s = strings.read_text()
