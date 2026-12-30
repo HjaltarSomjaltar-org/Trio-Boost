@@ -638,7 +638,7 @@ extension Home.RootView {
         return (gmiPercentage / 100).formatted(.oneDecimalPercent)
     }
 
-    @ViewBuilder func statsBanner() -> some View {
+    @ViewBuilder func statsBanner(compact: Bool = false) -> some View {
         let face = state.settingsManager?.settings.homeStatsPanelFace ?? .timeInRange
         let range = state.homeStatsPanelRange
         let stats = state.statsPanelStats
@@ -662,10 +662,24 @@ extension Home.RootView {
             state.showModal(for: .statistics)
         } label: {
             ZStack {
-                HStack(alignment: .center, spacing: 12) {
+                HStack(alignment: .center, spacing: compact ? 4 : 12) {
                     switch face {
                     case .timeInRange:
-                        HStack(spacing: 8) {
+                        if compact {
+                            Image(systemName: "scope")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(Color.tabBar)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                (Text("TIR ") + Text(tirString).foregroundColor(hasData ? .loopGreen : .secondary))
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(BlackGoldChrome.text)
+                                    .lineLimit(1).minimumScaleFactor(0.65)
+                                statsDistributionBar(segments).frame(height: 6)
+                                    .accessibilityHidden(true)
+                            }
+                        } else {
+                            HStack(spacing: 8) {
                             Image(systemName: "scope")
                                 .font(.title2)
                                 .foregroundStyle(Color.tabBar)
@@ -690,6 +704,7 @@ extension Home.RootView {
                             .accessibilityLabel(Text(hasData
                                 ? "In range \(tirString), above range \((highPct / 100).formatted(.upToOneDecimalPercent)), below range \((lowPct / 100).formatted(.upToOneDecimalPercent))"
                                 : "No glucose statistics"))
+                        }
                         }
                     case .distributionBar:
                         VStack(alignment: .leading, spacing: 6) {
@@ -727,17 +742,17 @@ extension Home.RootView {
                             .foregroundStyle(BlackGoldChrome.mutedText)
                     }
 
-                    Spacer(minLength: 8)
+                    Spacer(minLength: compact ? 0 : 8)
 
                     Image(systemName: "chevron.right")
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(Color.tabBar)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, compact ? 8 : 16)
             }
             .frame(height: HomeLayout.statsBannerHeight)
             .glassPanel(strokeOpacity: colorScheme == .dark ? 0.62 : 0.26, strokeWidth: 1)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, compact ? 0 : 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -912,14 +927,56 @@ extension Home.RootView {
             && (state.settingsManager?.settings.homeStatsPanelFace ?? .timeInRange) != .hidden
     }
 
+    private var precisionCompactBottom: Bool {
+        state.bolusProgress == nil && latestOverride.isEmpty && latestTempTarget.isEmpty
+            && multiUsePanelState == .stats
+    }
+
+    private var precisionCompactAdjustment: some View {
+        Button {
+            selectedTab = 2
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "slider.horizontal.3")
+                    .foregroundStyle(Color.tabBar)
+                Text("Adjustments")
+                    .foregroundStyle(BlackGoldChrome.text)
+                Text("100%").foregroundStyle(BlackGoldChrome.text)
+                    .monospacedDigit()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(Color.tabBar)
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.horizontal, 7)
+            .frame(maxWidth: .infinity)
+            .frame(height: HomeLayout.bottomPanelHeight)
+            .glassPanel(strokeOpacity: colorScheme == .dark ? 0.62 : 0.26, strokeWidth: 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("No Active Adjustment"))
+        .accessibilityValue(Text("Profile at \(1.0.formatted(.wholePercent))"))
+    }
+
     var precisionBottomZoneHeight: CGFloat {
-        HomeLayout.bottomZoneHeight + (precisionHasExtraStatsRow
+        if precisionCompactBottom {
+            return HomeLayout.bottomPanelHeight + 2 * HomeLayout.bottomZonePadding
+        }
+        return HomeLayout.bottomZoneHeight + (precisionHasExtraStatsRow
             ? HomeLayout.statsBannerHeight + HomeLayout.bottomZonePadding : 0)
     }
 
     /// Bottom-anchored fixed zone: adjustment/bolus panel above the stats banner.
     @ViewBuilder func bottomControls() -> some View {
         VStack(spacing: HomeLayout.bottomZonePadding) {
+            if precisionCompactBottom {
+                HStack(spacing: 8) {
+                    precisionCompactAdjustment.frame(maxWidth: .infinity)
+                    statsBanner(compact: true).frame(maxWidth: .infinity)
+                }
+                .padding(.horizontal, 10)
+            } else {
             Group {
                 if let progress = state.bolusProgress {
                     bolusView(progress)
@@ -937,7 +994,9 @@ extension Home.RootView {
                 statsBanner()
                     .frame(height: HomeLayout.statsBannerHeight)
             }
+            }
         }
         .padding(.vertical, HomeLayout.bottomZonePadding)
     }
 }
+

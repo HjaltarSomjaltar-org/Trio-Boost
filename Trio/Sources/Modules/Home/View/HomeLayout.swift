@@ -11,7 +11,7 @@ enum HomeLayout {
     static let metricRowVerticalInset: CGFloat = 3
     /// Each metric row includes its own vertical breathing room.
     static var mealSlotHeight: CGFloat { instrumentRowHeight + 2 * metricRowVerticalInset }
-    static var therapyRowsHeight: CGFloat { 2 * mealSlotHeight }
+    static var therapyRowsHeight: CGFloat { mealSlotHeight }
     /// Shared slot for adjustment panel and bolus progress.
     static let bottomPanelHeight = instrumentRowHeight
     /// Stats banner slot below the adjustment panel.
@@ -27,3 +27,4 @@ enum HomeLayout {
     /// (SE under the iOS 26 tab bar + accessory leaves ~140) or the bottom zone overflows
     static let chartMinHeight: CGFloat = 130
 }
+

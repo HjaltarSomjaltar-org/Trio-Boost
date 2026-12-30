@@ -12,7 +12,7 @@ extension MainChartCanvas {
         .chartLegend(.hidden)
         .frame(width: canvasWidth, height: cobIobHeight)
         .chartXScale(domain: windowStart ... windowEnd)
-        .chartXAxis { basalChartXAxis }
+        .chartXAxis { mainChartXAxis }
         .chartYAxis(.hidden)
         .chartYScale(domain: combinedYDomain())
         // report the pane's true plot rect: the hour labels reserve space inside
@@ -177,3 +177,4 @@ extension MainChartCanvas {
     }
 
 }
+

@@ -82,7 +82,7 @@ extension Home {
         }
 
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
-            // Fixed dashboard budget includes both instrument rows. Only an active
+            // Fixed dashboard budget includes the single instrument row. Only an active
             // profile needs a dedicated rail above the plotting area.
             let chartHeight = max(
                 geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.therapyRowsHeight - precisionBottomZoneHeight,
@@ -304,14 +304,6 @@ extension Home {
                     // values inside keep updating unanimated.
                     .animation(ChartSelectionLookup.readoutFade, value: isChartReadoutVisible)
                     .task(id: chartSelection) { await updateChartReadout() }
-
-                precisionTherapyPanel
-                    .frame(height: HomeLayout.mealSlotHeight)
-                    .background {
-                        BlackGoldInstrumentPlate(quiet: false, radius: 10)
-                            .padding(.horizontal, HomeLayout.instrumentRowInset)
-                            .padding(.vertical, HomeLayout.metricRowVerticalInset)
-                    }
 
                 mainChart(geo: geo)
             }
@@ -965,3 +957,4 @@ extension Home {
         }
     }
 }
+

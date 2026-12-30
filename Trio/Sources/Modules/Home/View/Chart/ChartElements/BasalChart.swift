@@ -39,7 +39,9 @@ extension MainChartCanvas {
             }
             .frame(width: canvasWidth, height: basalHeight)
             .chartXScale(domain: windowStart ... windowEnd)
-            .chartXAxis { mainChartXAxis } // grid lines only; hour labels render once, on the bottom pane
+            .chartXAxis {
+                if activityHeight > 0 { mainChartXAxis } else { basalChartXAxis }
+            }
             .chartYAxis(.hidden)
             .chartYScale(domain: 0 ... basalDomainMax)
             .chartOverlay { proxy in precisionPlotFrame(proxy, pane: "basal") }
@@ -346,3 +348,4 @@ extension MainChartCanvas {
         }
     }
 }
+

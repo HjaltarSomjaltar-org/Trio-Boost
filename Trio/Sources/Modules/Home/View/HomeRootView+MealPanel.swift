@@ -101,7 +101,13 @@ extension Home.RootView {
                                       spokenValue: self.state.currentIOB.formattedIOB() + " " + UnitSpelling.spoken("U"))
             },
             right: { self.blackGoldBasalReadout },
-            accessory: { self.alarmsPill }
+            accessory: {
+                HStack(spacing: 3) {
+                    self.alarmsPill
+                    self.goldMetricDivider
+                    self.chartInfoButton
+                }
+            }
         )
         .allowsHitTesting(!isChartReadoutVisible)
     }
@@ -120,7 +126,7 @@ extension Home.RootView {
         left: @escaping () -> Left, right: @escaping () -> Right, accessory: @escaping () -> Accessory
     ) -> some View {
         GeometryReader { geo in
-            let accessoryWidth: CGFloat = 44
+            let accessoryWidth: CGFloat = 88
             let gap: CGFloat = 5
             let metricWidth = max((geo.size.width - accessoryWidth - 2 - 4 * gap) / 2, 1)
             HStack(spacing: gap) {
@@ -402,3 +408,4 @@ private struct PrecisionBellRays: Shape {
         return path
     }
 }
+

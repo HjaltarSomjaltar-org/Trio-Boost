@@ -155,4 +155,12 @@ final class GarminActivityStore: @unchecked Sendable {
         defer { lock.unlock() }
         return load().heartRate.filter { $0.endMs >= sinceMs && $0.endMs <= nowMs }
     }
+    /// Read-only Home chart history. Never used to infer missing steps or alter dosing.
+    func chartStepSamples(sinceMs: Double, nowMs: Double) -> [Sample] {
+        lock.lock()
+        defer { lock.unlock() }
+        return load().steps.filter { $0.endMs >= sinceMs && $0.endMs <= nowMs }
+    }
+
 }
+
