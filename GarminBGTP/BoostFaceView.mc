@@ -15,8 +15,7 @@ class BoostFaceView extends WatchUi.WatchFace {
     var CREAM = 0xFFFFAA; // user-selected neutral foreground
     const TITANIUM = 0xAAAAAA; // approximation of BGTP #C4B89D
     const GOLD = 0xFFAA55; // warmer native MIP bronze-gold rail
-    const RIM_DARK = 0x555555; // subdued brushed titanium
-    const RIM_BRONZE = 0xAA5500;
+    const RIM_BRONZE = 0xAA5500; // single muted native bronze hairline
     const GREEN = 0x00FF00;
     const AMBER = 0xFFAA00;
     const RED = 0xFF5555;
@@ -55,12 +54,12 @@ class BoostFaceView extends WatchUi.WatchFace {
         // Keep measured text off adjacent rails and rows even when the device
         // selects a different vector font or a long value.
         var maxHeight = 260;
-        if (y == 14) { maxHeight = 12; }
-        else if (y == 39) { maxHeight = 38; }
+        if (y == 17) { maxHeight = 10; }
+        else if (y == 42) { maxHeight = 32; }
         else if (y == 89) { maxHeight = 50; }
         else if (y == 120) { maxHeight = 12; }
-        else if (y == 133) { maxHeight = 14; }
-        else if (y == 147) { maxHeight = 14; }
+        else if (y == 132) { maxHeight = 12; }
+        else if (y == 145) { maxHeight = 12; }
         else if (y == 165) { maxHeight = 12; }
         else if (y == 182) { maxHeight = 24; }
         else if (y == 209) { maxHeight = 24; }
@@ -112,36 +111,30 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.drawLine(x - 2, y + 2, x + 2, y - 2);
     }
 
-    // A slim brushed-metal annulus, outside all existing readouts. Native
-    // 1-pixel hairlines instead of a full-screen texture preserve contrast.
+    // One thin outer line; no hatching. Twelve separated 9px slotted
+    // fasteners have the brushed-metal highlight confined to their heads.
     function precisionRim(dc) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
         dc.setPenWidth(1);
-        dc.setColor(RIM_DARK, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(cx, cy, 128);
-        dc.drawCircle(cx, cy, 123);
-        // Horizontal machining strokes confined to the narrow perimeter.
-        for (var dy = -120; dy <= 120; dy += 4) {
-            var inner = Math.sqrt(124.0 * 124.0 - dy * dy).toNumber();
-            var outer = Math.sqrt(127.0 * 127.0 - dy * dy).toNumber();
-            dc.drawLine(cx - outer, cy + dy, cx - inner, cy + dy);
-            dc.drawLine(cx + inner, cy + dy, cx + outer, cy + dy);
-        }
         dc.setColor(RIM_BRONZE, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(cx, cy, 126);
-        // Sixteen 5px screw heads. The perimeter is separate from the
-        // four existing central-separator fasteners.
-        for (var i = 0; i < 16; i++) {
-            var angle = i * Math.PI / 8.0;
-            var x = cx + Math.round(126.0 * Math.cos(angle)).toNumber();
-            var y = cy + Math.round(126.0 * Math.sin(angle)).toNumber();
-            dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x, y, 2);
-            dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x - 1, y - 1, 1, 1);
+        dc.drawCircle(cx, cy, 123);
+        for (var i = 0; i < 12; i++) {
+            var angle = i * Math.PI / 6.0;
+            var x = cx + Math.round(123.0 * Math.cos(angle)).toNumber();
+            var y = cy + Math.round(123.0 * Math.sin(angle)).toNumber();
+            // Mask the circular line beneath each independent screw.
             dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-            dc.drawLine(x - 1, y + 1, x + 1, y - 1);
+            dc.fillCircle(x, y, 5);
+            dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x, y, 4);
+            dc.setColor(RIM_BRONZE, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x, y, 3);
+            dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(x - 2, y - 2, x, y - 3);
+            dc.drawLine(x - 3, y - 1, x - 1, y - 1);
+            dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(x - 2, y + 2, x + 2, y - 2);
         }
     }
 
@@ -160,16 +153,15 @@ class BoostFaceView extends WatchUi.WatchFace {
             fastener(dc, 16, y - 7);
             fastener(dc, 244, y - 7);
         } else {
-            dc.drawLine(25, y + 4, 34, y + 4);
+            dc.drawLine(27, y + 6, 34, y + 4);
             dc.drawLine(34, y + 4, 40, y);
             dc.drawLine(40, y, 220, y);
             dc.drawLine(220, y, 226, y + 4);
-            dc.drawLine(226, y + 4, 235, y + 4);
+            dc.drawLine(226, y + 4, 233, y + 6);
             dc.setPenWidth(1);
             dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(41, y - 1, 219, y - 1);
-            fastener(dc, 25, y + 4);
-            fastener(dc, 235, y + 4);
+            // Outer screw heads at ~23,69 and ~237,69 are the end caps.
         }
     }
 
@@ -330,18 +322,20 @@ class BoostFaceView extends WatchUi.WatchFace {
         label(dc,140,237,value(stats.battery,"%d","%"),17,11,39,batteryColor,true,Graphics.FONT_TINY);
     }
 
-    // Distinct forefoot, heel and two toe accents at native pixel resolution.
-    // A narrow heel gap gives the silhouette a readable shoe-print shape.
+    // Slanted shoe-print silhouettes, with elongated forefoot and a
+    // clear oblique heel gap. No detached toe dots that resemble a head.
     function footprint(dc, x, y, mirror) as Void {
         var m = mirror ? -1 : 1;
         dc.fillPolygon([
-            [x-3*m,y-6],[x+2*m,y-7],[x+4*m,y-5],
-            [x+4*m,y-1],[x+2*m,y+2],[x-3*m,y+2],
-            [x-4*m,y-1],[x-4*m,y-4]
+            [x+1*m,y-10],[x+4*m,y-9],[x+5*m,y-6],
+            [x+4*m,y-3],[x+2*m,y],[x,y+2],
+            [x-3*m,y+1],[x-3*m,y-3],[x-2*m,y-7]
         ]);
-        dc.fillCircle(x-1*m,y+6,3);
-        dc.fillCircle(x+2*m,y-10,1);
-        dc.fillCircle(x-1*m,y-10,1);
+        dc.fillPolygon([
+            [x-4*m,y+3],[x-1*m,y+4],[x+1*m,y+4],
+            [x,y+7],[x-2*m,y+9],[x-5*m,y+8],
+            [x-6*m,y+6]
+        ]);
     }
 
     function drawVitals(dc) as Void {
@@ -378,9 +372,9 @@ class BoostFaceView extends WatchUi.WatchFace {
         precisionRim(dc);
         // Keep the entire face visible at rest on MIP; no AMOLED-style AOD layout.
         var clock = System.getClockTime();
-        label(dc,130,14,dateString(),13,10,104,CREAM,true,Graphics.FONT_SMALL);
+        label(dc,130,17,dateString(),13,10,104,CREAM,true,Graphics.FONT_SMALL);
         emblem(dc,72,43);
-        label(dc,145,39,clock.hour.format("%02d")+":"+clock.min.format("%02d"),43,29,110,CREAM,true,Graphics.FONT_NUMBER_MEDIUM);
+        label(dc,145,42,clock.hour.format("%02d")+":"+clock.min.format("%02d"),43,29,110,CREAM,true,Graphics.FONT_NUMBER_MEDIUM);
         separator(dc,60,false);
 
         var age = BoostData.ageMin();
@@ -403,16 +397,16 @@ class BoostFaceView extends WatchUi.WatchFace {
         var nowMs = Time.now().value().toLong() * 1000;
         var boostStale = boostDate == null || boostDate > nowMs || (nowMs - boostDate) > 900000;
         if (boostStale) {
-            label(dc,130,133,"Boost data unavailable",15,11,205,TITANIUM,true,Graphics.FONT_SMALL);
-            label(dc,130,147,"See Trio",13,10,211,TITANIUM,false,Graphics.FONT_TINY);
+            label(dc,130,132,"Boost data unavailable",15,11,205,TITANIUM,true,Graphics.FONT_SMALL);
+            label(dc,130,145,"See Trio",13,10,211,TITANIUM,false,Graphics.FONT_TINY);
         } else {
             // Prefer actual phase and dose; retain meal-state text when it fits as a third field.
             var p = phase == null ? "" : phase;
             var d = dose == null ? "" : dose;
             if (p.equals("") && meal != null) { p = meal; }
             if (d.equals("") && meal != null && !p.equals(meal)) { d = meal; }
-            label(dc,130,133,p,16,11,224,boostColor(p),true,Graphics.FONT_SMALL);
-            label(dc,130,147,d,14,10,224,doseColor(d,tone),true,Graphics.FONT_SMALL);
+            label(dc,130,132,p,16,11,224,boostColor(p),true,Graphics.FONT_SMALL);
+            label(dc,130,145,d,14,10,210,doseColor(d,tone),true,Graphics.FONT_SMALL);
         }
         separator(dc,157,true);
 
