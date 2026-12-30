@@ -12,7 +12,7 @@ enum HomeLayout {
     /// Each metric row includes its own vertical breathing room.
     static var mealSlotHeight: CGFloat { instrumentRowHeight + 2 * metricRowVerticalInset }
     static var therapyRowsHeight: CGFloat { mealSlotHeight }
-    /// Shared slot for adjustment panel and bolus progress.
+    /// Adjustment panel slot; bolus progress lives in the chart rail.
     static let bottomPanelHeight = instrumentRowHeight
     /// Stats banner slot below the adjustment panel.
     static let statsBannerHeight = instrumentRowHeight

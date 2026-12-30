@@ -81,31 +81,28 @@ extension Home {
             }
         }
 
-        @Environment(\.dynamicTypeSize) private var bolusRailDynamicType
-
-        /// Fall back to the existing full-width control on small screens and
-        /// accessibility text sizes. Keep the chart and cancel control independently tappable.
-        private func precisionUsesBolusRail(_ geo: GeometryProxy) -> Bool {
-            guard state.bolusProgress != nil, state.lastPumpBolus?.bolus?.amount != nil,
-                  state.bolusStatus == .inProgress || state.bolusStatus == .initiating,
-                  !bolusRailDynamicType.isAccessibilitySize, geo.size.width >= 350 else { return false }
-            let conservativeBottom = HomeLayout.bottomZoneHeight
-                + (precisionHasExtraStatsRow ? HomeLayout.statsBannerHeight + HomeLayout.bottomZonePadding : 0)
-            return geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight
-                - HomeLayout.therapyRowsHeight - conservativeBottom >= 245
+        /// One Home bolus surface for all screen sizes. Initiation can arrive
+        /// before a progress sample, so keep the control visible in that case.
+        private var precisionUsesBolusRail: Bool {
+            state.bolusStatus == .inProgress || state.bolusStatus == .initiating
         }
 
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
-            let usesBolusRail = precisionUsesBolusRail(geo)
+            let usesBolusRail = precisionUsesBolusRail
             // Fixed dashboard budget includes the single instrument row. Only an active
             // profile needs a dedicated rail above the plotting area.
+            // The dashboard scrolls on compact displays; reserve enough
+            // vertical space for the only cancel control instead of restoring
+            // the obsolete progress strip below the chart.
+            let minimumChartHeight: CGFloat = usesBolusRail
+                ? (state.activeTherapyProfileName == nil ? 270 : 300) : HomeLayout.chartMinHeight
             let chartHeight = max(
-                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.therapyRowsHeight - precisionBottomZoneHeight(usesBolusRail: usesBolusRail),
-                HomeLayout.chartMinHeight
+                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.therapyRowsHeight - precisionBottomZoneHeight,
+                minimumChartHeight
             )
             let panelWidth = max(geo.size.width - 16, 1)
             let plotWidth = max(panelWidth - 12, 1)
-            let bolusRailWidth: CGFloat = usesBolusRail ? 92 : 0
+            let bolusRailWidth: CGFloat = usesBolusRail ? min(92, max(72, plotWidth * 0.26)) : 0
             let hasProfile = state.activeTherapyProfileName != nil
             let railHeight: CGFloat = hasProfile ? 30 : 0
             let plotHeight = max(chartHeight - railHeight - 7 - (hasProfile ? 1 : 0), 1)
@@ -193,8 +190,8 @@ extension Home {
                                           height: plotHeight)
                     }
                     .overlay(alignment: .trailing) {
-                        if usesBolusRail, let progress = state.bolusProgress {
-                            precisionBolusRail(progress)
+                        if usesBolusRail {
+                            precisionBolusRail(state.bolusProgress)
                                 .frame(width: bolusRailWidth, height: plotHeight)
                                 .background(Color(uiColor: .systemBackground))
                                 .contentShape(Rectangle())
@@ -250,7 +247,7 @@ extension Home {
                 .overlay(alignment: .top) { pullToRefreshIndicator }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                bottomControls(usesBolusRail: precisionUsesBolusRail(geo))
+                bottomControls()
                     .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
             }

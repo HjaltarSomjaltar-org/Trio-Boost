@@ -1,7 +1,7 @@
 import CoreData
 import SwiftUI
 
-// MARK: - Zone E: bottom controls (adjustment panel / bolus progress)
+// MARK: - Home controls and chart bolus rail
 
 extension Home.RootView {
     var bolusProgressFormatter: NumberFormatter {
@@ -304,7 +304,7 @@ extension Home.RootView {
         }
     }
 
-    // same track pattern as BolusProgressBar, slightly slimmer
+    // Slim adjustment progress track.
     @ViewBuilder func remainingBar(_ fraction: Double?, tint: Color) -> some View {
         GeometryReader { barGeo in
             if let fraction {
@@ -446,7 +446,7 @@ extension Home.RootView {
                 : nil
         )
         .overlay(alignment: .bottom) {
-            // anchored like the bolus progress bar so both panels match
+            // Anchored to the adjustment panel.
             Group {
                 if isConcurrent {
                     HStack(spacing: 6) {
@@ -471,77 +471,83 @@ extension Home.RootView {
         .padding(.horizontal, 10)
     }
 
-    /// Display only: the existing pump progress publisher supplies the
-    /// fraction and the existing cancel path remains the sole control action.
-    @ViewBuilder func precisionBolusRail(_ progress: Decimal) -> some View {
-        if let total = state.lastPumpBolus?.bolus?.amount {
-            let reported = NSDecimalNumber(decimal: progress).doubleValue
-            let fraction = reported.isFinite ? min(max(reported, 0), 1) : 0
-            let totalValue = NSDecimalNumber(decimal: total.decimalValue).doubleValue
-            let amountText = (reported.isFinite ? (bolusProgressFormatter.string(from: (progress * total.decimalValue) as NSNumber) ?? "—") : "—")
-                + " / " + total.decimalValue.formatted(.insulin) + " U"
-            let active = state.bolusStatus == .inProgress
-            VStack(spacing: 5) {
-                Text(active ? String(localized: "Bolusing") : String(localized: "Initiating…"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(BlackGoldChrome.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(amountText)
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(BlackGoldChrome.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                PrecisionBolusLiquid(fraction: fraction, dose: totalValue, active: active)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityHidden(true)
-                if reported.isFinite {
-                    Text("\(Int(fraction * 100))%")
-                        .font(.system(size: 15, weight: .bold, design: .monospaced))
-                        .foregroundStyle(BlackGoldChrome.text)
-                        .accessibilityLabel(Text("Bolus progress \(Int(fraction * 100))%"))
-                }
-                if active {
-                    Button {
-                        state.showProgressView()
-                        state.cancelBolus()
-                    } label: {
-                        HStack(spacing: 3) {
-                            Image(systemName: "xmark.circle")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(Color.red)
-                            Text("Cancel")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(BlackGoldChrome.text)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        }
-                        .padding(.horizontal, 10)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                        .background { BlackGoldInstrumentPlate(radius: 9) }
-                        .overlay {
-                            HStack {
-                                precisionCancelScrew
-                                Spacer(minLength: 0)
-                                precisionCancelScrew
-                            }
-                            .padding(.horizontal, 4)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                        }
-                        .contentShape(Rectangle())
+    /// Display only: the pump progress publisher supplies the fraction.
+    /// Missing values remain unknown; cancellation uses the existing pump path.
+    func precisionBolusRail(_ progress: Decimal?) -> some View {
+        let amount = (state.lastPumpBolus?.bolus?.amount).map { $0.decimalValue }
+        let dose = amount.map { NSDecimalNumber(decimal: $0).doubleValue }
+        let active = state.bolusStatus == .inProgress
+        let reported = active ? progress.map { NSDecimalNumber(decimal: $0).doubleValue } : nil
+        let fraction: Double? = reported.flatMap { $0.isFinite && (0...1).contains($0) ? $0 : nil }
+        let validDose: Double? = fraction != nil ? dose.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } : nil
+        let totalText = validDose != nil ? (amount?.formatted(.insulin) ?? "—") : "—"
+        let deliveredText: String = {
+            guard fraction != nil, validDose != nil, let progress, let amount else { return "—" }
+            return bolusProgressFormatter.string(from: (progress * amount) as NSNumber) ?? "—"
+        }()
+        return VStack(spacing: 4) {
+            Text(active ? String(localized: "Bolusing") : String(localized: "Initiating…"))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(BlackGoldChrome.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(totalText + " U")
+                .font(.system(size: 16, weight: .bold, design: .monospaced))
+                .foregroundStyle(BlackGoldChrome.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            PrecisionBolusTissue(fraction: fraction, dose: validDose, active: active)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityHidden(true)
+            Text(fraction.map { "\(Int($0 * 100))%" } ?? "—")
+                .font(.system(size: 15, weight: .bold, design: .monospaced))
+                .foregroundStyle(BlackGoldChrome.text)
+                .accessibilityLabel(Text(fraction.map { "Bolus progress \(Int($0 * 100))%" } ?? "Bolus progress unavailable"))
+            Text(deliveredText + " / " + totalText + " U")
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .foregroundStyle(BlackGoldChrome.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            if active {
+                Button {
+                    state.showProgressView()
+                    state.cancelBolus()
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "xmark.circle")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Color.red)
+                        Text("Cancel")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(BlackGoldChrome.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Cancel bolus"))
-                } else {
-                    ProgressView().frame(height: 44)
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background { BlackGoldInstrumentPlate(radius: 9) }
+                    .overlay {
+                        HStack {
+                            precisionCancelScrew
+                            Spacer(minLength: 0)
+                            precisionCancelScrew
+                        }
+                        .padding(.horizontal, 4)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Cancel bolus"))
+            } else {
+                ProgressView().frame(height: 44)
             }
-            .padding(.horizontal, 3)
-            .padding(.vertical, 6)
-            .background { BlackGoldInstrumentPlate(quiet: true, radius: 9) }
         }
+        .padding(.horizontal, 3)
+        .padding(.vertical, 6)
+        .background { BlackGoldInstrumentPlate(quiet: true, radius: 9) }
     }
 
     private var precisionCancelScrew: some View {
@@ -553,70 +559,6 @@ extension Home.RootView {
                     .rotationEffect(.degrees(-40))
             }
             .frame(width: 5, height: 5)
-    }
-
-    @ViewBuilder func bolusView(_ progress: Decimal) -> some View {
-        /// ensure that state.lastPumpBolus has a value, i.e. there is a last bolus done by the pump and not an external bolus
-        /// - TRUE:  show the pump bolus
-        /// - FALSE:  do not show a progress bar at all
-        if let bolusTotal = state.lastPumpBolus?.bolus?.amount {
-            let bolusFraction = progress * bolusTotal.decimalValue
-            let bolusString =
-                (bolusProgressFormatter.string(from: bolusFraction as NSNumber) ?? "0")
-                    + String(localized: " of ", comment: "Bolus string partial message: 'x U of y U' in home view")
-                    + bolusTotal.decimalValue.formatted(.insulin)
-                    + String(localized: " U", comment: "Insulin unit")
-            let bolusLabel = state
-                .bolusStatus == .inProgress ? String(localized: "Bolusing") : String(localized: "Initiating…")
-
-            HStack {
-                Image(systemName: "syringe.fill")
-                    .foregroundStyle(Color.insulin)
-                    .font(.system(size: 25))
-                    .accessibilityHidden(true)
-
-                Spacer()
-
-                VStack {
-                    Text(bolusLabel)
-                        .font(.subheadline)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(bolusString)
-                        .font(.caption)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(.leading, 5)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(bolusLabel))
-                    .accessibilityValue(Text(bolusString))
-
-                Spacer()
-
-                if state.bolusStatus == .inProgress {
-                    Button {
-                        state.showProgressView()
-                        state.cancelBolus()
-                    } label: {
-                        Image(systemName: "xmark.app")
-                            .font(.system(size: 25))
-                            .foregroundStyle(Color.red)
-                    }
-                    .accessibilityLabel(Text("Cancel bolus"))
-                } else if state.bolusStatus == .initiating {
-                    ProgressView()
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.trailing, 8)
-            .frame(height: HomeLayout.bottomPanelHeight)
-            .glassPanel(strokeOpacity: 0.70, strokeWidth: 1)
-            .overlay(alignment: .bottom) {
-                // bar hugs the panel's bottom edge (the slot no longer has outer bottom padding)
-                BolusProgressBar(progress: progress)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 1)
-            }
-            .padding(.horizontal, 10)
-        }
     }
 
     /// In-app mirror of the meal-time reminder alarm: a live countdown until the user can eat, with the
@@ -1011,8 +953,8 @@ extension Home.RootView {
             && (state.settingsManager?.settings.homeStatsPanelFace ?? .timeInRange) != .hidden
     }
 
-    private func precisionCompactBottom(usesBolusRail: Bool) -> Bool {
-        (state.bolusProgress == nil || usesBolusRail) && latestOverride.isEmpty && latestTempTarget.isEmpty
+    private var precisionCompactBottom: Bool {
+        latestOverride.isEmpty && latestTempTarget.isEmpty
             && multiUsePanelState == .stats
     }
 
@@ -1043,41 +985,34 @@ extension Home.RootView {
         .accessibilityValue(Text("Profile at \(1.0.formatted(.wholePercent))"))
     }
 
-    func precisionBottomZoneHeight(usesBolusRail: Bool) -> CGFloat {
-        if precisionCompactBottom(usesBolusRail: usesBolusRail) {
+    var precisionBottomZoneHeight: CGFloat {
+        if precisionCompactBottom {
             return HomeLayout.bottomPanelHeight + 2 * HomeLayout.bottomZonePadding
         }
         return HomeLayout.bottomZoneHeight + (precisionHasExtraStatsRow
             ? HomeLayout.statsBannerHeight + HomeLayout.bottomZonePadding : 0)
     }
 
-    /// Bottom-anchored fixed zone: adjustment/bolus panel above the stats banner.
-    @ViewBuilder func bottomControls(usesBolusRail: Bool) -> some View {
+    /// Bottom-anchored controls are independent of bolus delivery.
+    @ViewBuilder func bottomControls() -> some View {
         VStack(spacing: HomeLayout.bottomZonePadding) {
-            if precisionCompactBottom(usesBolusRail: usesBolusRail) {
+            if precisionCompactBottom {
                 HStack(spacing: 8) {
                     precisionCompactAdjustment.frame(maxWidth: .infinity)
                     statsBanner(compact: true).frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 10)
             } else {
-            Group {
-                if !usesBolusRail, let progress = state.bolusProgress {
-                    bolusView(progress)
-                } else {
-                    adjustmentView()
-                }
-            }
-            .frame(height: HomeLayout.bottomPanelHeight)
-            .animation(.easeInOut(duration: 0.2), value: state.bolusProgress != nil)
+                adjustmentView()
+                    .frame(height: HomeLayout.bottomPanelHeight)
 
-            multiUsePanel()
-                .frame(height: HomeLayout.statsBannerHeight)
-
-            if precisionHasExtraStatsRow {
-                statsBanner()
+                multiUsePanel()
                     .frame(height: HomeLayout.statsBannerHeight)
-            }
+
+                if precisionHasExtraStatsRow {
+                    statsBanner()
+                        .frame(height: HomeLayout.statsBannerHeight)
+                }
             }
         }
         .padding(.vertical, HomeLayout.bottomZonePadding)
@@ -1086,11 +1021,11 @@ extension Home.RootView {
 
 
 
-/// Decorative syringe and glass reservoir. Time animates only a drop, never the
-/// delivered amount or completion. The liquid height comes from pump progress.
-private struct PrecisionBolusLiquid: View {
-    let fraction: Double
-    let dose: Double
+/// Refined BGTP subcutaneous cutaway. The blue pool is a graphic progress
+/// indicator, never a representation of absorption or insulin distribution.
+private struct PrecisionBolusTissue: View {
+    let fraction: Double?
+    let dose: Double?
     let active: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -1098,7 +1033,7 @@ private struct PrecisionBolusLiquid: View {
         let stops: [(Double, Double, Double)] = [
             (165, 225, 255), (88, 188, 248), (48, 137, 232), (36, 99, 207), (36, 70, 173)
         ]
-        let value = dose.isFinite ? min(max(dose, 0), 4) : 0
+        let value = min(max(dose ?? 0, 0), 4)
         let lower = min(Int(value), 3)
         let t = value - Double(lower)
         let a = stops[lower], b = stops[lower + 1]
@@ -1108,61 +1043,171 @@ private struct PrecisionBolusLiquid: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
-            let tubeWidth = min(w * 0.52, 40)
-            let tubeHeight = h * 0.49
-            let glass = Capsule()
-            ZStack(alignment: .top) {
-                // A vertical syringe with machined plunger, barrel and needle.
-                VStack(spacing: 0) {
-                    Capsule().fill(BlackGoldChrome.buttonMetal).frame(width: 24, height: 3)
-                    Rectangle().fill(BlackGoldChrome.buttonMetal).frame(width: 3, height: 7)
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.white.opacity(0.09))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 3).strokeBorder(BlackGoldChrome.champagne, lineWidth: 1)
-                        }
-                        .overlay(alignment: .trailing) {
-                            VStack(spacing: 5) {
-                                ForEach(0..<4) { _ in
-                                    Rectangle().fill(BlackGoldChrome.champagne).frame(width: 5, height: 0.7)
-                                }
-                            }.padding(.trailing, 2)
-                        }
-                        .frame(width: 19, height: max(10, h * 0.18))
-                    Rectangle().fill(BlackGoldChrome.buttonMetal).frame(width: 3, height: 9)
-                    Rectangle().fill(BlackGoldChrome.highlight).frame(width: 1, height: 7)
-                }
-                .position(x: w / 2, y: h * 0.18)
-
-                ZStack(alignment: .bottom) {
-                    glass.fill(Color.white.opacity(0.07))
-                    Rectangle()
-                        .fill(LinearGradient(colors: [liquidColor, liquidColor.opacity(0.83), liquidColor],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .frame(height: tubeHeight * CGFloat(fraction))
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: fraction)
-                    glass.strokeBorder(BlackGoldChrome.champagne.opacity(0.9), lineWidth: 1.5)
-                    glass.strokeBorder(Color.white.opacity(0.28), lineWidth: 0.5).padding(3)
-                }
-                .frame(width: tubeWidth, height: tubeHeight)
-                .clipShape(glass)
-                .position(x: w / 2, y: h - tubeHeight / 2)
-
-                if active && fraction < 1 && h >= 110 && !reduceMotion {
-                    TimelineView(.animation(minimumInterval: 0.09)) { context in
-                        let phase = context.date.timeIntervalSinceReferenceDate
-                            .truncatingRemainder(dividingBy: 1.25) / 1.25
-                        Image(systemName: "drop.fill")
-                            .font(.system(size: 9))
-                            .foregroundStyle(liquidColor)
-                            .position(x: w / 2, y: h * (0.36 + CGFloat(phase) * 0.13))
-                    }
-                }
+        let animate = active && !reduceMotion && dose != nil && fraction != nil && (fraction ?? 1) < 1
+        TimelineView(.animation(minimumInterval: 0.09, paused: !animate)) { timeline in
+            Canvas { context, size in
+                guard size.width > 0, size.height > 0 else { return }
+                var ctx = context
+                ctx.scaleBy(x: size.width / 84, y: size.height / 260)
+                let phase = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.25) / 1.25
+                drawSyringe(in: ctx)
+                drawConduit(in: ctx, phase: CGFloat(phase), animate: animate)
+                drawTissue(in: ctx)
             }
         }
         .allowsHitTesting(false)
+    }
+
+    private func rounded(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, radius: CGFloat = 2) -> Path {
+        Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: radius)
+    }
+
+    private func line(from a: CGPoint, to b: CGPoint) -> Path {
+        var path = Path()
+        path.move(to: a)
+        path.addLine(to: b)
+        return path
+    }
+
+    private func metal(in ctx: GraphicsContext, _ shape: Path) {
+        ctx.fill(shape, with: .linearGradient(
+            Gradient(colors: [BlackGoldChrome.bronze, BlackGoldChrome.highlight,
+                              BlackGoldChrome.champagne, BlackGoldChrome.bronze]),
+            startPoint: CGPoint(x: 17, y: 0), endPoint: CGPoint(x: 67, y: 0)
+        ))
+    }
+
+    private func drawSyringe(in ctx: GraphicsContext) {
+        let delivered = CGFloat(fraction ?? 0)
+        let plunger = 9 + 12 * delivered
+        metal(in: ctx, rounded(26, plunger, 32, 4))
+        metal(in: ctx, rounded(40, plunger + 4, 4, 21 - 12 * delivered))
+        let barrel = rounded(25, 30, 34, 72, radius: 5)
+        ctx.fill(barrel, with: .linearGradient(
+            Gradient(colors: [Color(white: 0.10), Color(white: 0.19), Color(white: 0.06)]),
+            startPoint: CGPoint(x: 25, y: 0), endPoint: CGPoint(x: 59, y: 0)
+        ))
+        if let fraction, dose != nil {
+            let liquidHeight = 66 * CGFloat(1 - fraction)
+            if liquidHeight > 0 {
+                var glass = ctx
+                glass.clip(to: rounded(28, 33, 28, 66, radius: 3))
+                glass.fill(Path(CGRect(x: 28, y: 99 - liquidHeight, width: 28, height: liquidHeight)),
+                           with: .linearGradient(
+                               Gradient(colors: [liquidColor.opacity(0.95), liquidColor, liquidColor.opacity(0.80)]),
+                               startPoint: CGPoint(x: 28, y: 0), endPoint: CGPoint(x: 56, y: 0)
+                           ))
+                glass.stroke(line(from: CGPoint(x: 28, y: 99 - liquidHeight),
+                                  to: CGPoint(x: 56, y: 99 - liquidHeight)),
+                             with: .color(liquidColor.opacity(0.9)), lineWidth: 0.8)
+            }
+        }
+        ctx.stroke(barrel, with: .color(BlackGoldChrome.highlight), lineWidth: 1)
+        ctx.stroke(rounded(27, 32, 30, 68, radius: 4), with: .color(BlackGoldChrome.champagne.opacity(0.6)), lineWidth: 0.5)
+        ctx.stroke(line(from: CGPoint(x: 30, y: 35), to: CGPoint(x: 30, y: 96)),
+                   with: .color(Color.white.opacity(0.24)), lineWidth: 1)
+        for i in 0..<7 {
+            let y = CGFloat(37 + i * 9)
+            ctx.stroke(line(from: CGPoint(x: 51, y: y), to: CGPoint(x: 57, y: y)),
+                       with: .color(BlackGoldChrome.highlight.opacity(0.8)), lineWidth: 0.6)
+        }
+        metal(in: ctx, rounded(17, 26, 50, 5))
+        metal(in: ctx, rounded(35, 101, 14, 6))
+    }
+
+    private func drawConduit(in ctx: GraphicsContext, phase: CGFloat, animate: Bool) {
+        let conduit = rounded(39, 107, 6, 33, radius: 1)
+        ctx.fill(conduit, with: .linearGradient(
+            Gradient(colors: [Color(white: 0.23), Color(white: 0.54), Color(white: 0.12)]),
+            startPoint: CGPoint(x: 39, y: 0), endPoint: CGPoint(x: 45, y: 0)
+        ))
+        if animate {
+            for i in 0..<2 {
+                let p = (phase + CGFloat(i) / 2).truncatingRemainder(dividingBy: 1)
+                ctx.fill(rounded(40.4, 108 + 27 * p, 3.2, 4, radius: 1.5),
+                         with: .color(liquidColor))
+            }
+        }
+    }
+
+    private func drawTissue(in ctx: GraphicsContext) {
+        // Double machined bezel and softly lit curved skin strata.
+        let card = rounded(2, 138, 80, 119, radius: 6)
+        ctx.fill(card, with: .color(Color(white: 0.06)))
+        ctx.stroke(card, with: .color(BlackGoldChrome.bronze), lineWidth: 2)
+        ctx.stroke(rounded(3.5, 139.5, 77, 116, radius: 5),
+                   with: .color(BlackGoldChrome.highlight), lineWidth: 0.8)
+        let cavity = rounded(7, 144, 70, 107, radius: 4)
+        var tissue = ctx
+        tissue.clip(to: cavity)
+        tissue.fill(cavity, with: .linearGradient(
+            Gradient(colors: [Color(red: 0.27, green: 0.18, blue: 0.10),
+                              Color(red: 0.12, green: 0.09, blue: 0.06)]),
+            startPoint: CGPoint(x: 0, y: 144), endPoint: CGPoint(x: 0, y: 251)
+        ))
+        var skin = Path()
+        skin.move(to: CGPoint(x: 7, y: 147))
+        skin.addQuadCurve(to: CGPoint(x: 77, y: 147), control: CGPoint(x: 42, y: 141))
+        skin.addLine(to: CGPoint(x: 77, y: 159))
+        skin.addQuadCurve(to: CGPoint(x: 7, y: 159), control: CGPoint(x: 42, y: 156))
+        skin.closeSubpath()
+        tissue.fill(skin, with: .linearGradient(
+            Gradient(colors: [Color(red: 0.89, green: 0.68, blue: 0.40),
+                              Color(red: 0.46, green: 0.28, blue: 0.15)]),
+            startPoint: CGPoint(x: 0, y: 144), endPoint: CGPoint(x: 0, y: 161)
+        ))
+        var dermis = Path()
+        dermis.move(to: CGPoint(x: 7, y: 159))
+        dermis.addQuadCurve(to: CGPoint(x: 77, y: 159), control: CGPoint(x: 42, y: 156))
+        dermis.addLine(to: CGPoint(x: 77, y: 172))
+        dermis.addQuadCurve(to: CGPoint(x: 7, y: 172), control: CGPoint(x: 42, y: 175))
+        dermis.closeSubpath()
+        tissue.fill(dermis, with: .linearGradient(
+            Gradient(colors: [Color(red: 0.61, green: 0.38, blue: 0.23),
+                              Color(red: 0.26, green: 0.16, blue: 0.10)]),
+            startPoint: CGPoint(x: 0, y: 158), endPoint: CGPoint(x: 0, y: 175)
+        ))
+        // Softly shaded, irregular lobule motifs for a cutaway impression.
+        for row in 0..<5 {
+            for column in 0..<4 {
+                let x = CGFloat(12 + column * 19 + (row.isMultiple(of: 2) ? 0 : 7))
+                let y = CGFloat(180 + row * 16 + (column.isMultiple(of: 2) ? 1 : -1))
+                let cell = Path(ellipseIn: CGRect(x: x - 9, y: y - 8, width: 18, height: 16))
+                tissue.fill(cell, with: .radialGradient(
+                    Gradient(colors: [Color(red: 0.63, green: 0.43, blue: 0.21),
+                                      Color(red: 0.36, green: 0.23, blue: 0.11),
+                                      Color(red: 0.18, green: 0.12, blue: 0.07)]),
+                    center: CGPoint(x: x - 3, y: y - 3), startRadius: 0, endRadius: 13
+                ))
+            }
+        }
+        // Luminous, bounded deposit increases only on reported progress.
+        // This stylized meter does not indicate tissue absorption or kinetics.
+        if let fraction, fraction > 0, dose != nil {
+            var pool = tissue
+            pool.clip(to: Path(CGRect(x: 7, y: 174, width: 70, height: 77)))
+            let radius = 4 + 30 * CGFloat(sqrt(fraction))
+            let center = CGPoint(x: 42, y: 193)
+            let deposit = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius,
+                                               width: radius * 2, height: radius * 2))
+            pool.fill(deposit, with: .radialGradient(
+                Gradient(stops: [
+                    .init(color: liquidColor, location: 0),
+                    .init(color: liquidColor.opacity(0.90), location: 0.48),
+                    .init(color: liquidColor.opacity(0.48), location: 0.80),
+                    .init(color: liquidColor.opacity(0), location: 1)
+                ]), center: center, startRadius: 0, endRadius: radius
+            ))
+        }
+        // Symbolic connector; not anatomy or an injection guide.
+        tissue.stroke(line(from: CGPoint(x: 42, y: 144), to: CGPoint(x: 42, y: 188)),
+                      with: .color(Color(white: 0.76)), lineWidth: 2)
+        tissue.stroke(line(from: CGPoint(x: 41.5, y: 144), to: CGPoint(x: 41.5, y: 188)),
+                      with: .color(Color.white.opacity(0.7)), lineWidth: 0.5)
+        if let fraction, fraction > 0, dose != nil {
+            tissue.fill(Path(ellipseIn: CGRect(x: 40.3, y: 188, width: 3.4, height: 4)),
+                        with: .color(liquidColor))
+        }
+        ctx.stroke(cavity, with: .color(BlackGoldChrome.champagne.opacity(0.7)), lineWidth: 0.65)
     }
 }
