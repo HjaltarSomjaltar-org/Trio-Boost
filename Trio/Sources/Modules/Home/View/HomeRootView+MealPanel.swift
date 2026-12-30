@@ -278,6 +278,16 @@ extension Home.RootView {
 
     /// Bell pill matching the header pills; countdown replaces the label while snoozed.
     @ViewBuilder var alarmsPill: some View {
+        if let scheduler = resolver.resolve(TrioAlertManager.self)?.modalScheduler {
+            PrecisionAlarmAvailability(scheduler: scheduler) { hasSnoozableAlert in
+                alarmsPillContent(hasSnoozableAlert: hasSnoozableAlert)
+            }
+        } else {
+            alarmsPillContent(hasSnoozableAlert: false)
+        }
+    }
+
+    @ViewBuilder private func alarmsPillContent(hasSnoozableAlert: Bool) -> some View {
         // timerDate keeps the countdown ticking
         // measure from now, so calculation is not based off stale tick date
         // cf. https://github.com/nightscout/Trio/issues/1381
@@ -305,11 +315,7 @@ extension Home.RootView {
                             .stroke(Color.primary.opacity(0.4), lineWidth: 2)
                     )
                 } else {
-                    Image(systemName: "bell")
-                        .font(.callout)
-                        .foregroundStyle(BlackGoldChrome.text)
-                        .frame(width: 32, height: 32)
-                        .foregroundStyle(Color.tabBar)
+                    PrecisionSnoozeBell(isAlertActive: hasSnoozableAlert)
                 }
             }
         }
@@ -322,9 +328,77 @@ extension Home.RootView {
                     localized: "snoozed, \(remaining.formattedSpokenTimeSpan(.largestTwoUnits)) remaining",
                     comment: "Accessibility: alarm snooze; %@ is a duration like \"15 minutes\". Word it so %@ stays unchanged."
                 )
-                : String(localized: "active", comment: "Accessibility: alarms active")
+                : (hasSnoozableAlert
+                    ? String(localized: "Alert active", comment: "Accessibility: an active alarm can be snoozed")
+                    : String(localized: "active", comment: "Accessibility: alarms active"))
         ))
         .accessibilityHint(Text(String(localized: "Opens snooze options", comment: "Accessibility hint")))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Observe only fired, currently presented alerts. Delayed alerts and alerts that
+/// pierce global snooze must not light the Snooze All affordance.
+private struct PrecisionAlarmAvailability<Content: View>: View {
+    @ObservedObject var scheduler: TrioModalAlertScheduler
+    let content: (Bool) -> Content
+
+    var body: some View {
+        content(scheduler.active.contains { !$0.piercesSnooze })
+    }
+}
+
+/// BGTP variant B: three outward rays on each side, without changing the tap
+/// target or the existing snooze action. Reduce Motion keeps the rays steady.
+private struct PrecisionSnoozeBell: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let isAlertActive: Bool
+
+    var body: some View {
+        ZStack {
+            Image(systemName: "bell")
+                .font(.callout)
+                .foregroundStyle(BlackGoldChrome.text)
+
+            if isAlertActive {
+                TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: reduceMotion)) { context in
+                    let phase = context.date.timeIntervalSinceReferenceDate * .pi / 0.9
+                    let opacity = reduceMotion ? 1.0 : 0.78 + 0.22 * sin(phase)
+                    PrecisionBellRays()
+                        .stroke(
+                            Color(red: 1.0, green: 0.74, blue: 0.26),
+                            style: StrokeStyle(lineWidth: 1.4, lineCap: .round)
+                        )
+                        .opacity(opacity)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+        .frame(width: 44, height: 32)
+    }
+}
+
+private struct PrecisionBellRays: Shape {
+    func path(in rect: CGRect) -> Path {
+        let scale = min(rect.width / 44, rect.height / 32)
+        var path = Path()
+        for side in [-1.0, 1.0] {
+            for (innerX, innerY, outerX, outerY) in [
+                (12.0, -6.0, 16.0, -9.0),
+                (13.0, 0.0, 19.0, 0.0),
+                (12.0, 6.0, 16.0, 9.0)
+            ] {
+                path.move(to: CGPoint(
+                    x: rect.midX + CGFloat(side * innerX) * scale,
+                    y: rect.midY + CGFloat(innerY) * scale
+                ))
+                path.addLine(to: CGPoint(
+                    x: rect.midX + CGFloat(side * outerX) * scale,
+                    y: rect.midY + CGFloat(outerY) * scale
+                ))
+            }
+        }
+        return path
     }
 }
