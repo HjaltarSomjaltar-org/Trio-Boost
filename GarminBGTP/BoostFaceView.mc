@@ -265,28 +265,39 @@ class BoostFaceView extends WatchUi.WatchFace {
 
         var hrColor = hr == null || hr <= 0 ? TITANIUM : HEART_CORAL;
         var stepsColor = steps == null ? TITANIUM : STEPS_MINT;
+
+        // A slightly taller bottom row, with explicit room for both footprints.
+        // Leave the horizontal rail above the symbols; all shapes stay in the safe circle.
+        dc.setPenWidth(1);
         dc.setColor(hrColor, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(52, 220, 3); dc.fillCircle(57, 220, 3);
-        dc.fillPolygon([[49,221],[60,221],[54,227]]);
-        label(dc,76,222,hr == null || hr <= 0 ? "--" : value(hr,"%d",""),19,11,32,hrColor,true,Graphics.FONT_TINY);
+        dc.fillCircle(53, 219, 4);
+        dc.fillCircle(59, 219, 4);
+        dc.fillPolygon([[49,220],[63,220],[56,229]]);
+        label(dc,81,222,hr == null || hr <= 0 ? "--" : value(hr,"%d",""),22,11,34,hrColor,true,Graphics.FONT_TINY);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(97,216,97,231);
+        dc.drawLine(100,214,100,232);
+
         dc.setColor(stepsColor, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(105,219,2); dc.fillRoundedRectangle(103,222,4,6,2);
-        dc.fillCircle(112,216,2); dc.fillRoundedRectangle(110,219,4,6,2);
-        label(dc,135,222,ss,19,11,37,stepsColor,true,Graphics.FONT_TINY);
+        // Two separate, complete footprints: rounded sole and heel, staggered vertically.
+        dc.fillRoundedRectangle(104,217,5,7,2);
+        dc.fillRoundedRectangle(104,225,5,4,2);
+        dc.fillRoundedRectangle(111,214,5,7,2);
+        dc.fillRoundedRectangle(111,222,5,4,2);
+        label(dc,138,222,ss,24,11,40,stepsColor,true,Graphics.FONT_TINY);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(156,216,156,231);
-        dc.setColor(CREAM,Graphics.COLOR_TRANSPARENT);
-        dc.drawRectangle(161,218,13,8); dc.fillRectangle(175,220,2,4);
-        if (stats.battery != null) {
-            var fill = (9 * stats.battery / 100.0).toNumber();
-            if (fill > 0) { dc.fillRectangle(163,220,fill,4); }
-        }
+        dc.drawLine(160,214,160,232);
+
         var batteryColor = stats.battery == null ? TITANIUM : (stats.battery <= 15 ? RED : (stats.battery <= 30 ? AMBER : CREAM));
-        label(dc,194,222,value(stats.battery,"%d","%"),19,11,34,batteryColor,true,Graphics.FONT_TINY);
+        dc.setColor(batteryColor,Graphics.COLOR_TRANSPARENT);
+        dc.drawRectangle(163,217,11,10);
+        dc.fillRectangle(174,220,2,4);
+        if (stats.battery != null) {
+            var fill = (8 * stats.battery / 100.0).toNumber();
+            if (fill > 0) { dc.fillRectangle(165,219,fill,6); }
+        }
+        label(dc,194,222,value(stats.battery,"%d","%"),22,11,33,batteryColor,true,Graphics.FONT_TINY);
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -336,17 +347,17 @@ class BoostFaceView extends WatchUi.WatchFace {
         var iob = BoostData.iob(); var tbr = BoostData.tbr(); var isf = BoostData.isf();
         var loopAge = BoostData.loopAgeMin();
         var insulinStale = loopAge < 0 || loopAge > 20;
-        label(dc,62,185,"IOB (U)",14,10,62,CREAM,true,Graphics.FONT_TINY);
-        label(dc,130,185,"TBR (U/h)",14,10,62,CREAM,true,Graphics.FONT_TINY);
-        label(dc,198,185,"ISF",14,10,62,CREAM,true,Graphics.FONT_TINY);
-        label(dc,62,202,value(iob,"%.2f",""),27,13,62,insulinStale ? TITANIUM : iobColor(iob),true,Graphics.FONT_SMALL);
-        label(dc,130,202,value(tbr,"%.2f",""),27,13,62,insulinStale ? TITANIUM : tbrColor(tbr),true,Graphics.FONT_SMALL);
-        label(dc,198,202,value(isf,BoostData.isMmol() ? "%.1f" : "%d",""),27,13,62,insulinStale ? TITANIUM : isfColor(isf),true,Graphics.FONT_SMALL);
+        label(dc,62,183,"IOB (U)",14,10,62,CREAM,true,Graphics.FONT_TINY);
+        label(dc,130,183,"TBR (U/h)",14,10,62,CREAM,true,Graphics.FONT_TINY);
+        label(dc,198,183,"ISF",14,10,62,CREAM,true,Graphics.FONT_TINY);
+        label(dc,62,200,value(iob,"%.2f",""),27,13,62,insulinStale ? TITANIUM : iobColor(iob),true,Graphics.FONT_SMALL);
+        label(dc,130,200,value(tbr,"%.2f",""),27,13,62,insulinStale ? TITANIUM : tbrColor(tbr),true,Graphics.FONT_SMALL);
+        label(dc,198,200,value(isf,BoostData.isMmol() ? "%.1f" : "%d",""),27,13,62,insulinStale ? TITANIUM : isfColor(isf),true,Graphics.FONT_SMALL);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(96,180,96,209);
-        dc.drawLine(164,180,164,209);
-        dc.drawLine(42,212,218,212);
+        dc.drawLine(96,178,96,207);
+        dc.drawLine(164,178,164,207);
+        dc.drawLine(42,210,218,210);
         drawVitals(dc);
     }
 
