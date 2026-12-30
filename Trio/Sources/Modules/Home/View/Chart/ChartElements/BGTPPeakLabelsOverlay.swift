@@ -45,12 +45,27 @@ struct BGTPPeakLabelsOverlay: View {
                             .lineLimit(1)
                             .frame(width: label.rect.width, height: label.rect.height)
                             .background {
-                                RoundedRectangle(cornerRadius: 3)
-                                    .fill(LinearGradient(colors: [BlackGoldChrome.charcoal, .black], startPoint: .top, endPoint: .bottom))
+                                ZStack {
+                                    BGTPPeakBadgeShape()
+                                        .fill(LinearGradient(
+                                            colors: [Color(white: 0.10), BlackGoldChrome.charcoal, .black],
+                                            startPoint: .topLeading, endPoint: .bottomTrailing
+                                        ))
+                                    BGTPPeakBadgeGrain()
+                                        .stroke(Color.white.opacity(0.055), lineWidth: 0.35)
+                                        .clipShape(BGTPPeakBadgeShape())
+                                }
                             }
                             .overlay {
-                                RoundedRectangle(cornerRadius: 3)
-                                    .strokeBorder(BlackGoldChrome.champagne.opacity(0.7), lineWidth: 0.7)
+                                ZStack {
+                                    BGTPPeakBadgeShape(edgeInset: 0.4)
+                                        .stroke(LinearGradient(
+                                            colors: [BlackGoldChrome.highlight, BlackGoldChrome.bronze, BlackGoldChrome.champagne],
+                                            startPoint: .topLeading, endPoint: .bottomTrailing
+                                        ), lineWidth: 0.8)
+                                    BGTPPeakBadgeShape(edgeInset: 1.5)
+                                        .stroke(BlackGoldChrome.champagne.opacity(0.30), lineWidth: 0.35)
+                                }
                             }
                             .position(x: label.rect.midX, y: label.rect.midY)
                     }
@@ -125,5 +140,41 @@ struct BGTPPeakLabelsOverlay: View {
             placed.append(Placed(point: p, rect: rect, text: text, color: color))
         }
         return placed
+    }
+}
+
+/// Miniature BGTP rail: four 45-degree chamfers, with an inset double gold rim.
+/// The original badge frame stays intact for collision placement.
+private struct BGTPPeakBadgeShape: Shape {
+    var edgeInset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: edgeInset, dy: edgeInset)
+        let cut = min(CGFloat(3.6), min(r.width, r.height) / 4)
+        var path = Path()
+        path.move(to: CGPoint(x: r.minX + cut, y: r.minY))
+        path.addLine(to: CGPoint(x: r.maxX - cut, y: r.minY))
+        path.addLine(to: CGPoint(x: r.maxX, y: r.minY + cut))
+        path.addLine(to: CGPoint(x: r.maxX, y: r.maxY - cut))
+        path.addLine(to: CGPoint(x: r.maxX - cut, y: r.maxY))
+        path.addLine(to: CGPoint(x: r.minX + cut, y: r.maxY))
+        path.addLine(to: CGPoint(x: r.minX, y: r.maxY - cut))
+        path.addLine(to: CGPoint(x: r.minX, y: r.minY + cut))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Fine, low-contrast metal brushing; clipped to the badge, never across CGM.
+private struct BGTPPeakBadgeGrain: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        var y = rect.minY + 1
+        while y < rect.maxY {
+            path.move(to: CGPoint(x: rect.minX, y: y))
+            path.addLine(to: CGPoint(x: rect.maxX, y: y + 0.6))
+            y += 2
+        }
+        return path
     }
 }
