@@ -106,7 +106,6 @@ extension Home {
             let panelWidth = max(geo.size.width - 16, 1)
             let plotWidth = max(panelWidth - 12, 1)
             let bolusRailWidth: CGFloat = usesBolusRail ? 92 : 0
-            let chartWidth = max(plotWidth - (usesBolusRail ? bolusRailWidth + 5 : 0), 1)
             let hasProfile = state.activeTherapyProfileName != nil
             let railHeight: CGFloat = hasProfile ? 30 : 0
             let plotHeight = max(chartHeight - railHeight - 7 - (hasProfile ? 1 : 0), 1)
@@ -171,29 +170,36 @@ extension Home {
                         }
                         .frame(height: railHeight)
                     }
-                    HStack(spacing: usesBolusRail ? 5 : 0) {
-                        MainChartView(
-                            geo: geo,
-                            chartHeight: plotHeight,
-                            availableWidth: chartWidth,
-                            units: state.units,
-                            highGlucose: state.highGlucose,
-                            lowGlucose: state.lowGlucose,
-                            currentGlucoseTarget: state.currentGlucoseTarget,
-                            glucoseColorScheme: .dynamicColor,
-                            displayXgridLines: state.displayXgridLines,
-                            displayYgridLines: state.displayYgridLines,
-                            thresholdLines: state.thresholdLines,
-                            state: state,
-                            selection: $chartSelection
-                        )
-                        .frame(width: chartWidth, height: plotHeight)
+                    // Keep the entire chart viewport, scale and pan state unchanged.
+                    // Temporarily mask the far-right prediction area under the bolus rail.
+                    MainChartView(
+                        geo: geo,
+                        chartHeight: plotHeight,
+                        availableWidth: plotWidth,
+                        units: state.units,
+                        highGlucose: state.highGlucose,
+                        lowGlucose: state.lowGlucose,
+                        currentGlucoseTarget: state.currentGlucoseTarget,
+                        glucoseColorScheme: .dynamicColor,
+                        displayXgridLines: state.displayXgridLines,
+                        displayYgridLines: state.displayYgridLines,
+                        thresholdLines: state.thresholdLines,
+                        state: state,
+                        selection: $chartSelection
+                    )
+                    .frame(width: plotWidth, height: plotHeight)
+                    .mask(alignment: .leading) {
+                        Rectangle().frame(width: max(plotWidth - (usesBolusRail ? bolusRailWidth + 5 : 0), 1),
+                                          height: plotHeight)
+                    }
+                    .overlay(alignment: .trailing) {
                         if usesBolusRail, let progress = state.bolusProgress {
                             precisionBolusRail(progress)
                                 .frame(width: bolusRailWidth, height: plotHeight)
+                                .background(Color(uiColor: .systemBackground))
+                                .contentShape(Rectangle())
                         }
                     }
-                    .frame(width: plotWidth, height: plotHeight)
                 }
                 .padding(.horizontal, 6)
                 .padding(.top, 3)
