@@ -369,13 +369,7 @@ private struct BolusSelectionPopover: View {
         }
         .padding(20)
         .background {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(colorScheme == .dark ? Color.bgDarkBlue.opacity(0.9) : Color.white.opacity(0.95))
-                .shadow(color: Color.secondary, radius: 2)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .stroke(Color.blue, lineWidth: 2)
-                )
+            PrecisionStatPopoverBackground(seriesColor: Color.blue)
         }
         .frame(minWidth: 180, maxWidth: .infinity) // Ensures proper width
         .background(

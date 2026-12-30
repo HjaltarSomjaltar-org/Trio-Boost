@@ -41,8 +41,14 @@ extension MainChartCanvas {
     /// at the same IOB level has the same color regardless of time or zoom.
     /// These are fill-only stops: the existing points and line are unchanged.
     private func precisionIobAreaGradient(projected: Bool) -> LinearGradient {
+        precisionInsulinAreaGradient(domain: combinedYDomain(), darkestAt: 5, opacity: projected ? 0.22 : 1)
+    }
+
+    /// Shared fill-only palette. The darkest blue is anchored to an actual
+    /// insulin value, not to the current axis maximum or a particular mark.
+    func precisionInsulinAreaGradient(domain: ClosedRange<Double>, darkestAt: Double, opacity: Double = 1) -> LinearGradient {
         typealias Stop = (value: Double, red: Double, green: Double, blue: Double, alpha: Double)
-        let palette: [Stop] = [
+        let basePalette: [Stop] = [
             (-1.5, 0.95, 0.25, 0.27, 0.52),
             (-0.1, 0.99, 0.40, 0.42, 0.55),
             (0, 170.0 / 255, 224.0 / 255, 1, 0.78),
@@ -52,7 +58,10 @@ extension MainChartCanvas {
             (3.75, 13.0 / 255, 27.0 / 255, 83.0 / 255, 0.95),
             (5, 7.0 / 255, 13.0 / 255, 49.0 / 255, 0.97)
         ]
-        let domain = combinedYDomain()
+        let palette: [Stop] = basePalette.map { stop in
+            (stop.value > 0 ? stop.value * darkestAt / 5 : stop.value,
+             stop.red, stop.green, stop.blue, stop.alpha)
+        }
         let span = max(domain.upperBound - domain.lowerBound, 0.001)
 
         // Interpolate an endpoint when the actual axis does not happen to
@@ -67,7 +76,7 @@ extension MainChartCanvas {
             let green = low.green + (high.green - low.green) * t
             let blue = low.blue + (high.blue - low.blue) * t
             let alpha = low.alpha + (high.alpha - low.alpha) * t
-            return Color(red: red, green: green, blue: blue).opacity(alpha * (projected ? 0.22 : 1))
+            return Color(red: red, green: green, blue: blue).opacity(alpha * opacity)
         }
 
         let values = [domain.lowerBound]

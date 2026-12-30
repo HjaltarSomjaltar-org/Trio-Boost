@@ -34,11 +34,13 @@ struct StatExportMenuView: View {
             Form {
                 if !savedPresets.isEmpty {
                     savedReportsSection
+                        .listRowBackground(PrecisionSettingsRow())
                 }
 
                 rangeSection
 
                 includeInReportSection
+                    .listRowBackground(PrecisionSettingsRow())
 
                 Section {
                     Button("Save as Preset…") {
@@ -48,8 +50,16 @@ struct StatExportMenuView: View {
                     }
                     .disabled(orderedSelectedCharts.isEmpty)
                 }
+                .listRowBackground(PrecisionSettingsRow())
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden)
+            .background {
+                if colorScheme == .dark {
+                    PrecisionSettingsBackdrop()
+                } else {
+                    appState.trioBackgroundColor(for: colorScheme)
+                }
+            }
             .navigationTitle("Export PDF")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -190,13 +200,8 @@ struct StatExportMenuView: View {
     /// Same range picker as the Statistics screen.
     private var rangeSection: some View {
         Section(header: Text("Range")) {
-            Picker("Range", selection: $selectedRange) {
-                ForEach(Stat.StateModel.StatsTimeInterval.allCases) { interval in
-                    Text(interval.displayName).tag(interval)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            PrecisionStatsSegments("Range", selection: $selectedRange,
+                                   options: Stat.StateModel.StatsTimeInterval.allCases, title: { $0.displayName })
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         }

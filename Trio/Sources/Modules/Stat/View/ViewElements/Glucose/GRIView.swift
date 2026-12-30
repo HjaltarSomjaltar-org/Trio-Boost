@@ -61,15 +61,25 @@ struct GRIView: View {
                                 Text("Zone \(result.zone)")
                                     .foregroundStyle(griColor(result.score))
                             }
-                            GRIRiskGridView(result: result)
+                            StatCard {
+                                GRIRiskGridView(result: result)
+                            }
                         } else {
                             ContentUnavailableView("No Glucose Data", systemImage: "chart.bar.fill")
                         }
-                        GRIExplanationView(result: result, units: units)
+                        StatCard {
+                            GRIExplanationView(result: result, units: units)
+                        }
                     }
                     .padding()
                 }
-                .background(Color(uiColor: .systemBackground))
+                .background {
+                    if colorScheme == .dark {
+                        PrecisionSettingsBackdrop()
+                    } else {
+                        Color(uiColor: .systemBackground)
+                    }
+                }
                 .navigationTitle("Glycemia Risk Index")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
