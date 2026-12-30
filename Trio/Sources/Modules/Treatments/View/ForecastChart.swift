@@ -49,8 +49,7 @@ struct ForecastChart: View {
             .foregroundStyle(.blue)
             .padding(8)
             .background {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.blue.opacity(0.2))
+                BlackGoldInstrumentPlate(quiet: false, radius: 10)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Insulin on board"))
@@ -66,8 +65,7 @@ struct ForecastChart: View {
             .foregroundStyle(.orange)
             .padding(8)
             .background {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.orange.opacity(0.2))
+                BlackGoldInstrumentPlate(quiet: false, radius: 10)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Carbs on board"))
@@ -95,8 +93,7 @@ struct ForecastChart: View {
             .foregroundStyle(.primary)
             .padding(8)
             .background {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.primary.opacity(0.2))
+                BlackGoldInstrumentPlate(quiet: false, radius: 10)
             }
         }
     }

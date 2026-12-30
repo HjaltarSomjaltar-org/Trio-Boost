@@ -46,11 +46,14 @@ struct LiveActivityView: View {
                     .minimumScaleFactor(0.65)
             }
             .foregroundStyle(precisionGold)
-            if let boost = context.state.boost {
-                LiveActivityBoostView(boost: boost, precisionCompact: true)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var precisionBoostMessage: some View {
+        if let boost = context.state.boost {
+            LiveActivityBoostView(boost: boost, twoLinePrecision: true)
+        }
     }
 
     private var precisionDivider: some View {
@@ -308,10 +311,12 @@ struct LiveActivityView: View {
 
                 if precisionDefaultOrder {
                     precisionHeader(font: .system(size: 38, weight: .bold, design: .default))
+                    precisionBoostMessage
                     Rectangle().fill(precisionGold.opacity(0.6)).frame(height: 0.8).accessibilityHidden(true)
                     precisionMetricRail
                 } else {
                     precisionBrand
+                    precisionBoostMessage
                     HStack {
                     if widgetItems.contains(where: { $0 != .empty }) {
                         ForEach(
@@ -423,9 +428,10 @@ struct LiveActivityView: View {
                 Rectangle().fill(precisionGold.opacity(0.45))
                     .frame(height: 1)
                     .accessibilityHidden(true)
-                LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
+                LiveActivityChartView(context: context, additionalState: context.state.detailedViewState, showPeakLabels: true)
                     .frame(maxWidth: UIScreen.main.bounds.width * 0.9)
-                    .frame(height: precisionDefaultOrder ? 72 : (context.state.boost == nil ? 80 : 62))
+                    .frame(height: precisionDefaultOrder ? 78 : (context.state.boost == nil ? 84 : 72))
+                    .padding(.bottom, 4)
                     .overlay(alignment: .topLeading) {
                         HStack(spacing: 4) {
                             if context.state.detailedViewState.isOverrideActive {
@@ -464,6 +470,7 @@ struct LiveActivityView: View {
                 } else {
                     VStack(spacing: 4) {
                         precisionHeader(font: simpleViewStyle.glucoseFont)
+                        precisionBoostMessage
                         Rectangle().fill(precisionGold.opacity(0.6)).frame(height: 0.8).accessibilityHidden(true)
                         precisionMetricRail
                     }
@@ -503,12 +510,33 @@ struct LiveActivityExpandedBottomView: View {
             Text("Live Activity Expired. Open Trio to Refresh").minimumScaleFactor(0.01)
         } else {
             VStack(spacing: 4) {
+                if let boost = context.state.boost {
+                    LiveActivityBoostView(boost: boost, twoLinePrecision: true)
+                }
+                HStack(spacing: 8) {
+                    HStack(spacing: 3) {
+                        let value = NSDecimalNumber(decimal: context.state.detailedViewState.iob).doubleValue
+                        let color = context.isStale ? Color.secondary : DarkFireLiveActivityPalette.iob(value)
+                        Image(systemName: "syringe.fill").foregroundStyle(color).accessibilityHidden(true)
+                        Text("IOB").foregroundStyle(Color.bgtpNeutralText)
+                        Text(value.formatted(.number.precision(.fractionLength(1...2))) + " U")
+                            .foregroundStyle(color)
+                            .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity)
+                    Rectangle().fill(Color(red: 0.92, green: 0.73, blue: 0.30).opacity(0.55))
+                        .frame(width: 0.7, height: 13).accessibilityHidden(true)
+                    LiveActivityTBRLabelView(context: context, inline: true, compact: true)
+                        .frame(maxWidth: .infinity)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
                 if context.state.useDetailedViewIOS {
                     LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
                         .addIsWatchOS()
-                }
-                if let boost = context.state.boost {
-                    LiveActivityBoostView(boost: boost)
+                        .frame(height: 40)
                 }
             }
         }
@@ -532,6 +560,8 @@ struct LiveActivityCompactLeadingView: View {
 
     var body: some View {
         LiveActivityBGAndTrendView(context: context, size: .compact, glucoseColor: glucoseColor)
+            .fontWeight(.semibold)
+            .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
     }
@@ -543,6 +573,8 @@ struct LiveActivityCompactTrailingView: View {
 
     var body: some View {
         LiveActivityGlucoseDeltaLabelView(context: context, glucoseColor: glucoseColor).padding(.trailing, 4)
+            .fontWeight(.semibold)
+            .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
     }

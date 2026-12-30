@@ -7,6 +7,7 @@ struct LiveActivityBoostView: View {
     var precisionCompact = false
     var smallPresentation = false
     var phaseOnly = false
+    var twoLinePrecision = false
 
     private var phaseColor: Color {
         switch boost.mealState {
@@ -26,17 +27,29 @@ struct LiveActivityBoostView: View {
         }
     }
 
-    // One line, as the lock-screen Live Activity has little height to spare.
+    // Keep the small host compact; iPhone and expanded Island use separate phase and dose lines.
     var body: some View {
         let phase = Text(boost.phase).fontWeight(.semibold).foregroundColor(phaseColor)
         let message = phaseOnly ? phase
             : phase + Text(" · ") + Text(boost.dose).foregroundColor(doseColor)
 
-        message
+        if twoLinePrecision && !smallPresentation && !phaseOnly {
+            VStack(alignment: .leading, spacing: 1) {
+                phase
+                Text(boost.dose).foregroundColor(doseColor)
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            message
             .font(smallPresentation ? .system(size: 10, weight: .medium)
                 : precisionCompact ? .system(size: 11, weight: .medium) : .footnote)
             .lineLimit(smallPresentation ? 1 : precisionCompact ? 2 : 1)
             .minimumScaleFactor(smallPresentation ? 0.65 : 0.75)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }

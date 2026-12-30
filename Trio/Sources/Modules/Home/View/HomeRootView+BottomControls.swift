@@ -486,7 +486,8 @@ extension Home.RootView {
                 .bolusStatus == .inProgress ? String(localized: "Bolusing") : String(localized: "Initiating…")
 
             HStack {
-                Image(systemName: "cross.vial.fill")
+                Image(systemName: "syringe.fill")
+                    .foregroundStyle(Color.insulin)
                     .font(.system(size: 25))
                     .accessibilityHidden(true)
 
@@ -513,6 +514,7 @@ extension Home.RootView {
                     } label: {
                         Image(systemName: "xmark.app")
                             .font(.system(size: 25))
+                            .foregroundStyle(Color.red)
                     }
                     .accessibilityLabel(Text("Cancel bolus"))
                 } else if state.bolusStatus == .initiating {
@@ -522,7 +524,7 @@ extension Home.RootView {
             .padding(.horizontal, 10)
             .padding(.trailing, 8)
             .frame(height: HomeLayout.bottomPanelHeight)
-            .glassPanel(tint: .insulin, tintOpacity: 0.18, strokeOpacity: 0.30)
+            .glassPanel(strokeOpacity: 0.70, strokeWidth: 1)
             .overlay(alignment: .bottom) {
                 // bar hugs the panel's bottom edge (the slot no longer has outer bottom padding)
                 BolusProgressBar(progress: progress)

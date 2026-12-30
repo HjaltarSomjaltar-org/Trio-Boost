@@ -312,6 +312,19 @@ extension Treatments {
         }
 
         /// Own view for Reduced Bolus / Super Bolus toggles, the recommendation readout and the Bolus field
+        private var precisionTreatmentDivider: some View {
+            Rectangle().fill(BlackGoldChrome.gold.opacity(0.35))
+                .frame(height: 0.6)
+                .accessibilityHidden(true)
+        }
+
+        private func precisionTreatmentCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+            VStack(alignment: .leading, spacing: 12, content: content)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassPanel(strokeOpacity: 0.70, strokeWidth: 1)
+        }
+
         @ViewBuilder private var bolusSection: some View {
             if state.fattyMeals || state.sweetMeals {
                 HStack(spacing: 10) {
@@ -346,6 +359,7 @@ extension Treatments {
                         }
                     }
                 }
+                precisionTreatmentDivider
             }
 
             HStack {
@@ -386,6 +400,7 @@ extension Treatments {
                 .accessibilityHint(Text("Copies the recommended amount into the bolus field"))
             }
 
+            precisionTreatmentDivider
             HStack {
                 Text("Bolus")
                 Spacer()
@@ -409,9 +424,11 @@ extension Treatments {
             .id(FocusedField.bolus)
 
             if state.mealTimeReminderEnabled {
+                precisionTreatmentDivider
                 mealTimeReminderRow()
             }
 
+            precisionTreatmentDivider
             HStack {
                 Text("External Insulin")
                 Spacer()
@@ -423,98 +440,106 @@ extension Treatments {
             ZStack(alignment: .center) {
                 VStack {
                     ScrollViewReader { proxy in
-                        List {
-                            Section {
-                                ForecastChart(state: state)
-                                    .padding(.vertical)
-                            }.listRowBackground(Color.chart)
-
-                            Section {
-                                carbsTextField()
-                                    .id(FocusedField.carbs)
-
-                                if state.useFPUconversion {
-                                    proteinAndFat()
-                                        .id(FocusedField.fat)
-
-                                    if showFatProteinOrderBanner {
-                                        HStack {
-                                            Image(systemName: "arrow.left.arrow.right")
-                                            Text("The order of Fat and Protein inputs has changed.").font(.callout)
-                                            Spacer()
-                                            Button {
-                                                PropertyPersistentFlags.shared.hasSeenFatProteinOrderChange = true
-                                                withAnimation { showFatProteinOrderBanner = false }
-                                            } label: {
-                                                Image(systemName: "xmark.circle.fill")
-                                            }
-                                            .buttonStyle(.plain)
-                                            .accessibilityLabel(Text("Dismiss"))
-                                        }
-                                        .listRowBackground(Color.orange.opacity(0.75))
-                                        .transition(.opacity)
-                                    }
+                        ScrollView {
+                            VStack(spacing: 12) {
+                                precisionTreatmentCard {
+                                    ForecastChart(state: state)
+                                        .frame(minHeight: 180)
+                                        .padding(.vertical, 4)
                                 }
 
-                                // Time
-                                HStack {
-                                    // Semi-hacky workaround to make sure the List renders the horizontal divider properly between the `Time` and `Note` rows within the Section
-                                    HStack {
-                                        Text("")
-                                        Image(systemName: "clock").padding(.leading, -7)
-                                    }
+                                precisionTreatmentCard {
+                                    carbsTextField()
+                                        .id(FocusedField.carbs)
 
-                                    Spacer()
-                                    if !pushed {
-                                        Button {
-                                            pushed = true
-                                        } label: { Text("Now") }.buttonStyle(.borderless).foregroundColor(.secondary)
-                                            .padding(.trailing, 5)
-                                    } else {
-                                        Button { state.date = state.date.addingTimeInterval(-15.minutes.timeInterval) }
-                                        label: { Image(systemName: "minus.circle") }.tint(.blue).buttonStyle(.borderless)
-                                            .accessibilityLabel(Text("15 minutes earlier"))
+                                    if state.useFPUconversion {
+                                        precisionTreatmentDivider
+                                        proteinAndFat()
+                                            .id(FocusedField.fat)
 
-                                        DatePicker(
-                                            "Time",
-                                            selection: $state.date,
-                                            displayedComponents: [.hourAndMinute]
-                                        ).controlSize(.mini)
-                                            .labelsHidden()
-                                            .onChange(of: state.date) { _, _ in
-                                                // Trigger simulation when date changes to update forecasts for backdated carbs
-                                                Task {
-                                                    // `updateForecasts()` does update the `simulatedDetermination` of type `Determination?` var on the main thread, so I can use this to pass its cob value into the bolus calc manager
-                                                    await state.updateForecasts()
-                                                    state.insulinCalculated = await state.calculateInsulin()
+                                        if showFatProteinOrderBanner {
+                                            HStack {
+                                                Image(systemName: "arrow.left.arrow.right")
+                                                Text("The order of Fat and Protein inputs has changed.").font(.callout)
+                                                Spacer()
+                                                Button {
+                                                    PropertyPersistentFlags.shared.hasSeenFatProteinOrderChange = true
+                                                    withAnimation { showFatProteinOrderBanner = false }
+                                                } label: {
+                                                    Image(systemName: "xmark.circle.fill")
                                                 }
+                                                .buttonStyle(.plain)
+                                                .accessibilityLabel(Text("Dismiss"))
                                             }
-                                        Button {
-                                            state.date = state.date.addingTimeInterval(15.minutes.timeInterval)
+                                            .padding(8)
+                                            .background(Color.orange.opacity(0.25), in: RoundedRectangle(cornerRadius: 6))
+                                            .transition(.opacity)
                                         }
-                                        label: { Image(systemName: "plus.circle") }.tint(.blue).buttonStyle(.borderless)
-                                            .accessibilityLabel(Text("15 minutes later"))
+                                    }
+
+                                    precisionTreatmentDivider
+                                    // Time
+                                    HStack {
+                                        // Semi-hacky workaround to make sure the List renders the horizontal divider properly between the `Time` and `Note` rows within the Section
+                                        HStack {
+                                            Text("")
+                                            Image(systemName: "clock").padding(.leading, -7)
+                                        }
+
+                                        Spacer()
+                                        if !pushed {
+                                            Button {
+                                                pushed = true
+                                            } label: { Text("Now") }.buttonStyle(.borderless).foregroundColor(.secondary)
+                                                .padding(.trailing, 5)
+                                        } else {
+                                            Button { state.date = state.date.addingTimeInterval(-15.minutes.timeInterval) }
+                                            label: { Image(systemName: "minus.circle") }.tint(.blue).buttonStyle(.borderless)
+                                                .accessibilityLabel(Text("15 minutes earlier"))
+
+                                            DatePicker(
+                                                "Time",
+                                                selection: $state.date,
+                                                displayedComponents: [.hourAndMinute]
+                                            ).controlSize(.mini)
+                                                .labelsHidden()
+                                                .onChange(of: state.date) { _, _ in
+                                                    // Trigger simulation when date changes to update forecasts for backdated carbs
+                                                    Task {
+                                                        // `updateForecasts()` does update the `simulatedDetermination` of type `Determination?` var on the main thread, so I can use this to pass its cob value into the bolus calc manager
+                                                        await state.updateForecasts()
+                                                        state.insulinCalculated = await state.calculateInsulin()
+                                                    }
+                                                }
+                                            Button {
+                                                state.date = state.date.addingTimeInterval(15.minutes.timeInterval)
+                                            }
+                                            label: { Image(systemName: "plus.circle") }.tint(.blue).buttonStyle(.borderless)
+                                                .accessibilityLabel(Text("15 minutes later"))
+                                        }
+                                    }
+
+                                    precisionTreatmentDivider
+                                    // Notes
+                                    HStack {
+                                        Image(systemName: "square.and.pencil")
+                                        TextFieldWithToolBarString(
+                                            text: $state.note,
+                                            placeholder: String(localized: "Note..."),
+                                            maxLength: 25
+                                        )
                                     }
                                 }
 
-                                // Notes
-                                HStack {
-                                    Image(systemName: "square.and.pencil")
-                                    TextFieldWithToolBarString(
-                                        text: $state.note,
-                                        placeholder: String(localized: "Note..."),
-                                        maxLength: 25
-                                    )
+                                precisionTreatmentCard {
+                                    bolusSection
                                 }
-                            }.listRowBackground(Color.chart)
 
-                            Section {
-                                bolusSection
-                            }.listRowBackground(Color.chart)
-
-                            treatmentButton
+                                treatmentButton
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 16)
                         }
-                        .listSectionSpacing(sectionSpacing)
                         // iOS's default on iPhone; iPhone Duo defaults to 0, which put the first row under the sheet's bar
                         .contentMargins(.top, 35, for: .scrollContent)
                         .onChange(of: focusedField) { _, newValue in
@@ -555,7 +580,11 @@ extension Treatments {
                         state.hideModal()
                     } label: {
                         Text("Close")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(BlackGoldChrome.text)
+                            .padding(.horizontal, 6)
                     }
+                    .tint(BlackGoldChrome.gold)
                 }
                 if state.displayPresets {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -644,18 +673,18 @@ extension Treatments {
         var treatmentButton: some View {
             let shouldDisplayBolusProgress = bolusInProgressForEntry
 
-            var treatmentButtonBackground = Color(.systemBlue)
-            if limitExceeded {
-                treatmentButtonBackground = Color(.systemRed)
-            } else if disableTaskButton {
-                treatmentButtonBackground = Color(.systemGray)
-            }
+            let treatmentButtonBackground = limitExceeded ? Color(.systemRed) : Color(.systemGray)
 
-            return Section {
+            return VStack(spacing: 8) {
+                if !bolusWarning.warningMessage.isEmpty {
+                    Text(bolusWarning.warningMessage)
+                        .textCase(nil)
+                        .font(.subheadline)
+                        .foregroundColor(bolusWarning.color)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
                 if shouldDisplayBolusProgress {
                     bolusInProgressView
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 } else {
                     Button {
                         if bolusWarning.shouldConfirm {
@@ -668,14 +697,22 @@ extension Treatments {
                             taskButtonLabel
                         }
                         .font(.headline)
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(limitExceeded || disableTaskButton ? Color.white : BlackGoldChrome.text)
+                        .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .frame(height: 35)
+                        .frame(minHeight: 48)
+                        .padding(.horizontal, 10)
+                        .background {
+                            if limitExceeded || disableTaskButton {
+                                GlassChrome.panelShape.fill(treatmentButtonBackground)
+                            } else {
+                                BlackGoldInstrumentPlate(quiet: false, radius: 12)
+                            }
+                        }
+                        .contentShape(GlassChrome.panelShape)
                     }
+                    .buttonStyle(.plain)
                     .disabled(disableTaskButton)
-                    .listRowBackground(treatmentButtonBackground)
-                    .shadow(radius: 3)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
                     .glassActionSheet(
                         Text(bolusWarning.warningMessage + " Bolus \(state.amount.formatted(.insulin)) U?"),
                         isPresented: $showConfirmDialogForBolusing,
@@ -691,21 +728,10 @@ extension Treatments {
                         ]
                     )
                 }
-            } header: {
-                if !bolusWarning.warningMessage.isEmpty {
-                    Text(bolusWarning.warningMessage)
-                        .textCase(nil)
-                        .font(.subheadline)
-                        .foregroundColor(bolusWarning.color)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, -22)
-                }
             }
         }
 
-        /// Card-style in-progress visualizer matching Home's `bolusView` look:
-        /// insulin-tinted background, cross.vial.fill icon, "Bolusing" + "X of Y U" text,
-        /// xmark.app cancel, gradient progress bar overlaid at the bottom.
+        /// BGTP progress card matching Home; delivery and cancellation are unchanged.
         @ViewBuilder private var bolusInProgressView: some View {
             let progress = state.bolusProgress ?? 0
             let bolusTotal = state.lastPumpBolus?.bolus?.amount as Decimal?
@@ -720,24 +746,10 @@ extension Treatments {
             let bolusLabel = state.bolusStatus == .inProgress ? String(localized: "Bolusing") : String(localized: "Initiating…")
 
             ZStack {
-                // background card
-                RoundedRectangle(cornerRadius: 15)
-                    .fill(
-                        colorScheme == .dark
-                            ? Color(red: 0.03921568627, green: 0.133333333, blue: 0.2156862745)
-                            : Color.insulin.opacity(0.2)
-                    )
-                    .frame(height: 56)
-                    .shadow(
-                        color: colorScheme == .dark
-                            ? Color(red: 0.02745098039, green: 0.1098039216, blue: 0.1411764706)
-                            : Color.black.opacity(0.33),
-                        radius: 3
-                    )
-
                 // bolus content
                 HStack {
-                    Image(systemName: "cross.vial.fill")
+                    Image(systemName: "syringe.fill")
+                        .foregroundStyle(Color.insulin)
                         .font(.system(size: 25))
 
                     Spacer()
@@ -758,7 +770,7 @@ extension Treatments {
                         Button { state.cancelBolus() } label: {
                             Image(systemName: "xmark.app")
                                 .font(.system(size: 25))
-                        }.tint(Color.tabBar)
+                        }.tint(Color.red)
                             .buttonStyle(.borderless)
                             .accessibilityLabel("Cancel bolus")
                     } else if state.bolusStatus == .initiating {
@@ -768,13 +780,14 @@ extension Treatments {
                 .padding(.horizontal, 10)
                 .padding(.trailing, 8)
             }
+            .frame(height: 56)
+            .glassPanel(strokeOpacity: 0.70, strokeWidth: 1)
             .padding(.horizontal, 10)
             .overlay(alignment: .bottom) {
                 BolusProgressBar(progress: progress)
                     .padding(.horizontal, 18)
                     .padding(.bottom, 1)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 15))
         }
 
         private var taskButtonLabel: some View {
