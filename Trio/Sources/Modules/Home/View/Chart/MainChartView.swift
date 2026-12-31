@@ -261,17 +261,17 @@ extension MainChartView {
     private var axisGutter: CGFloat { min(33, fullViewportWidth * 0.15) }
     private var viewportWidth: CGFloat { max(fullViewportWidth - axisGutter, 1) }
 
-    // Glucose receives the remaining height; supporting panes are compact,
-    // with an adaptive floor and a cap to avoid growing on tall displays.
+    // Balance the five visible plots: CGM keeps the largest share while
+    // HR and Steps have adequate room for their actual activity values.
     var paneHeadingHeight: CGFloat { chartHeight >= 235 ? 14 : 0 }
     private var showsActivity: Bool { chartHeight >= 310 }
     private var precisionPlotHeight: CGFloat { max(1, chartHeight - paneHeadingHeight * (showsActivity ? 5 : 3)) }
     private var compactPaneHeight: CGFloat {
         min(precisionPlotHeight * 0.14, max(34, min(46, precisionPlotHeight * 0.105)))
     }
-    var basalHeight: CGFloat { compactPaneHeight }
-    var cobIobHeight: CGFloat { compactPaneHeight }
-    var activityHeight: CGFloat { showsActivity ? compactPaneHeight : 0 }
+    var basalHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.14 : compactPaneHeight }
+    var cobIobHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.14 : compactPaneHeight }
+    var activityHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.15 : 0 }
     var mainHeight: CGFloat { max(1, precisionPlotHeight - basalHeight - cobIobHeight - 2 * activityHeight) }
 
     private var iobDomain: ClosedRange<Double> {
