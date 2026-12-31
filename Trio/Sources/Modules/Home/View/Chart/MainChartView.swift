@@ -153,7 +153,7 @@ struct MainChartView: View {
                 paneTitle("Basal (U/h)", color: .insulin)
                 Color.clear.frame(height: basalHeight)
                 if activityHeight > 0 {
-                    paneTitle("HR (bpm)", color: PrecisionActivityHistory.hrColor, symbol: "heart.fill", coloredLabel: true, value: activity.headerHeartRate, detail: activity.headerResting)
+                    paneTitle("HR (bpm)", color: PrecisionActivityHistory.hrColor, symbol: "heart.fill", coloredLabel: true, value: activity.headerHeartRate(at: Date()), detail: activity.headerResting)
                     Color.clear.frame(height: activityHeight)
                     paneTitle("Steps (steps/min)", color: PrecisionActivityHistory.stepColor, symbol: "figure.walk", coloredLabel: true, value: activity.headerSteps30, detail: activity.headerSteps60)
                     Color.clear.frame(height: activityHeight)
@@ -206,8 +206,8 @@ struct MainChartView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { restoreHomeFraming() }
         }
-        .task(id: "\(Int(state.timerDate.timeIntervalSince1970 / 300))-\(showsActivity)") {
-            if activityHeight > 0 {
+        .task(id: "\(Int(state.timerDate.timeIntervalSince1970 / 300))-\(showsActivity)-\(scenePhase)") {
+            if activityHeight > 0, scenePhase == .active {
                 activity = activity.restoringHistory(now: Date())
                 let snapshot = await PrecisionActivityHistory.fetch(now: Date(), previous: activity)
                 if !Task.isCancelled { activity = snapshot }
@@ -1195,8 +1195,7 @@ struct PrecisionActivityHistory: Equatable {
     var heartRate: [Reading] = []
     var steps: [Reading] = []
     var resting: Double?
-    // Read-only values from the same Boost snapshot as Loop Info.
-    var boostHeartRate: Double?
+    // Resting HR and step totals remain read-only values from Loop Info.
     var boostResting: Double?
     var boostSteps30: Double?
     var boostSteps60: Double?
@@ -1205,7 +1204,25 @@ struct PrecisionActivityHistory: Equatable {
         guard let value, value.isFinite, value >= 0 else { return "—" }
         return value.formatted(.number.precision(.fractionLength(0)))
     }
-    var headerHeartRate: String { Self.headerNumber(boostHeartRate) }
+    // The plotted HR samples are measured values from HealthKit and direct Garmin.
+    // Use their actual timestamps rather than the algorithm snapshot's refresh time.
+    // Never present an old measurement as current or use it as an algorithm input.
+    func headerHeartRate(at now: Date) -> String {
+        guard let latest = heartRate.filter({
+            $0.end <= now && $0.value.isFinite && $0.value > 0
+        }).max(by: { $0.end < $1.end }) else { return "—" }
+        let minutes = Int(now.timeIntervalSince(latest.end) / 60)
+        let age: String
+        if minutes == 0 {
+            age = "<1m"
+        } else if minutes < 60 {
+            age = "\(minutes)m"
+        } else {
+            age = "\(minutes / 60)h \(minutes % 60)m"
+        }
+        let prefix = minutes >= 15 ? "Last " : ""
+        return prefix + Self.headerNumber(latest.value) + " · " + age
+    }
     var headerResting: String { "Resting " + Self.headerNumber(boostResting) }
     var headerSteps30: String { "30m: " + Self.headerNumber(boostSteps30.map { $0.rounded(.towardZero) }) }
     var headerSteps60: String { "60m: " + Self.headerNumber(boostSteps60.map { $0.rounded(.towardZero) }) }
@@ -1237,8 +1254,8 @@ struct PrecisionActivityHistory: Equatable {
         return 0 ... max(30, ceil((peak * 1.10) / tick) * tick)
     }
 
-    // Only measured chart samples are persisted; live Boost headers always use
-    // the existing freshness checks. This file is not an algorithm input.
+    // Only measured chart samples are persisted; the HR header uses those
+    // readings and their age. Other headers retain the Boost freshness checks.
     private struct Cached: Codable {
         let heartRate: [Reading]
         let steps: [Reading]
@@ -1355,7 +1372,6 @@ struct PrecisionActivityHistory: Equatable {
         result.steps = mergeSteps(result.steps, preferred: garminSteps, since: since, now: now)
         if !Task.isCancelled { result.persistHistory() }
         let snapshot = BoostActivityStore.shared.snapshot.flatMap { $0.isFresh(at: Date()) ? $0 : nil }
-        result.boostHeartRate = snapshot.flatMap { $0.latestHeartRate.isFinite && $0.latestHeartRate > 0 ? $0.latestHeartRate : nil }
         result.boostResting = snapshot.flatMap { $0.restingHeartRate.isFinite && $0.restingHeartRate > 0 ? $0.restingHeartRate : nil }
         result.boostSteps30 = snapshot.flatMap { $0.stepsAvailable != false ? $0.steps30min : nil }
         result.boostSteps60 = snapshot.flatMap { $0.stepsAvailable != false ? $0.steps60min : nil }
