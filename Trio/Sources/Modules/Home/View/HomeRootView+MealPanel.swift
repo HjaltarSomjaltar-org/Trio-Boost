@@ -408,4 +408,3 @@ private struct PrecisionBellRays: Shape {
         return path
     }
 }
-

@@ -42,4 +42,3 @@ enum HomeLayout {
     /// (SE under the iOS 26 tab bar + accessory leaves ~140) or the bottom zone overflows
     static let chartMinHeight: CGFloat = 130
 }
-
