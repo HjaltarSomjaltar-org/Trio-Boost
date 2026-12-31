@@ -56,12 +56,13 @@ class BoostFaceView extends WatchUi.WatchFace {
         var maxHeight = 260;
         if (y == 17) { maxHeight = 10; }
         else if (y == 42) { maxHeight = 32; }
+        else if (y == 86) { maxHeight = 50; }
         else if (y == 89) { maxHeight = 50; }
-        else if (y == 120) { maxHeight = 12; }
-        else if (y == 132) { maxHeight = 12; }
-        else if (y == 145) { maxHeight = 12; }
-        else if (y == 165) { maxHeight = 12; }
-        else if (y == 182) { maxHeight = 24; }
+        else if (y == 116) { maxHeight = 10; }
+        else if (y == 129) { maxHeight = 16; }
+        else if (y == 145) { maxHeight = 16; }
+        else if (y == 163) { maxHeight = 10; }
+        else if (y == 182) { maxHeight = 28; }
         else if (y == 209) { maxHeight = 24; }
         else if (y == 237) { maxHeight = 20; }
         return dims[0] <= maxWidth && dims[1] <= maxHeight && dx * dx + dy * dy <= r * r;
@@ -386,11 +387,11 @@ class BoostFaceView extends WatchUi.WatchFace {
         var stale = age < 0 || age > 15;
         var bg = BoostData.bg();
         var glucoseCol = stale ? TITANIUM : bgColor(bg);
-        label(dc,82,89,BoostData.bgText(),61,36,114,glucoseCol,true,Graphics.FONT_NUMBER_HOT);
+        label(dc,82,86,BoostData.bgText(),61,36,114,glucoseCol,true,Graphics.FONT_NUMBER_HOT);
         arrow(dc,151,89,stale ? null : BoostData.dir(),glucoseCol);
         label(dc,183,89,BoostData.deltaText(),23,13,39,glucoseCol,true,Graphics.FONT_SMALL);
         label(dc,183,113,age < 0 ? "--" : (age == 0 ? "<1m" : age.format("%d")+"m"),14,10,39,stale ? TITANIUM : CREAM,true,Graphics.FONT_SMALL);
-        label(dc,82,120,BoostData.isMmol() ? "mmol/L" : "mg/dL",12,10,78,CREAM,false,Graphics.FONT_TINY);
+        label(dc,82,116,BoostData.isMmol() ? "mmol/L" : "mg/dL",12,10,78,CREAM,false,Graphics.FONT_TINY);
         // Loop retains its freshness semantics; separate from CGM reading age.
         ring(dc,225,98,16,loopColor());
 
@@ -402,37 +403,37 @@ class BoostFaceView extends WatchUi.WatchFace {
         var nowMs = Time.now().value().toLong() * 1000;
         var boostStale = boostDate == null || boostDate > nowMs || (nowMs - boostDate) > 900000;
         if (boostStale) {
-            label(dc,130,132,"Boost data unavailable",15,11,205,TITANIUM,true,Graphics.FONT_SMALL);
-            label(dc,130,145,"See Trio",13,10,211,TITANIUM,false,Graphics.FONT_TINY);
+            label(dc,130,129,"Boost data unavailable",20,11,224,TITANIUM,true,Graphics.FONT_SMALL);
+            label(dc,130,145,"See Trio",19,11,202,TITANIUM,true,Graphics.FONT_TINY);
         } else {
             // Prefer actual phase and dose; retain meal-state text when it fits as a third field.
             var p = phase == null ? "" : phase;
             var d = dose == null ? "" : dose;
             if (p.equals("") && meal != null) { p = meal; }
             if (d.equals("") && meal != null && !p.equals(meal)) { d = meal; }
-            label(dc,130,132,p,16,11,224,boostColor(p),true,Graphics.FONT_SMALL);
-            label(dc,130,145,d,14,10,210,doseColor(d,tone),true,Graphics.FONT_SMALL);
+            label(dc,130,129,p,20,11,224,boostColor(p),true,Graphics.FONT_SMALL);
+            label(dc,130,145,d,20,11,202,doseColor(d,tone),true,Graphics.FONT_SMALL);
         }
-        separator(dc,157,true);
+        separator(dc,155,true);
 
         var iob = BoostData.iob(); var tbr = BoostData.tbr(); var isf = BoostData.isf();
         var loopAge = BoostData.loopAgeMin();
         var insulinStale = loopAge < 0 || loopAge > 20;
-        label(dc,62,165,"IOB (U)",11,10,61,CREAM,true,Graphics.FONT_TINY);
-        label(dc,130,165,"TBR (U/h)",11,10,61,CREAM,true,Graphics.FONT_TINY);
-        label(dc,198,165,"ISF",11,10,61,CREAM,true,Graphics.FONT_TINY);
-        label(dc,62,182,value(iob,"%.2f",""),28,13,64,insulinStale ? TITANIUM : iobColor(iob),true,Graphics.FONT_SMALL);
-        label(dc,130,182,value(tbr,"%.2f",""),28,13,64,insulinStale ? TITANIUM : tbrColor(tbr),true,Graphics.FONT_SMALL);
-        label(dc,198,182,value(isf,BoostData.isMmol() ? "%.1f" : "%d",""),28,13,64,insulinStale ? TITANIUM : isfColor(isf),true,Graphics.FONT_SMALL);
+        label(dc,62,163,"IOB (U)",11,10,61,CREAM,true,Graphics.FONT_TINY);
+        label(dc,130,163,"TBR (U/h)",11,10,61,CREAM,true,Graphics.FONT_TINY);
+        label(dc,198,163,"ISF",11,10,61,CREAM,true,Graphics.FONT_TINY);
+        label(dc,62,182,value(iob,"%.2f",""),34,13,62,insulinStale ? TITANIUM : iobColor(iob),true,Graphics.FONT_SMALL);
+        label(dc,130,182,value(tbr,"%.2f",""),34,13,64,insulinStale ? TITANIUM : tbrColor(tbr),true,Graphics.FONT_SMALL);
+        label(dc,198,182,value(isf,BoostData.isMmol() ? "%.1f" : "%d",""),34,13,62,insulinStale ? TITANIUM : isfColor(isf),true,Graphics.FONT_SMALL);
 
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(96,161,96,192);
-        dc.drawLine(164,161,164,192);
-        dc.drawLine(rimScrewX(dc, 5), rimScrewY(dc, 5), 36, 195);
-        dc.drawLine(36,195,224,195);
-        dc.drawLine(224, 195, rimScrewX(dc, 1), rimScrewY(dc, 1));
+        dc.drawLine(96,159,96,196);
+        dc.drawLine(164,159,164,196);
+        dc.drawLine(rimScrewX(dc, 5), rimScrewY(dc, 5), 36, 198);
+        dc.drawLine(36,198,224,198);
+        dc.drawLine(224, 198, rimScrewX(dc, 1), rimScrewY(dc, 1));
         dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(37,194,223,194);
+        dc.drawLine(37,197,223,197);
         rimFastener(dc, rimScrewX(dc, 5), rimScrewY(dc, 5));
         rimFastener(dc, rimScrewX(dc, 1), rimScrewY(dc, 1));
         drawVitals(dc);

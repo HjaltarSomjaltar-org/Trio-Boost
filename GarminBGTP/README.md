@@ -21,3 +21,6 @@ The watch emblem is derived from the exact Trio app icon in iOS commit 0a7c67f68
 v3.1.4 connects all four horizontal rails to the outer screw heads; the two detached center-rail end caps move onto the circular rim. Existing data layout, colors, and typography are unchanged.
 
 v3.1.5 removes the two extra screws introduced in v3.1.4 and connects the lower central separator directly to the existing nine- and three-o'clock rim screws. Exactly twelve regularly spaced rim screws remain; all other layout and data behavior is unchanged.
+
+
+v3.1.6 increases the two Boost rows' measured height from 12 to 16 native pixels, and therapy values from 24 to 28; the lower rail moves three pixels, without changing its existing screw anchors. Full strings remain bounds-checked, with the original no-truncation fallback. Dynamic colors, data transport and dosing are unchanged.
