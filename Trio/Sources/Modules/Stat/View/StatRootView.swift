@@ -512,6 +512,7 @@ struct PrecisionStatsSegments<Selection: Hashable>: View {
     var body: some View {
         if colorScheme == .dark && contrast != .increased && !reduceTransparency {
             HStack(spacing: 3) {
+                PrecisionSelectorFastener()
                 ForEach(options, id: \.self) { option in
                     let selected = selection == option
                     Button {
@@ -524,25 +525,27 @@ struct PrecisionStatsSegments<Selection: Hashable>: View {
                             .foregroundStyle(selected ? Color.black : BlackGoldChrome.text)
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .background {
-                                if selected {
-                                    PrecisionBezel(cut: 6).fill(BlackGoldChrome.buttonMetal)
-                                        .overlay {
-                                            PrecisionBrushedMetal(gold: true)
-                                                .opacity(0.26)
-                                                .clipShape(PrecisionBezel(cut: 6))
-                                                .allowsHitTesting(false)
-                                                .accessibilityHidden(true)
-                                        }
-                                }
+                                PrecisionSelectorFace(selected: selected)
                             }
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? .isSelected : [])
+                    .overlay(alignment: .trailing) {
+                        if let last = options.last, option != last {
+                            Rectangle()
+                                .fill(BlackGoldChrome.champagne.opacity(0.42))
+                                .frame(width: 0.5, height: 23)
+                                .offset(x: 1.5)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
                 }
+                PrecisionSelectorFastener()
             }
             .padding(4)
-            .glassPanel(strokeOpacity: 0.70)
+            .background { PrecisionSelectorRail() }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(label))
         } else {
@@ -553,6 +556,86 @@ struct PrecisionStatsSegments<Selection: Hashable>: View {
             }
             .pickerStyle(.segmented)
         }
+    }
+}
+
+/// Decorative chrome specific to segmented selectors; other BGTP plates are unchanged.
+private struct PrecisionSelectorRail: View {
+    var body: some View {
+        let shape = PrecisionBezel(cut: 10)
+        ZStack {
+            shape.fill(Color(white: 0.025))
+            shape.fill(LinearGradient(
+                colors: [Color(white: 0.10), Color(white: 0.035), Color(white: 0.075)],
+                startPoint: .top, endPoint: .bottom
+            ))
+            PrecisionBrushedMetal()
+                .clipShape(shape)
+            BlackGoldRim(shape: shape, bandWidth: 2.4)
+            shape.inset(by: 3)
+                .strokeBorder(BlackGoldChrome.champagne.opacity(0.42), lineWidth: 0.55)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct PrecisionSelectorFace: View {
+    let selected: Bool
+
+    var body: some View {
+        let shape = PrecisionBezel(cut: 6)
+        ZStack {
+            if selected {
+                shape.fill(LinearGradient(
+                    stops: [
+                        .init(color: BlackGoldChrome.highlight, location: 0),
+                        .init(color: Color(red: 0.88, green: 0.73, blue: 0.42), location: 0.22),
+                        .init(color: Color(red: 0.95, green: 0.82, blue: 0.53), location: 0.52),
+                        .init(color: Color(red: 0.76, green: 0.57, blue: 0.28), location: 1)
+                    ],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ))
+                PrecisionBrushedMetal(gold: true)
+                    .opacity(0.90)
+                    .clipShape(shape)
+                shape.strokeBorder(
+                    LinearGradient(colors: [BlackGoldChrome.highlight, BlackGoldChrome.bronze],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1
+                )
+                shape.inset(by: 1.8)
+                    .strokeBorder(BlackGoldChrome.highlight.opacity(0.58), lineWidth: 0.55)
+            } else {
+                shape.fill(LinearGradient(
+                    colors: [Color(white: 0.105), Color(white: 0.034), Color(white: 0.065)],
+                    startPoint: .top, endPoint: .bottom
+                ))
+                PrecisionBrushedMetal()
+                    .clipShape(shape)
+                shape.strokeBorder(Color.white.opacity(0.09), lineWidth: 0.55)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct PrecisionSelectorFastener: View {
+    var body: some View {
+        Circle()
+            .fill(BlackGoldChrome.buttonMetal)
+            .overlay {
+                Circle().strokeBorder(BlackGoldChrome.highlight.opacity(0.78), lineWidth: 0.45)
+            }
+            .overlay {
+                Capsule().fill(BlackGoldChrome.charcoal)
+                    .frame(width: 3.8, height: 0.8)
+                    .rotationEffect(.degrees(-32))
+            }
+            .frame(width: 6, height: 6)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
