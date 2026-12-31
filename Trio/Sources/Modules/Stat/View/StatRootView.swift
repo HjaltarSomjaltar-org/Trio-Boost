@@ -42,6 +42,8 @@ extension Stat {
                             loopingView
                         case .meals:
                             mealsView
+                        case .activity:
+                            BGTPActivityStatisticsView()
                         }
                     }
                     .padding()

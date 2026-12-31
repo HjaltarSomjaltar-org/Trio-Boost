@@ -12,7 +12,7 @@ import Foundation
 final class GarminActivityStore: @unchecked Sendable {
     static let shared = GarminActivityStore(archiveEnabled: true)
 
-    struct Sample: Codable, Equatable, Hashable {
+    struct Sample: Codable, Equatable, Hashable, Sendable {
         let startMs: Double
         let endMs: Double
         let value: Double
@@ -126,6 +126,9 @@ final class GarminActivityStore: @unchecked Sendable {
         s.steps = Array(Set(s.steps + steps)).filter { $0.endMs > cutoff }.sorted { $0.endMs < $1.endMs }
         save(s)
         archiveChartSamples(s, receivedAtMs: receivedAtMs)
+        if archiveEnabled {
+            BGTPActivityStatisticsArchive.storeGarmin(hr: s.heartRate, steps: s.steps, now: Date(timeIntervalSince1970: receivedAtMs / 1000))
+        }
         return steps
     }
 
@@ -231,6 +234,16 @@ enum BGTPActivityArchive {
     static func read(_ name: String) -> Data? {
         guard let directory = try? directory() else { return nil }
         return try? Data(contentsOf: directory.appendingPathComponent(name))
+    }
+
+    static func prune(prefix: String, beforeDay: Int) {
+        guard let directory = try? directory(),
+              let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        else { return }
+        for file in files where file.lastPathComponent.hasPrefix(prefix) && file.pathExtension == "json" {
+            let suffix = file.deletingPathExtension().lastPathComponent.dropFirst(prefix.count)
+            if let day = Int(suffix), day < beforeDay { try? FileManager.default.removeItem(at: file) }
+        }
     }
 
     static func write(_ data: Data, name: String) {

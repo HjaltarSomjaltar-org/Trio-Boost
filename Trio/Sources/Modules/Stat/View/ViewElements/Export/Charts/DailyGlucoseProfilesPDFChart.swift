@@ -74,7 +74,7 @@ struct DailyGlucoseProfilesPDFChart: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(day, format: .dateTime.day())
                 .font(.system(size: 7, weight: .semibold))
-                .foregroundStyle(isInRange(day) ? Color.black : Color.clear)
+                .foregroundStyle(isInRange(day) ? BlackGoldChrome.text : Color.clear)
 
             if isInRange(day) {
                 trace(profiles[day])
@@ -86,7 +86,7 @@ struct DailyGlucoseProfilesPDFChart: View {
         .frame(height: cellHeight)
         .overlay(
             RoundedRectangle(cornerRadius: 2)
-                .stroke(isInRange(day) ? Color.gray.opacity(0.4) : Color.clear, lineWidth: 0.5)
+                .stroke(isInRange(day) ? BlackGoldChrome.gold.opacity(0.55) : Color.clear, lineWidth: 0.5)
         )
     }
 

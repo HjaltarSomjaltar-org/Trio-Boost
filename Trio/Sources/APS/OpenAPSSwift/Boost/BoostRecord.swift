@@ -445,6 +445,17 @@ final class BoostRecordStore {
         defer { lock.unlock() }
         records[Self.key(deliverAt)] = record
         suspends[Self.key(deliverAt)] = suspend
+        #if !TRIO_ALGORITHM_PACKAGE
+            // Display-only archival. Never reads history back into a dosing decision.
+            if record.mode == BoostMode.active.rawValue, record.isf.activityPct.isFinite {
+                BGTPActivityStatisticsArchive.storeCycle(
+                    date: deliverAt, percent: record.isf.activityPct,
+                    glucose: record.glucose.bg, iob: record.glucose.iobU,
+                    steps60: record.steps?.available == false ? nil : record.steps?.last60,
+                    hasActivitySnapshot: record.steps != nil
+                )
+            }
+        #endif
         if records.count > 24, let oldest = records.keys.min() {
             records[oldest] = nil
             suspends[oldest] = nil

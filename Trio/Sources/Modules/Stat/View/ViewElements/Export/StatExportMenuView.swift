@@ -322,6 +322,8 @@ struct StatExportMenuView: View {
             return Stat.StateModel.LoopingChartType.allCases.map { ($0.displayName, ReportChartType($0)) }
         case .meals:
             return Stat.StateModel.MealChartType.allCases.map { ($0.displayName, ReportChartType($0)) }
+        case .activity:
+            return [(ReportChartType.activityHistory.displayName, .activityHistory)]
         case .therapySettings:
             return ReportChartType.therapySettings.map { ($0.displayName, $0) }
         }
@@ -347,7 +349,7 @@ struct StatExportMenuView: View {
 
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyyMMdd_HHmmss"
-            let fileName = "Trio-Statistics-\(formatter.string(from: Date()))"
+            let fileName = "Trio-Boost-BGTP-Statistics-\(formatter.string(from: Date()))"
 
             let reportPages = plannedPages()
             let hasDailyProfiles = reportPages.contains {
@@ -453,7 +455,7 @@ struct StatExportMenuView: View {
                 showsMetadata: pageNumber == 1,
                 pageNumber: pageNumber,
                 pageCount: pageCount,
-                content: content
+                content: { content().padding(6).bgtpPDFPanel() }
             )
         }
 
@@ -478,6 +480,10 @@ struct StatExportMenuView: View {
         }
 
         switch chartType {
+        case .activityHistory:
+            let report = await BGTPActivityStatistics.load(start: periodStart, end: periodEnd)
+            return AnyView(page { BGTPActivityReportContent(report: report, compact: true) })
+
         case .summary:
             let data = await state.prepareSummaryExportData(for: selectedRange)
             return AnyView(page {
