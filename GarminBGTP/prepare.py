@@ -1,4 +1,5 @@
 """Apply the user's BGTP face and Boost message decoder to the pinned public base."""
+from PIL import Image
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -15,7 +16,7 @@ assert app is not None
 assert app.attrib["id"] == "c87388c1f2c74b3baec0ed1d11af74de"
 # Private BGTP beta has its own identity, accepted by the paired BGTP Trio app.
 app.attrib["id"] = "1345ae6f54834607a16ea6176f40a0a9"
-app.attrib["version"] = "3.1.6"
+app.attrib["version"] = "3.1.7"
 # Only the requested device. Keep the new BGTP UUID stable.
 products = app.find("iq:products", ns)
 assert products is not None
@@ -36,8 +37,23 @@ def replace_once(path, needle, replacement):
 # Use the actual Trio BGTP app icon, pre-rendered to the native Fenix 7 palette.
 drawables = root / "resources/drawables"
 (drawables / "bgtp_emblem.png").write_bytes((overlay / "BgtpEmblem.png").read_bytes())
-replace_once(drawables / "drawables.xml", "</drawables>",
-    '    <bitmap id="BgtpEmblem" filename="bgtp_emblem.png"/>\n</drawables>')
+# Reuse the same image, swapping only warm metal pixels for native MIP shades.
+emblem = Image.open(overlay / "BgtpEmblem.png").convert("RGBA")
+entries = ['    <bitmap id="BgtpEmblem" filename="bgtp_emblem.png"/>']
+for name, tint in (("Platinum", (1.0, 1.0, 1.0)), ("Ice", (0.89, 1.055, 1.15)),
+                   ("Champagne", (1.07, 1.04, 0.97))):
+    image = emblem.copy()
+    pixels = []
+    for r, g, b, a in emblem.getdata():
+        if r >= g >= b and r - b > 25:
+            v = 0.30 * r + 0.59 * g + 0.11 * b
+            r, g, b = [min(255, max(0, round(v * t / 85) * 85)) for t in tint]
+        pixels.append((r, g, b, a))
+    image.putdata(pixels)
+    filename = "bgtp_emblem_" + name.lower() + ".png"
+    image.save(drawables / filename)
+    entries.append(f'    <bitmap id="BgtpEmblem{name}" filename="{filename}"/>')
+replace_once(drawables / "drawables.xml", "</drawables>", "\n".join(entries) + "\n</drawables>")
 
 # Extend the existing phone-push decoding; keep ActivityMonitor and Communications
 # transport exactly as upstream. All values come from the actual Trio payload.
@@ -60,29 +76,27 @@ assert n == 1
 strings.write_text(s)
 print("Prepared fenix7 face; assigned BGTP private beta UUID; preserved HR/steps transmitter.")
 
-# Trio-only settings: expose neutral foreground palette, not AAPS connection options.
+# Theme selector replaces the old foreground-only setting.
 properties = root / "resources/properties.xml"
 s = properties.read_text()
 assert "</properties>" in s
-properties.write_text(s.replace("</properties>", '    <property id="bgtpFontColor" type="number">16777130</property>\n</properties>'))
+properties.write_text(s.replace("</properties>", '    <property id="bgtpTheme" type="number">0</property>\n</properties>'))
 settings = root / "resources/settings/settings.xml"
 settings.write_text("""<settings>
-    <setting propertyKey="@Properties.bgtpFontColor" title="@Strings.BgtpFontColor">
+    <setting propertyKey="@Properties.bgtpTheme" title="@Strings.BgtpTheme">
         <settingConfig type="list">
-            <listEntry value="16777130">@Strings.BgtpChampagne</listEntry>
-            <listEntry value="16777215">@Strings.BgtpWhite</listEntry>
-            <listEntry value="11184810">@Strings.BgtpSilver</listEntry>
-            <listEntry value="16755285">@Strings.BgtpGold</listEntry>
-            <listEntry value="11206655">@Strings.BgtpIce</listEntry>
+            <listEntry value="0">@Strings.BgtpGold</listEntry>
+            <listEntry value="1">@Strings.BgtpPlatinum</listEntry>
+            <listEntry value="2">@Strings.BgtpIce</listEntry>
+            <listEntry value="3">@Strings.BgtpChampagne</listEntry>
         </settingConfig>
     </setting>
 </settings>
 """)
 s = strings.read_text()
-strings.write_text(s.replace("</strings>", """    <string id="BgtpFontColor">Font color</string>
-    <string id="BgtpChampagne">Champagne</string>
-    <string id="BgtpWhite">White</string>
-    <string id="BgtpSilver">Silver</string>
-    <string id="BgtpGold">Gold</string>
-    <string id="BgtpIce">Ice blue</string>
+strings.write_text(s.replace("</strings>", """    <string id="BgtpTheme">Metal finish</string>
+    <string id="BgtpGold">Black Gold Titanium Precision</string>
+    <string id="BgtpPlatinum">Platinum / Graphite</string>
+    <string id="BgtpIce">Titanium / Ice</string>
+    <string id="BgtpChampagne">Silver / Champagne</string>
 </strings>"""))

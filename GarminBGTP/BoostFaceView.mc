@@ -12,10 +12,13 @@ using Toybox.Math;
 // 260x260 fenix7, using the native 64-color MIP palette.
 // Display only: no change to Trio insulin delivery or the upstream activity transmitter.
 class BoostFaceView extends WatchUi.WatchFace {
-    var CREAM = 0xFFFFAA; // user-selected neutral foreground
+    var CREAM = 0xFFFFAA; // decorative neutral foreground
     const TITANIUM = 0xAAAAAA; // approximation of BGTP #C4B89D
-    const GOLD = 0xFFAA55; // warmer native MIP bronze-gold rail
-    const RIM_BRONZE = 0xAA5500; // single muted native bronze hairline
+    var GOLD = 0xFFAA55; // warmer native MIP bronze-gold rail
+    var RIM_BRONZE = 0xAA5500; // single muted native bronze hairline
+    var METAL_HIGHLIGHT = 0xFFFFAA;
+    var SCREW_METAL = 0xFFAA00;
+    var selectedTheme = -1;
     const GREEN = 0x00FF00;
     const AMBER = 0xFFAA00;
     const RED = 0xFF5555;
@@ -28,7 +31,7 @@ class BoostFaceView extends WatchUi.WatchFace {
 
     function initialize() { WatchFace.initialize(); }
     function onLayout(dc as Graphics.Dc) as Void {
-        emblemBitmap = WatchUi.loadResource(Rez.Drawables.BgtpEmblem);
+        applyPalette();
     }
     function onShow() as Void {}
 
@@ -107,11 +110,11 @@ class BoostFaceView extends WatchUi.WatchFace {
     }
     function rimFastener(dc, x, y) as Void {
         dc.setPenWidth(1);
-        dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(SCREW_METAL, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x, y, 4);
         dc.setColor(RIM_BRONZE, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x, y, 3);
-        dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(METAL_HIGHLIGHT, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(x - 2, y - 2, x, y - 3);
         dc.drawLine(x - 3, y - 1, x - 1, y - 1);
         dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
@@ -146,7 +149,7 @@ class BoostFaceView extends WatchUi.WatchFace {
             dc.drawLine(231, y - 3, 244, y - 7);
             dc.drawLine(244, y - 7, rx, ry);
             dc.setPenWidth(1);
-            dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(METAL_HIGHLIGHT, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(37, y - 1, 223, y - 1);
             rimFastener(dc, lx, ly);
             rimFastener(dc, rx, ry);
@@ -160,7 +163,7 @@ class BoostFaceView extends WatchUi.WatchFace {
             dc.drawLine(220, y, 226, y + 4);
             dc.drawLine(226, y + 4, rx, ry);
             dc.setPenWidth(1);
-            dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(METAL_HIGHLIGHT, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(41, y - 1, 219, y - 1);
             rimFastener(dc, lx, ly);
             rimFastener(dc, rx, ry);
@@ -314,7 +317,7 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.drawLine(84,224,176,224);
         dc.drawLine(176,224,184,227);
         dc.drawLine(184, 227, rimScrewX(dc, 2), rimScrewY(dc, 2));
-        dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(METAL_HIGHLIGHT, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(85,225,175,225);
         rimFastener(dc, rimScrewX(dc, 4), rimScrewY(dc, 4));
         rimFastener(dc, rimScrewX(dc, 2), rimScrewY(dc, 2));
@@ -371,9 +374,33 @@ class BoostFaceView extends WatchUi.WatchFace {
         label(dc,190,209,ss,27,12,49,stepsColor,true,Graphics.FONT_TINY);
     }
 
+    // The finish is presentation only. All status and data colors retain their own ramps.
+    function applyPalette() as Void {
+        var finish = Application.Properties.getValue("bgtpTheme");
+        if (finish == null || finish < 0 || finish > 3) { finish = 0; }
+        if (finish == selectedTheme) { return; }
+        selectedTheme = finish;
+        if (finish == 1) {
+            CREAM = 0xFFFFFF; GOLD = 0xAAAAAA; RIM_BRONZE = 0x555555;
+            METAL_HIGHLIGHT = 0xFFFFFF; SCREW_METAL = 0xAAAAAA;
+            emblemBitmap = WatchUi.loadResource(Rez.Drawables.BgtpEmblemPlatinum);
+        } else if (finish == 2) {
+            CREAM = 0xAAFFFF; GOLD = 0xAAAAAA; RIM_BRONZE = 0x555555;
+            METAL_HIGHLIGHT = 0xAAFFFF; SCREW_METAL = 0x55AAAA;
+            emblemBitmap = WatchUi.loadResource(Rez.Drawables.BgtpEmblemIce);
+        } else if (finish == 3) {
+            CREAM = 0xFFFFAA; GOLD = 0xAAAAAA; RIM_BRONZE = 0x555555;
+            METAL_HIGHLIGHT = 0xFFFFFF; SCREW_METAL = 0xFFAA55;
+            emblemBitmap = WatchUi.loadResource(Rez.Drawables.BgtpEmblemChampagne);
+        } else {
+            CREAM = 0xFFFFAA; GOLD = 0xFFAA55; RIM_BRONZE = 0xAA5500;
+            METAL_HIGHLIGHT = 0xFFFFAA; SCREW_METAL = 0xFFAA00;
+            emblemBitmap = WatchUi.loadResource(Rez.Drawables.BgtpEmblem);
+        }
+    }
+
     function onUpdate(dc as Graphics.Dc) as Void {
-        var selected = Application.Properties.getValue("bgtpFontColor");
-        CREAM = selected == null ? 0xFFFFAA : selected;
+        applyPalette();
         dc.setColor(CREAM, BLACK); dc.clear();
         precisionRim(dc);
         // Keep the entire face visible at rest on MIP; no AMOLED-style AOD layout.
@@ -432,7 +459,7 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.drawLine(rimScrewX(dc, 5), rimScrewY(dc, 5), 36, 198);
         dc.drawLine(36,198,224,198);
         dc.drawLine(224, 198, rimScrewX(dc, 1), rimScrewY(dc, 1));
-        dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(METAL_HIGHLIGHT, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(37,197,223,197);
         rimFastener(dc, rimScrewX(dc, 5), rimScrewY(dc, 5));
         rimFastener(dc, rimScrewX(dc, 1), rimScrewY(dc, 1));

@@ -35,6 +35,8 @@ jobs:
         uses: DuckSoft/setup-connectiq-actions@64f7145dcd1087c262d89f5f714fa03af27b3cba
         with:
           sdk-version: '9.2.0'
+      - name: Install image preparation dependency
+        run: python3 -m pip install Pillow==11.3.0
       - name: Apply BGTP face and Trio Boost payload decoder
         run: python3 GarminBGTP/prepare.py boost-base
       - name: Sign and build Fenix 7
