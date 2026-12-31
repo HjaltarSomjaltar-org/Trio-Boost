@@ -49,7 +49,7 @@ struct SummaryPDFContent: View {
         .font(.system(size: 8))
         .padding(7)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color.gray.opacity(0.08)))
+        .background { BlackGoldInstrumentPlate(quiet: true, radius: 8) }
     }
 
     private func metricRow(_ title: String, _ value: String, goal: String? = nil) -> some View {

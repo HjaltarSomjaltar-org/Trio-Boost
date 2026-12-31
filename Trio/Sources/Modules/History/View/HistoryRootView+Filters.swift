@@ -69,11 +69,14 @@ extension History.RootView {
                     showTreatmentTypeFilter = false
                 }
                 .frame(maxWidth: .infinity)
-                .buttonStyle(.borderless)
+                .buttonStyle(PrecisionActionButtonStyle())
             }
             .padding()
             .presentationCompactAdaptation(.popover)
-            .background(Color.chart)
+            .background {
+                if colorScheme == .dark { PrecisionSettingsBackdrop() }
+                else { Color.chart }
+            }
         }
     }
 

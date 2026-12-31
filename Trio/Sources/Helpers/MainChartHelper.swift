@@ -159,7 +159,7 @@ extension MainChartCanvas {
         RuleMark(
             x: .value(
                 "",
-                Date(timeIntervalSince1970: TimeInterval(NSDate().timeIntervalSince1970)),
+                currentTimeMarker,
                 unit: .second
             )
         ).lineStyle(.init(lineWidth: 0.8, dash: [3, 3])).foregroundStyle(Color(.systemGray2).opacity(0.65))
@@ -170,25 +170,9 @@ extension MainChartCanvas {
     /// overlay chart.)
     @ChartContentBuilder func drawThresholdLines() -> some ChartContent {
         if thresholdLines {
-            // TODO: workaround for now: set low value to 55, to have dynamic color shades between 55 and user-set low (approx. 70); same for high glucose
-            let hardCodedLow = Decimal(55)
-            let hardCodedHigh = Decimal(220)
-            let isDynamicColorScheme = glucoseColorScheme == .dynamicColor
-
-            let highColor = isDynamicColorScheme ? DarkFirePalette.glucose(NSDecimalNumber(decimal: highGlucose).doubleValue) : Trio.getDynamicGlucoseColor(
-                glucoseValue: highGlucose,
-                highGlucoseColorValue: isDynamicColorScheme ? hardCodedHigh : highGlucose,
-                lowGlucoseColorValue: isDynamicColorScheme ? hardCodedLow : lowGlucose,
-                targetGlucose: currentGlucoseTarget,
-                glucoseColorScheme: glucoseColorScheme
-            )
-            let lowColor = isDynamicColorScheme ? DarkFirePalette.glucose(NSDecimalNumber(decimal: lowGlucose).doubleValue) : Trio.getDynamicGlucoseColor(
-                glucoseValue: lowGlucose,
-                highGlucoseColorValue: isDynamicColorScheme ? hardCodedHigh : highGlucose,
-                lowGlucoseColorValue: isDynamicColorScheme ? hardCodedLow : lowGlucose,
-                targetGlucose: currentGlucoseTarget,
-                glucoseColorScheme: glucoseColorScheme
-            )
+            // Fixed guide colors distinguish the configured limits from the dynamic BG palette.
+            let highColor = Color(red: 0.96, green: 0.72, blue: 0.25)
+            let lowColor = Color(red: 1.0, green: 0.37, blue: 0.32)
 
             RuleMark(y: .value("High", units == .mgdL ? highGlucose : highGlucose.asMmolL))
                 .foregroundStyle(highColor)
@@ -255,11 +239,11 @@ extension MainChartCanvas {
                 AxisValueLabel(anchor: .top) {
                     Text(date.formatted(.dateTime.weekday(.abbreviated).day(.twoDigits)).uppercased())
                         .font(.footnote).bold()
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(BlackGoldChrome.text)
                 }
             } else {
                 AxisValueLabel(format: .dateTime.hour(.defaultDigits(amPM: .narrow)), anchor: .top)
-                    .font(.footnote).foregroundStyle(Color.primary)
+                    .font(.footnote).foregroundStyle(BlackGoldChrome.text)
             }
         }
     }

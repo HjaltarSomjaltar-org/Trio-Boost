@@ -134,7 +134,7 @@ struct EditTempTargetForm: View {
                             hasChanges = true
                         }
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             Section {
                 // Picker on the right side
@@ -166,7 +166,7 @@ struct EditTempTargetForm: View {
                     )
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             if state.isAdjustSensEnabled(usingTarget: target) {
                 Section(
@@ -225,13 +225,13 @@ struct EditTempTargetForm: View {
                         }
                     }
                 )
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
             }
 
             Section {
                 DatePicker("Start Time", selection: $date, in: Date.now...)
                     .onChange(of: date) { hasChanges = true }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             Section {
                 VStack {
@@ -291,7 +291,7 @@ struct EditTempTargetForm: View {
                         .listRowSeparator(.hidden, edges: .top)
                     }
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             if isEnabled {
                 Section {

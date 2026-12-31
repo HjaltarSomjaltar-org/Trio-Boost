@@ -82,12 +82,7 @@ extension Onboarding {
             NavigationView {
                 ZStack {
                     // Background gradient
-                    LinearGradient(
-                        gradient: Gradient(colors: [Color.bgDarkBlue, Color.bgDarkerDarkBlue]),
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .ignoresSafeArea()
+                    BGTPStartupBackground()
 
                     VStack(spacing: 0) {
                         if (nonInfoOnboardingSteps + [OnboardingStep.overview, OnboardingStep.completed]).contains(currentStep) {
@@ -206,8 +201,8 @@ struct OnboardingProgressBar: View {
                         .font(.subheadline)
                         .fontWeight(.heavy)
                         .frame(width: capsuleSize, height: capsuleSize, alignment: .center)
-                        .background(Color.blue)
-                        .foregroundStyle(Color.bgDarkBlue)
+                        .background(BlackGoldChrome.gold)
+                        .foregroundStyle(Color.black)
                         .clipShape(Capsule())
                     Text(currentChapter.title)
                         .font(.subheadline)
@@ -228,7 +223,7 @@ struct OnboardingProgressBar: View {
 
                         GeometryReader { geo in
                             Rectangle()
-                                .fill(Color.blue)
+                                .fill(BlackGoldChrome.gold)
                                 .frame(
                                     width: geo.size.width * fillFraction(for: step.step, totalSubsteps: step.substeps),
                                     height: 4
@@ -519,7 +514,8 @@ struct OnboardingNavigationButtons: View {
                         Text("Back")
                     }
                     .padding()
-                    .foregroundColor(.primary)
+                    .foregroundStyle(BlackGoldChrome.text)
+                    .background { BlackGoldInstrumentPlate(quiet: false, radius: 12) }
                 }
             }
 
@@ -536,8 +532,9 @@ struct OnboardingNavigationButtons: View {
                     Image(systemName: "chevron.right")
                 }
                 .padding()
-                .foregroundColor(.white)
-                .background(Capsule().fill(!shouldDisableNextButton ? Color.blue : Color(.systemGray)))
+                .foregroundStyle(shouldDisableNextButton ? Color.secondary : BlackGoldChrome.text)
+                .background { BlackGoldInstrumentPlate(quiet: false, radius: 12) }
+                .opacity(shouldDisableNextButton ? 0.55 : 1)
             }
             .disabled(shouldDisableNextButton)
         }

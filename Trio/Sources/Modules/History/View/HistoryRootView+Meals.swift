@@ -4,22 +4,27 @@ import SwiftUI
 extension History.RootView {
     var mealsList: some View {
         List {
-            HStack {
-                Text("Type").foregroundStyle(.secondary)
-                Spacer()
-                filterFutureEntriesButton
-            }
-            if !carbEntryStored.isEmpty {
-                ForEach(carbEntryStored.filter({ !showFutureEntries ? $0.date ?? Date() <= Date() : true })) { item in
-                    mealView(item)
+            Section {
+                HStack {
+                    Text("Type").foregroundStyle(.secondary)
+                    Spacer()
+                    filterFutureEntriesButton
                 }
-            } else {
-                ContentUnavailableView(
-                    String(localized: "No data."),
-                    systemImage: "fork.knife"
-                )
+                if !carbEntryStored.isEmpty {
+                    ForEach(carbEntryStored.filter({ !showFutureEntries ? $0.date ?? Date() <= Date() : true })) { item in
+                        mealView(item)
+                    }
+                } else {
+                    ContentUnavailableView(
+                        String(localized: "No data."),
+                        systemImage: "fork.knife"
+                    )
+                }
             }
-        }.listRowBackground(Color.chart)
+            .listRowBackground(PrecisionListRowPlate())
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 7, leading: 24, bottom: 7, trailing: 24))
+        }
     }
 
     @ViewBuilder func mealView(_ meal: CarbEntryStored) -> some View {

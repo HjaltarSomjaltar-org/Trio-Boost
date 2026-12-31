@@ -104,7 +104,7 @@ struct SendReportView: View {
                     Text("Sending Report")
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
     }
 
@@ -130,7 +130,7 @@ struct SendReportView: View {
                 Text("\(draft.description.unicodeScalars.count) of \(ReportDraft.maxDescriptionLength) characters")
             }
         )
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 
     private var logsSection: some View {
@@ -143,7 +143,7 @@ struct SendReportView: View {
                 Text("Includes glucose, insulin, carbs and your settings. Passwords and serial numbers are removed.")
             }
         )
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 
     private var alsoSentSection: some View {
@@ -163,7 +163,7 @@ struct SendReportView: View {
                 )
             }
         )
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 
     private var screenshotsSection: some View {
@@ -196,7 +196,7 @@ struct SendReportView: View {
             header: { Text("Screenshots") },
             footer: { Text("Up to \(Self.maxScreenshots) screenshots or photos.") }
         )
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 
     private var contactSection: some View {
@@ -228,7 +228,7 @@ struct SendReportView: View {
                 }
             }
         )
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 
     private var appVersion: String {

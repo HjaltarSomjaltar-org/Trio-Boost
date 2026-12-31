@@ -26,7 +26,7 @@ struct LiveActivitySimpleWidgetConfiguration: BaseView {
                 previewCard
             } header: {
                 Text("Preview")
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             Section {
                 Picker(selection: $state.simpleFontSize) {
@@ -40,7 +40,7 @@ struct LiveActivitySimpleWidgetConfiguration: BaseView {
                 hintRow
             } header: {
                 Text("Glucose Reading Font")
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
         }
         .listSectionSpacing(sectionSpacing)
         .sheet(isPresented: $shouldDisplayHintFont) {

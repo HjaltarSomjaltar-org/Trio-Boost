@@ -186,6 +186,10 @@ extension UserInterfaceSettings {
                     }
                 ).settingsSearchTarget(label: String(localized: "Show X-Axis Grid Lines"))
 
+                Section {
+                    Toggle("Show Glucose Peaks", isOn: $state.showGlucosePeaks)
+                }.settingsSearchTarget(label: String(localized: "Show Glucose Peaks"))
+
                 SettingInputSection(
                     decimalValue: $decimalPlaceholder,
                     booleanValue: $state.rulerMarks,
@@ -710,8 +714,15 @@ extension UserInterfaceSettings {
                     sheetTitle: String(localized: "Help", comment: "Help sheet title")
                 )
             }
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
             .scrollContentBackground(.hidden)
-            .background(appState.trioBackgroundColor(for: colorScheme))
+            .background {
+                if colorScheme == .dark {
+                    PrecisionSettingsBackdrop()
+                } else {
+                    appState.trioBackgroundColor(for: colorScheme)
+                }
+            }
             .onAppear(perform: configureView)
             .navigationBarTitle("User Interface")
             .navigationBarTitleDisplayMode(.automatic)

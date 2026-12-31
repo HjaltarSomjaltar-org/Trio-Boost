@@ -104,29 +104,57 @@ private struct DevelopmentBranchWarning: ViewModifier {
             .onChange(of: alerter.isPresented, initial: true) { _, isRequested in
                 isPresented = isRequested
             }
-            .alert(
-                Text(
-                    "Hey Trioneer, watch out!",
-                    comment: "Title of the warning shown on builds that are not from the main branch"
-                ),
-                isPresented: $isPresented
-            ) {
-                Button(String(
-                    localized: "I'm a Tester",
-                    comment: "Button that dismisses the non-release build warning"
-                )) {
-                    alerter.acknowledge()
+            .fullScreenCover(isPresented: $isPresented) {
+                ZStack {
+                    BGTPStartupBackground()
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.largeTitle)
+                                .foregroundStyle(Color.orange)
+                                .accessibilityHidden(true)
+                            Text(
+                                "Hey Trioneer, watch out!",
+                                comment: "Title of the warning shown on builds that are not from the main branch"
+                            )
+                            .font(.title2.bold())
+                            .accessibilityAddTraits(.isHeader)
+                            Text(alerter.message)
+                                .font(.body)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button {
+                                alerter.acknowledge()
+                            } label: {
+                                Text(String(
+                                    localized: "I'm a Tester",
+                                    comment: "Button that dismisses the non-release build warning"
+                                ))
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(PrecisionActionButtonStyle())
+                            Button {
+                                alerter.acknowledge()
+                                UIApplication.shared.open(DevelopmentBranchAlerter.returnToReleaseURL)
+                            } label: {
+                                Text(String(
+                                    localized: "How to Return to Main",
+                                    comment: "Button on the non-release build warning that opens documentation about returning to main"
+                                ))
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(PrecisionActionButtonStyle())
+                        }
+                        .foregroundStyle(BlackGoldChrome.text)
+                        .padding(22)
+                        .background { BlackGoldInstrumentPlate(quiet: false, radius: 16, primaryFrame: true) }
+                        .frame(maxWidth: 430)
+                        .padding(20)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .defaultScrollAnchor(.center)
                 }
-
-                Button(String(
-                    localized: "How to Return to Main",
-                    comment: "Button on the non-release build warning that opens documentation about returning to main"
-                )) {
-                    alerter.acknowledge()
-                    UIApplication.shared.open(DevelopmentBranchAlerter.returnToReleaseURL)
-                }
-            } message: {
-                Text(alerter.message)
+                .environment(\.colorScheme, .dark)
+                .interactiveDismissDisabled(true)
             }
     }
 }

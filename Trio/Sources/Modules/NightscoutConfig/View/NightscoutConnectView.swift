@@ -67,7 +67,7 @@ struct NightscoutConnectView: View {
                         .tint(Color.loopRed)
                     }
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
 
             if state.isConnectedToNS {
                 Section {

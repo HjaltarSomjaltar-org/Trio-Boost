@@ -20,19 +20,26 @@ struct ServicesView: BaseView {
     var body: some View {
         Form {
             Section(
-                header: Text("Connected Services"),
+                header: Text("Connected Services").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("Nightscout").navigationLink(to: .nighscoutConfig, from: self)
-                    Text("Tidepool").navigationLink(to: .tidepoolConfig, from: self)
+                    PrecisionMenuLabel(title: Text("Nightscout"), screen: .nighscoutConfig).navigationLink(to: .nighscoutConfig, from: self)
+                    PrecisionMenuLabel(title: Text("Tidepool"), screen: .tidepoolConfig).navigationLink(to: .tidepoolConfig, from: self)
                     if HKHealthStore.isHealthDataAvailable() {
-                        Text("Apple Health").navigationLink(to: .healthkit, from: self)
+                        PrecisionMenuLabel(title: Text("Apple Health"), screen: .healthkit).navigationLink(to: .healthkit, from: self)
                     }
                 }
             )
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
+        .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark {
+                PrecisionSettingsBackdrop()
+            } else {
+                appState.trioBackgroundColor(for: colorScheme)
+            }
+        }
         .navigationTitle("Services")
         .navigationBarTitleDisplayMode(.automatic)
     }

@@ -30,39 +30,14 @@ public func getDynamicGlucoseColor(
     }
 }
 
-// Dynamic color - Define the hue values for the key points
-// We'll shift color gradually one glucose point at a time
-// We'll shift through the rainbow colors of ROY-G-BIV from low to high
-// Start at red for lowGlucose, green for targetGlucose, and violet for highGlucose
+// BGTP display gradient: fixed at pure green at 100 mg/dL; independent of dosing target.
 public func calculateHueBasedGlucoseColor(
     glucoseValue: Decimal,
     highGlucose: Decimal,
     lowGlucose: Decimal,
     targetGlucose: Decimal
 ) -> Color {
-    let redHue: CGFloat = 0.0 / 360.0 // 0 degrees
-    let greenHue: CGFloat = 120.0 / 360.0 // 120 degrees
-    let purpleHue: CGFloat = 270.0 / 360.0 // 270 degrees
-
-    // Calculate the hue based on the bgLevel
-    var hue: CGFloat
-    if glucoseValue <= lowGlucose {
-        hue = redHue
-    } else if glucoseValue >= highGlucose {
-        hue = purpleHue
-    } else if glucoseValue <= targetGlucose {
-        // Interpolate between red and green
-        let ratio = CGFloat(truncating: (glucoseValue - lowGlucose) / (targetGlucose - lowGlucose) as NSNumber)
-
-        hue = redHue + ratio * (greenHue - redHue)
-    } else {
-        // Interpolate between green and purple
-        let ratio = CGFloat(truncating: (glucoseValue - targetGlucose) / (highGlucose - targetGlucose) as NSNumber)
-        hue = greenHue + ratio * (purpleHue - greenHue)
-    }
-    // Return the color with full saturation and brightness
-    let color = Color(hue: hue, saturation: 0.6, brightness: 0.9)
-    return color
+    DarkFirePalette.glucose(Double(truncating: glucoseValue as NSNumber))
 }
 
 // Discrete band colors sampled from the dynamic gradient above
@@ -182,24 +157,25 @@ enum DarkFirePalette {
     }
 
     private static let glucoseStops: [(Double, Double, Double, Double)] = [
-        (40, 255, 0, 0),
-        (50, 255, 35, 15),
-        (54, 255, 55, 20),
-        (60, 255, 95, 0),
-        (65, 255, 135, 0),
-        (70, 255, 174, 35),
-        (80, 190, 205, 40),
-        (90, 65, 215, 65),
-        (120, 85, 225, 75),
-        (150, 170, 215, 30),
-        (180, 255, 190, 0),
-        (250, 255, 100, 0),
-        (300, 255, 40, 20),
-        (400, 220, 20, 20)
+        (40, 255, 65, 56),
+        (54, 255, 85, 48),
+        (70, 255, 145, 35),
+        (80, 225, 205, 35),
+        (90, 155, 238, 45),
+        (100, 0, 255, 0),
+        (120, 44, 235, 100),
+        (140, 28, 220, 160),
+        (160, 28, 203, 212),
+        (180, 40, 175, 250),
+        (220, 66, 130, 255),
+        (260, 88, 102, 246),
+        (300, 125, 110, 255),
+        (350, 120, 96, 240),
+        (400, 112, 80, 232)
     ]
 
     static func glucose(_ value: Double, readoutIn scheme: ColorScheme? = nil) -> Color {
-        interpolate(value, stops: glucoseStops, readoutIn: scheme)
+        interpolate(value, stops: glucoseStops, readoutIn: scheme == .light ? .light : nil)
     }
 
     // Preserve V5 hues, adapting only numerical readouts for adequate

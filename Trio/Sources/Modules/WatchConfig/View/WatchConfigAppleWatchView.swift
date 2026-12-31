@@ -145,10 +145,10 @@ struct WatchConfigAppleWatchView: BaseView {
 
     private func stepRow(_ label: LocalizedStringKey, _ steps: Int?) -> some View {
         HStack {
-            Text(label)
+            Text(label).foregroundStyle(BlackGoldChrome.steps)
             Spacer()
             if let steps {
-                Text("\(steps)")
+                Text("\(steps)").foregroundStyle(BlackGoldChrome.steps)
             } else {
                 Text("--").foregroundStyle(.secondary)
             }
@@ -345,7 +345,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         }
                         .foregroundStyle(Color.accentColor)
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(PrecisionSettingsRow())
 
                 Section(
                     footer: Text(
@@ -354,7 +354,7 @@ struct WatchConfigAppleWatchView: BaseView {
                     content: {
                         Toggle("Upload Watch Readings to Nightscout", isOn: $state.uploadWatchReadingsToNightscout)
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(PrecisionSettingsRow())
             }
 
             SettingInputSection(
@@ -435,7 +435,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         )
                         .font(.footnote)
                         .foregroundStyle(.orange)
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(PrecisionSettingsRow())
                 }
 
                 Section(
@@ -447,10 +447,10 @@ struct WatchConfigAppleWatchView: BaseView {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
                             VStack(spacing: 8) {
                                 HStack {
-                                    Text("Heart Rate")
+                                    Text("Heart Rate").foregroundStyle(BlackGoldChrome.heartRate)
                                     Spacer()
                                     if let heartRate = state.latestHeartRate {
-                                        Text("\(Int(heartRate.bpm.rounded())) bpm")
+                                        Text("\(Int(heartRate.bpm.rounded())) bpm").foregroundStyle(BlackGoldChrome.heartRate)
                                     } else {
                                         Text("No data").foregroundStyle(.secondary)
                                     }
@@ -464,9 +464,9 @@ struct WatchConfigAppleWatchView: BaseView {
                                 stepRow("Steps (last 30 min)", recent?.last30Minutes)
                                 stepRow("Steps (last 60 min)", recent?.last60Minutes)
                                 HStack {
-                                    Text("Steps (today)")
+                                    Text("Steps (today)").foregroundStyle(BlackGoldChrome.steps)
                                     Spacer()
-                                    Text("\(state.stepsToday)")
+                                    Text("\(state.stepsToday)").foregroundStyle(BlackGoldChrome.steps)
                                 }
                                 ageRow(state.lastStepUpdate, now: context.date)
                             }
@@ -483,7 +483,7 @@ struct WatchConfigAppleWatchView: BaseView {
                             }
                         }
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(PrecisionSettingsRow())
             }
 
             Section(
@@ -502,7 +502,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         )
                     }
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
 
             Section {
                 VStack {
@@ -517,7 +517,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         hint: Self.smallLineHint
                     )
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             Section {
                 VStack {
@@ -538,7 +538,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         hint: Self.markStaleAfterHint
                     )
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             Section {
                 VStack {
@@ -553,13 +553,13 @@ struct WatchConfigAppleWatchView: BaseView {
                         hint: Self.colorModeHint
                     )
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             Section {
                 NavigationLink("Complication Previews") {
                     WatchComplicationPreviewsView(preview: previewState)
                 }.foregroundStyle(Color.accentColor)
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             Section(
                 header: Text("Contact Image"),
@@ -579,7 +579,7 @@ struct WatchConfigAppleWatchView: BaseView {
                         }
                     }
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
         }
         .listSectionSpacing(sectionSpacing)
         .contentMargins(.bottom, 40, for: .scrollContent)
@@ -633,7 +633,7 @@ private struct WatchComplicationPreviewsView: View {
                         .padding(.vertical, 4)
                     }
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
         }
         .navigationTitle("Complication Previews")
         .navigationBarTitleDisplayMode(.inline)

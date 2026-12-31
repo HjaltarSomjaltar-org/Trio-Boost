@@ -6,6 +6,8 @@ import WidgetKit
 struct LiveActivityView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.isWatchOS) var isWatchOS
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var context: ActivityViewContext<LiveActivityAttributes>
 
@@ -15,6 +17,10 @@ struct LiveActivityView: View {
 
     private var glucoseColor: Color {
         context.state.glucoseColor
+    }
+
+    private var champagneText: Color {
+        Color.bgtpNeutralText
     }
 
     private var precisionGold: Color {
@@ -40,11 +46,20 @@ struct LiveActivityView: View {
                     .minimumScaleFactor(0.65)
             }
             .foregroundStyle(precisionGold)
-            if let boost = context.state.boost {
-                LiveActivityBoostView(boost: boost, precisionCompact: true)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var precisionBoostMessage: some View {
+        if let boost = context.state.boost {
+            LiveActivityBoostView(boost: boost, twoLinePrecision: true)
+        }
+    }
+
+    @ViewBuilder private var precisionSingleLineBoostMessage: some View {
+        if let boost = context.state.boost {
+            LiveActivityBoostView(boost: boost, singleLinePrecision: true)
+        }
     }
 
     private var precisionDivider: some View {
@@ -53,7 +68,7 @@ struct LiveActivityView: View {
             .accessibilityHidden(true)
     }
 
-    private func precisionHeader(font: Font) -> some View {
+    private func precisionHeader(font: Font, compact: Bool = false) -> some View {
         HStack(spacing: 6) {
             precisionBrand
                 .frame(minWidth: 105, maxWidth: .infinity, alignment: .leading)
@@ -68,36 +83,46 @@ struct LiveActivityView: View {
                         .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.65))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text(context.state.unit)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.secondary)
+                    if !compact {
+                        Text(context.state.unit)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 VStack(spacing: 1) {
                     if !context.isStale, let trend = context.state.direction {
                         Text(trend)
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.system(size: 19, weight: .semibold))
                             .foregroundStyle(glucoseColor)
                             .lineLimit(1).minimumScaleFactor(0.55)
                     }
                     LiveActivityGlucoseDeltaLabelView(context: context, glucoseColor: glucoseColor)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .lineLimit(1).minimumScaleFactor(0.65)
                 }
             }
-            .frame(minWidth: 92, maxWidth: 125)
+            .frame(minWidth: 96, maxWidth: 130)
             .layoutPriority(1)
             precisionDivider
             VStack(spacing: 2) {
+                if compact {
+                    Text(context.state.unit)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(champagneText)
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                }
                 if let date = context.state.date {
                     Text(date, style: .timer)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(context.isStale ? Color.secondary : Color.primary)
+                        .foregroundStyle(context.isStale ? Color.secondary : champagneText)
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
-                    Text("Age")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(.secondary)
+                    if !compact {
+                        Text("Age")
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     Text("–").foregroundStyle(.secondary)
                 }
@@ -112,7 +137,7 @@ struct LiveActivityView: View {
                 let value = NSDecimalNumber(decimal: context.state.detailedViewState.iob).doubleValue
                 let color = context.isStale ? Color.secondary : DarkFireLiveActivityPalette.iob(value)
                 Image(systemName: "syringe.fill").foregroundStyle(color).accessibilityHidden(true)
-                Text("IOB").foregroundStyle(.primary)
+                Text("IOB").foregroundStyle(champagneText)
                 Text(value.formatted(.number.precision(.fractionLength(1...2))) + " U")
                     .foregroundStyle(color)
                     .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
@@ -145,52 +170,174 @@ struct LiveActivityView: View {
             && items.allSatisfy { ordinarySlots.contains($0) }
     }
 
-    var body: some View {
-        if isWatchOS, context.state.useDetailedViewWatchOS {
-            VStack {
-                HStack {
-                    LiveActivityBGLabelWatchView(context: context, glucoseColor: glucoseColor)
-                    Spacer()
-                    LiveActivityIOBLabelWatchView(context: context, additionalState: context.state.detailedViewState)
-                    Spacer()
-                    LiveActivityUpdatedLabelView(context: context, isDetailedLayout: true)
-                }
-                LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
-                    .frame(maxWidth: UIScreen.main.bounds.width * 0.9)
+    // The small ActivityFamily is shared by CarPlay and the Apple Watch Smart Stack.
+    // Keep the existing glucose, insulin and timestamp semantics and fit the chart
+    // to the available host width rather than to the iPhone's screen width.
+    private var precisionSmallHeader: some View {
+        HStack(spacing: 3) {
+            Text(context.state.bg)
+                .font(.system(size: 23, weight: .heavy))
+                .monospacedDigit()
+                .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
+                .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.65))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if let trend = context.state.direction {
+                Text(trend)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
-            .addLiveActivityModifiers(isWatchOS: true)
+            Text(context.state.change)
+                .font(.system(size: 15, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(context.isStale ? Color.secondary : glucoseColor)
+                .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Spacer(minLength: 4)
+            LiveActivityUpdatedLabelView(context: context, isDetailedLayout: true)
+        }
+        .lineLimit(1)
+        .layoutPriority(2)
+    }
+
+    private var precisionSmallMetrics: some View {
+        // CarPlay / small ActivityFamily: compact secondary metrics leave the chart more room.
+        HStack(spacing: 4) {
+            HStack(spacing: 2) {
+                Text("IOB")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color.bgtpNeutralText)
+                LiveActivityIOBLabelWatchView(context: context, additionalState: context.state.detailedViewState, compact: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Rectangle()
+                .fill(Color(red: 0.79, green: 0.61, blue: 0.26).opacity(0.75))
+                .frame(width: 0.8, height: 9)
+                .accessibilityHidden(true)
+            LiveActivityTBRLabelView(context: context, inline: true, compact: true)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .layoutPriority(2)
+    }
+
+    @ViewBuilder private var precisionSmallBoostMessage: some View {
+        // Use the very same phase and dose strings as the ordinary Live Activity.
+        // Never show a stale recommendation, or a clipped dose/limit message.
+        if !context.isStale, let boost = context.state.boost {
+            ViewThatFits(in: .horizontal) {
+                LiveActivityBoostView(boost: boost, smallPresentation: true)
+                    .fixedSize(horizontal: true, vertical: false)
+                LiveActivityBoostView(boost: boost, smallPresentation: true, phaseOnly: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
+        }
+    }
+
+    private func precisionSmallCard<Content: View>(_ content: Content) -> some View {
+        content
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(Color(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255))
+            .background(Color.black)
+            .overlay {
+                let shape = RoundedRectangle(cornerRadius: 10)
+                ZStack {
+                    shape.strokeBorder(
+                        LinearGradient(stops: [
+                            .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0),
+                            .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.18),
+                            .init(color: Color(red: 0.99, green: 0.92, blue: 0.71), location: 0.29),
+                            .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0.40),
+                            .init(color: Color(red: 0.92, green: 0.73, blue: 0.30), location: 0.62),
+                            .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.75),
+                            .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 1)
+                        ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 1.8
+                    )
+                    if contrast != .increased && !reduceTransparency {
+                        PrecisionActivityBrushedGold()
+                            .mask { shape.strokeBorder(Color.white, lineWidth: 1.8) }
+                    }
+                    shape.inset(by: 1.3)
+                        .strokeBorder(Color(red: 0.97, green: 0.88, blue: 0.59).opacity(0.7), lineWidth: 0.45)
+                }
+                .padding(1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+            .environment(\.colorScheme, .dark)
+            .privacySensitive()
+            .activityBackgroundTint(.black)
+    }
+
+    var body: some View {
+        if isWatchOS, context.state.isInitialState {
+            precisionSmallCard(
+                Text("Live Activity Expired. Open Trio to Refresh")
+                    .font(.callout.weight(.semibold))
+                    .minimumScaleFactor(0.65)
+            )
+        } else if isWatchOS, context.state.useDetailedViewWatchOS {
+            precisionSmallCard(
+                VStack(spacing: 1) {
+                    precisionSmallHeader
+                    precisionSmallMetrics
+                    precisionSmallBoostMessage
+                    LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 20, maxHeight: .infinity)
+                }
+            )
 
         } else if isWatchOS {
-            HStack {
-                LiveActivityBGLabelLargeView(
-                    context: context,
-                    glucoseColor: glucoseColor
-                )
-                Spacer()
-                VStack {
-                    LiveActivityGlucoseDeltaLabelView(
-                        context: context,
-                        glucoseColor: .primary
-                    )
-                    LiveActivityUpdatedLabelView(context: context, isDetailedLayout: false)
+            precisionSmallCard(
+                VStack(spacing: 2) {
+                    HStack {
+                        LiveActivityBGLabelLargeView(
+                            context: context,
+                            glucoseColor: glucoseColor
+                        )
+                        Spacer()
+                        VStack {
+                            LiveActivityGlucoseDeltaLabelView(
+                                context: context,
+                                glucoseColor: .primary
+                            )
+                            LiveActivityUpdatedLabelView(context: context, isDetailedLayout: false)
+                        }
+                    }
+                    precisionSmallBoostMessage
                 }
-            }
-            .addLiveActivityModifiers(isWatchOS: true)
+            )
 
         } else if context.state.isInitialState {
             Text("Live Activity Expired. Open Trio to Refresh")
                 .minimumScaleFactor(0.5)
                 .addLiveActivityModifiers(isWatchOS: false)
         } else if context.state.useDetailedViewIOS {
-            VStack(spacing: 4) {
+            VStack(spacing: 1) {
                 let widgetItems = context.state.detailedViewState.widgetItems.filter { $0 != .wideContinuation }
 
                 if precisionDefaultOrder {
-                    precisionHeader(font: .system(size: 35, weight: .bold, design: .default))
+                    precisionHeader(font: .system(size: 28, weight: .bold, design: .default), compact: true)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(3)
+                    precisionSingleLineBoostMessage
+                        .layoutPriority(2)
                     Rectangle().fill(precisionGold.opacity(0.6)).frame(height: 0.8).accessibilityHidden(true)
                     precisionMetricRail
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(2)
                 } else {
                     precisionBrand
+                    precisionSingleLineBoostMessage
                     HStack {
                     if widgetItems.contains(where: { $0 != .empty }) {
                         ForEach(
@@ -303,8 +450,11 @@ struct LiveActivityView: View {
                     .frame(height: 1)
                     .accessibilityHidden(true)
                 LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
-                    .frame(maxWidth: UIScreen.main.bounds.width * 0.9)
-                    .frame(height: precisionDefaultOrder ? 72 : (context.state.boost == nil ? 80 : 62))
+                    .frame(maxWidth: .infinity)
+                    // Fill the available height after the compact, single-line header.
+                    // The host controls the final widget height; do not cap the plot at 78 pt.
+                    .frame(minHeight: 0, idealHeight: 88, maxHeight: .infinity)
+                    .layoutPriority(1)
                     .overlay(alignment: .topLeading) {
                         HStack(spacing: 4) {
                             if context.state.detailedViewState.isOverrideActive {
@@ -333,7 +483,8 @@ struct LiveActivityView: View {
                     }
 
             }
-            .addLiveActivityModifiers(isWatchOS: false, verticalPadding: 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .addLiveActivityModifiers(isWatchOS: false, verticalPadding: 4)
         } else {
             let simpleViewStyle = context.state.simpleViewStyle
 
@@ -343,6 +494,7 @@ struct LiveActivityView: View {
                 } else {
                     VStack(spacing: 4) {
                         precisionHeader(font: simpleViewStyle.glucoseFont)
+                        precisionBoostMessage
                         Rectangle().fill(precisionGold.opacity(0.6)).frame(height: 0.8).accessibilityHidden(true)
                         precisionMetricRail
                     }
@@ -382,12 +534,33 @@ struct LiveActivityExpandedBottomView: View {
             Text("Live Activity Expired. Open Trio to Refresh").minimumScaleFactor(0.01)
         } else {
             VStack(spacing: 4) {
+                if let boost = context.state.boost {
+                    LiveActivityBoostView(boost: boost, twoLinePrecision: true)
+                }
+                HStack(spacing: 8) {
+                    HStack(spacing: 3) {
+                        let value = NSDecimalNumber(decimal: context.state.detailedViewState.iob).doubleValue
+                        let color = context.isStale ? Color.secondary : DarkFireLiveActivityPalette.iob(value)
+                        Image(systemName: "syringe.fill").foregroundStyle(color).accessibilityHidden(true)
+                        Text("IOB").foregroundStyle(Color.bgtpNeutralText)
+                        Text(value.formatted(.number.precision(.fractionLength(1...2))) + " U")
+                            .foregroundStyle(color)
+                            .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity)
+                    Rectangle().fill(Color(red: 0.92, green: 0.73, blue: 0.30).opacity(0.55))
+                        .frame(width: 0.7, height: 13).accessibilityHidden(true)
+                    LiveActivityTBRLabelView(context: context, inline: true, compact: true)
+                        .frame(maxWidth: .infinity)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
                 if context.state.useDetailedViewIOS {
                     LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
                         .addIsWatchOS()
-                }
-                if let boost = context.state.boost {
-                    LiveActivityBoostView(boost: boost)
+                        .frame(height: 40)
                 }
             }
         }
@@ -411,6 +584,8 @@ struct LiveActivityCompactLeadingView: View {
 
     var body: some View {
         LiveActivityBGAndTrendView(context: context, size: .compact, glucoseColor: glucoseColor)
+            .fontWeight(.semibold)
+            .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
     }
@@ -422,6 +597,8 @@ struct LiveActivityCompactTrailingView: View {
 
     var body: some View {
         LiveActivityGlucoseDeltaLabelView(context: context, glucoseColor: glucoseColor).padding(.trailing, 4)
+            .fontWeight(.semibold)
+            .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
     }

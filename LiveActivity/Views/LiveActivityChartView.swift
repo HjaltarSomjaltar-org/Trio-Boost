@@ -20,6 +20,7 @@ struct LiveActivityChartView: View {
 
     var context: ActivityViewContext<LiveActivityAttributes>
     var additionalState: LiveActivityAttributes.ContentAdditionalState
+    var showPeakLabels = false
 
     var body: some View {
         let state = context.state
@@ -60,26 +61,9 @@ struct LiveActivityChartView: View {
             return max(baseEnd, predictionEnd)
         }()
 
-        // TODO: workaround for now: set low value to 55, to have dynamic color shades between 55 and user-set low (approx. 70); same for high glucose
-        let hardCodedLow = isMgdL ? Decimal(55) : 55.asMmolL
-        let hardCodedHigh = isMgdL ? Decimal(220) : 220.asMmolL
-        let hasStaticColorScheme = context.state.glucoseColorScheme == "staticColor"
-
-        let highColor = Color.getDynamicGlucoseColor(
-            glucoseValue: yAxisRuleMarkMax,
-            highGlucoseColorValue: !hasStaticColorScheme ? hardCodedHigh : yAxisRuleMarkMax,
-            lowGlucoseColorValue: !hasStaticColorScheme ? hardCodedLow : yAxisRuleMarkMin,
-            targetGlucose: target,
-            glucoseColorScheme: context.state.glucoseColorScheme
-        )
-
-        let lowColor = Color.getDynamicGlucoseColor(
-            glucoseValue: yAxisRuleMarkMin,
-            highGlucoseColorValue: !hasStaticColorScheme ? hardCodedHigh : yAxisRuleMarkMax,
-            lowGlucoseColorValue: !hasStaticColorScheme ? hardCodedLow : yAxisRuleMarkMin,
-            targetGlucose: target,
-            glucoseColorScheme: context.state.glucoseColorScheme
-        )
+        // Match the fixed limit guides in the main chart, independently of BG colors.
+        let highColor = Color(red: 0.96, green: 0.72, blue: 0.25)
+        let lowColor = Color(red: 1.0, green: 0.37, blue: 0.32)
 
         Chart {
             if !isWatchOS {
@@ -124,7 +108,7 @@ struct LiveActivityChartView: View {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                 AxisGridLine(stroke: .init(lineWidth: 0.65, dash: [2, 3]))
                     .foregroundStyle(Color.white.opacity(colorScheme == .light ? 1 : 0.5))
-                AxisValueLabel().foregroundStyle(.primary).font(.system(size: 10))
+                AxisValueLabel().foregroundStyle(Color.bgtpNeutralText).font(.system(size: 10))
             }
         }
         .chartYScale(domain: state.unit == "mg/dL" ? minValue ... maxValue : minValue.asMmolL ... maxValue.asMmolL)
@@ -138,6 +122,18 @@ struct LiveActivityChartView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .chartXScale(domain: startDate ... endDate)
+        .chartOverlay { proxy in
+            if showPeakLabels && !isWatchOS {
+                GeometryReader { geometry in
+                    if let frame = proxy.plotFrame {
+                        let bounds = geometry[frame]
+                        peakLabels(proxy: proxy, bounds: bounds, start: startDate, end: endDate, isMgdL: isMgdL)
+                    }
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .chartXAxis {
             AxisMarks(position: .automatic, values: .automatic(desiredCount: 4)) { _ in
                 AxisGridLine(stroke: .init(lineWidth: 0.65, dash: [2, 3]))
@@ -145,6 +141,102 @@ struct LiveActivityChartView: View {
                 if !isWatchOS {
                     AxisValueLabel(format: .dateTime.hour()).font(.system(size: 10))
                 }
+            }
+        }
+    }
+
+    // Historical extrema only; use the same ±2 hour window and gap guard as Home.
+    // The overlay never contributes to chart scale or forecast data.
+    private struct PeakBadge: Identifiable {
+        let id: Date
+        let point: CGPoint
+        let rect: CGRect
+        let label: String
+        let color: Color
+    }
+
+    private func peakLabels(proxy: ChartProxy, bounds: CGRect, start: Date, end: Date, isMgdL: Bool) -> some View {
+        let points = additionalState.chart.filter { $0.value > 0 && $0.date >= start && $0.date <= end }
+            .sorted { $0.date < $1.date }
+        var badges: [PeakBadge] = []
+        if points.count >= 3, bounds.width > 40, bounds.height > 20 {
+            let anchors: [CGPoint] = points.compactMap { item in
+                guard let x = proxy.position(forX: item.date),
+                      let y = proxy.position(forY: isMgdL ? item.value : item.value.asMmolL)
+                else { return nil }
+                return CGPoint(x: bounds.minX + x, y: bounds.minY + y)
+            }
+            for index in 1..<(points.count - 1) {
+                let item = points[index]
+                guard item.date.timeIntervalSince(points[index - 1].date) <= 900,
+                      points[index + 1].date.timeIntervalSince(item.date) <= 900 else { continue }
+                let nearby = points.filter { abs($0.date.timeIntervalSince(item.date)) <= 7200 }
+                guard let highest = nearby.map(\.value).max(),
+                      let lowest = nearby.map(\.value).min(), highest > lowest else { continue }
+                let isMax = item.value == highest
+                guard isMax || item.value == lowest,
+                      nearby.last(where: { $0.value == item.value })?.date == item.date,
+                      let x = proxy.position(forX: item.date),
+                      let y = proxy.position(forY: isMgdL ? item.value : item.value.asMmolL) else { continue }
+                let point = CGPoint(x: bounds.minX + x, y: bounds.minY + y)
+                guard bounds.contains(point) else { continue }
+                let label = (isMgdL ? item.value : item.value.asMmolL)
+                    .formatted(.number.precision(.fractionLength(isMgdL ? 0 : 1)))
+                let width = max(CGFloat(label.count) * 5 + 9, 24)
+                let height: CGFloat = 14
+                let color = context.state.glucoseColorScheme == "staticColor"
+                    ? Color.getDynamicGlucoseColor(glucoseValue: item.value,
+                        highGlucoseColorValue: context.state.highGlucose,
+                        lowGlucoseColorValue: context.state.lowGlucose,
+                        targetGlucose: context.state.target,
+                        glucoseColorScheme: context.state.glucoseColorScheme)
+                    : Color.redObsidianGlucose(item.value)
+                let centerX = min(max(point.x, bounds.minX + width / 2 + 1), bounds.maxX - width / 2 - 1)
+                let offsets: [CGFloat] = isMax ? [-13, 13, -22, 22] : [13, -13, 22, -22]
+                for offset in offsets {
+                    let rect = CGRect(x: centerX - width / 2, y: point.y + offset - height / 2, width: width, height: height)
+                    guard bounds.insetBy(dx: 1, dy: 1).contains(rect),
+                          !badges.contains(where: { $0.rect.insetBy(dx: -3, dy: -2).intersects(rect) }),
+                          !anchors.contains(where: { rect.insetBy(dx: -2, dy: -2).contains($0) }) else { continue }
+                    badges.append(PeakBadge(id: item.date, point: point, rect: rect, label: label, color: color))
+                    break
+                }
+                if badges.count >= 4 { break }
+            }
+        }
+        let gold = Color(red: 0.87, green: 0.69, blue: 0.36)
+        return ZStack {
+            ForEach(badges) { badge in
+                Path { path in
+                    path.move(to: badge.point)
+                    path.addLine(to: CGPoint(x: badge.rect.midX,
+                                             y: badge.rect.midY < badge.point.y ? badge.rect.maxY : badge.rect.minY))
+                }
+                .stroke(gold.opacity(0.75), lineWidth: 0.6)
+                Text(badge.label)
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(badge.color)
+                    .frame(width: badge.rect.width, height: badge.rect.height)
+                    .background { PeakBadgeBezel().fill(Color.black) }
+                    .overlay { PeakBadgeBezel().stroke(gold, lineWidth: 0.8) }
+                    .position(x: badge.rect.midX, y: badge.rect.midY)
+            }
+        }
+    }
+
+    private struct PeakBadgeBezel: Shape {
+        func path(in rect: CGRect) -> Path {
+            let cut: CGFloat = 3
+            return Path { p in
+                p.move(to: CGPoint(x: rect.minX + cut, y: rect.minY))
+                p.addLine(to: CGPoint(x: rect.maxX - cut, y: rect.minY))
+                p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + cut))
+                p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - cut))
+                p.addLine(to: CGPoint(x: rect.maxX - cut, y: rect.maxY))
+                p.addLine(to: CGPoint(x: rect.minX + cut, y: rect.maxY))
+                p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - cut))
+                p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + cut))
+                p.closeSubpath()
             }
         }
     }

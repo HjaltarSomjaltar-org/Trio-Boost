@@ -45,7 +45,7 @@ enum StatPDFExporter {
             let renderer = ImageRenderer(
                 content: page
                     .frame(width: pageSize.width, height: pageSize.height)
-                    .environment(\.colorScheme, .light)
+                    .environment(\.colorScheme, .dark)
             )
             renderer.proposedSize = ProposedViewSize(pageSize)
 

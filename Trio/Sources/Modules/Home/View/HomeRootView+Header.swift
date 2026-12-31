@@ -179,6 +179,7 @@ extension Home.RootView {
                         .fontWeight(.bold)
                         .monospacedDigit()
                 }
+                .foregroundStyle(DarkFirePalette.glucose(Double(eventualBG), readoutIn: colorScheme))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Eventual glucose"))
                 .accessibilityValue(Text(

@@ -60,7 +60,7 @@ extension NightscoutConfig {
                             NavigationLink("Upload", destination: NightscoutUploadView(state: state))
                             NavigationLink("Fetch", destination: NightscoutFetchView(state: state))
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(PrecisionSettingsRow())
 
                     Section(
                         content:
@@ -121,7 +121,7 @@ extension NightscoutConfig {
                                 }.padding(.top)
                             }.padding(.vertical)
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(PrecisionSettingsRow())
                 }
                 .listSectionSpacing(sectionSpacing)
             }

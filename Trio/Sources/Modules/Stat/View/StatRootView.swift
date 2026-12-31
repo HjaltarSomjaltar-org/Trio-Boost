@@ -27,12 +27,8 @@ extension Stat {
 
         var body: some View {
             VStack {
-                Picker("View", selection: $selectedView) {
-                    ForEach(StateModel.StatisticViewType.allCases) { viewType in
-                        Text(viewType.displayName).tag(viewType)
-                    }
-                }
-                .pickerStyle(.segmented)
+                PrecisionStatsSegments("View", selection: $selectedView,
+                                       options: StateModel.StatisticViewType.allCases, title: { $0.displayName })
                 .padding(.horizontal)
 
                 ScrollView {
@@ -46,12 +42,20 @@ extension Stat {
                             loopingView
                         case .meals:
                             mealsView
+                        case .activity:
+                            BGTPActivityStatisticsView()
                         }
                     }
                     .padding()
                 }
             }
-            .background(appState.trioBackgroundColor(for: colorScheme))
+            .background {
+                if colorScheme == .dark {
+                    PrecisionSettingsBackdrop()
+                } else {
+                    appState.trioBackgroundColor(for: colorScheme)
+                }
+            }
             // Dense charts and stat grids shatter at accessibility sizes; cap tighter than the global bound.
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .onAppear(perform: configureView)
@@ -61,12 +65,14 @@ extension Stat {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(action: state.hideModal) {
                         Text("Close")
-                            .foregroundColor(.tabBar)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(BlackGoldChrome.text)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: { showExportMenu = true }) {
                         Image(systemName: "square.and.arrow.up")
+                            .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
                     }
                 }
             }
@@ -81,6 +87,7 @@ extension Stat {
             HStack {
                 Text("Chart Type")
                     .font(.headline)
+                    .foregroundStyle(BlackGoldChrome.text)
 
                 Spacer()
 
@@ -90,6 +97,7 @@ extension Stat {
                     }
                 }
                 .pickerStyle(.menu)
+                .tint(Color.tabBar)
                 .onChange(of: state.selectedGlucoseChartType) { _, newValue in
                     // If switching to daily chart and day/today is selected, switch to week
                     if newValue == .percentileByDay || newValue == .distributionByDay,
@@ -98,14 +106,13 @@ extension Stat {
                         state.selectedIntervalForGlucoseStats = .week
                     }
                 }
-            }.padding(.horizontal)
-
-            Picker("Duration", selection: $state.selectedIntervalForGlucoseStats) {
-                ForEach(intervalOptions, id: \.self) { timeInterval in
-                    Text(timeInterval.displayName)
-                }
             }
-            .pickerStyle(.segmented)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassPanel(strokeOpacity: 0.70)
+
+            PrecisionStatsSegments("Duration", selection: $state.selectedIntervalForGlucoseStats,
+                                   options: intervalOptions, title: { $0.displayName })
 
             if state.glucoseFromPersistence.isEmpty {
                 ContentUnavailableView(
@@ -258,6 +265,7 @@ extension Stat {
             HStack {
                 Text("Chart Type")
                     .font(.headline)
+                    .foregroundStyle(BlackGoldChrome.text)
 
                 Spacer()
 
@@ -266,14 +274,14 @@ extension Stat {
                         Text(type.displayName)
                     }
                 }.pickerStyle(.menu)
-            }.padding(.horizontal)
-
-            Picker("Duration", selection: $state.selectedIntervalForInsulinStats) {
-                ForEach(StateModel.StatsTimeInterval.allCases) { timeInterval in
-                    Text(timeInterval.displayName).tag(timeInterval)
-                }
+                .tint(Color.tabBar)
             }
-            .pickerStyle(.segmented)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassPanel(strokeOpacity: 0.70)
+
+            PrecisionStatsSegments("Duration", selection: $state.selectedIntervalForInsulinStats,
+                                   options: StateModel.StatsTimeInterval.allCases, title: { $0.displayName })
 
             StatCard {
                 switch state.selectedInsulinChartType {
@@ -328,6 +336,7 @@ extension Stat {
             HStack {
                 Text("Chart Type")
                     .font(.headline)
+                    .foregroundStyle(BlackGoldChrome.text)
 
                 Spacer()
 
@@ -336,14 +345,14 @@ extension Stat {
                         Text(type.displayName)
                     }
                 }.pickerStyle(.menu)
-            }.padding(.horizontal)
-
-            Picker("Duration", selection: $state.selectedIntervalForLoopStats) {
-                ForEach(StateModel.StatsTimeIntervalWithToday.allCases, id: \.self) { interval in
-                    Text(interval.displayName)
-                }
+                .tint(Color.tabBar)
             }
-            .pickerStyle(.segmented)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassPanel(strokeOpacity: 0.70)
+
+            PrecisionStatsSegments("Duration", selection: $state.selectedIntervalForLoopStats,
+                                   options: StateModel.StatsTimeIntervalWithToday.allCases, title: { $0.displayName })
 
             StatCard {
                 switch state.selectedLoopingChartType {
@@ -392,6 +401,7 @@ extension Stat {
             HStack {
                 Text("Chart Type")
                     .font(.headline)
+                    .foregroundStyle(BlackGoldChrome.text)
 
                 Spacer()
 
@@ -400,14 +410,14 @@ extension Stat {
                         Text(type.displayName)
                     }
                 }.pickerStyle(.menu)
-            }.padding(.horizontal)
-
-            Picker("Duration", selection: $state.selectedIntervalForMealStats) {
-                ForEach(StateModel.StatsTimeInterval.allCases, id: \.self) { timeInterval in
-                    Text(timeInterval.displayName)
-                }
+                .tint(Color.tabBar)
             }
-            .pickerStyle(.segmented)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassPanel(strokeOpacity: 0.70)
+
+            PrecisionStatsSegments("Duration", selection: $state.selectedIntervalForMealStats,
+                                   options: StateModel.StatsTimeInterval.allCases, title: { $0.displayName })
 
             StatCard {
                 switch state.selectedMealChartType {
@@ -455,17 +465,121 @@ extension Stat {
 
 struct StatCard<Content: View>: View {
     let content: Content
+    @Environment(\.colorScheme) private var colorScheme
 
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
     var body: some View {
-        content
-            .padding()
-            .background(
-                RoundedRectangle(cornerRadius: Stat.RootView.Constants.cornerRadius)
-                    .fill(Color.secondary.opacity(Stat.RootView.Constants.backgroundOpacity))
-            )
+        if colorScheme == .dark {
+            content
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassPanel(strokeOpacity: 0.70, strokeWidth: 1)
+        } else {
+            content
+                .padding()
+                .background(
+                    RoundedRectangle(cornerRadius: Stat.RootView.Constants.cornerRadius)
+                        .fill(Color.secondary.opacity(Stat.RootView.Constants.backgroundOpacity))
+                )
+        }
+    }
+}
+
+
+/// BGTP segmented selector. Keep native Picker behavior for light mode and
+/// accessibility contrast/transparency preferences.
+struct PrecisionStatsSegments<Selection: Hashable>: View {
+    let label: LocalizedStringKey
+    @Binding var selection: Selection
+    let options: [Selection]
+    let title: (Selection) -> String
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    init(_ label: LocalizedStringKey, selection: Binding<Selection>, options: [Selection],
+         title: @escaping (Selection) -> String) {
+        self.label = label
+        _selection = selection
+        self.options = options
+        self.title = title
+    }
+
+    var body: some View {
+        if colorScheme == .dark && contrast != .increased && !reduceTransparency {
+            HStack(spacing: 3) {
+                ForEach(options, id: \.self) { option in
+                    let selected = selection == option
+                    Button {
+                        selection = option
+                    } label: {
+                        Text(title(option))
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                            .foregroundStyle(selected ? Color.black : BlackGoldChrome.text)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background {
+                                if selected {
+                                    PrecisionBezel(cut: 6).fill(BlackGoldChrome.buttonMetal)
+                                        .overlay {
+                                            PrecisionBrushedMetal(gold: true)
+                                                .opacity(0.26)
+                                                .clipShape(PrecisionBezel(cut: 6))
+                                                .allowsHitTesting(false)
+                                                .accessibilityHidden(true)
+                                        }
+                                }
+                            }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            .padding(4)
+            .glassPanel(strokeOpacity: 0.70)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(label))
+        } else {
+            Picker(label, selection: $selection) {
+                ForEach(options, id: \.self) { option in
+                    Text(title(option)).tag(option)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+}
+
+/// Detail popovers retain their semantic series outline but use BGTP's
+/// graphite/metal surface rather than the old navy rounded card.
+struct PrecisionStatPopoverBackground: View {
+    let seriesColor: Color
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if colorScheme == .dark {
+            BlackGoldInstrumentPlate(quiet: false, radius: 10)
+                .overlay {
+                    PrecisionBezel(cut: 8).inset(by: 3)
+                        .strokeBorder(seriesColor.opacity(0.85), lineWidth: 1)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else {
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color.white.opacity(0.95))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 4).stroke(seriesColor, lineWidth: 2)
+                }
+                .shadow(color: Color.secondary, radius: 2)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }

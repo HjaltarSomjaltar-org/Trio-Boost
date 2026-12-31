@@ -6,6 +6,7 @@ import Swinject
 struct TagCloudView: View {
     var tags: [String]
     var shouldParseToMmolL: Bool
+    var lowGlucose: Decimal? = nil
 
     @Environment(\.colorScheme) var colorScheme
 
@@ -19,50 +20,56 @@ struct TagCloudView: View {
     }
 
     private func drawTag(for textTag: String, isMmolL: Bool) -> some View {
-        var colorOfTag: Color {
-            switch textTag {
-            case textTag where textTag.contains("SMB Delivery Ratio:"):
-                return .uam
-            case textTag where textTag.contains("Bolus"),
-                 textTag where textTag.contains("Swift Oref"): // FIXME: remove this before feat/dev-oref-swift is merged to dev
-                return .green
-            case textTag where textTag.contains("TDD:"),
-                 textTag where textTag.contains("tdd_factor"),
-                 textTag where textTag.contains("Sigmoid function"),
-                 textTag where textTag.contains("Logarithmic formula"),
-                 textTag where textTag.contains("AF:"),
-                 textTag where textTag.contains("Autosens/Dynamic Limit:"),
-                 textTag where textTag.contains("Dynamic ISF/CR"),
-                 textTag where textTag.contains("Basal ratio"),
-                 textTag where textTag.contains("SMB Ratio"):
-                return .zt
-            case textTag where textTag.contains("Middleware:"):
-                return .red
-            case textTag where textTag.contains("SMB Ratio"):
-                return .orange
-            case textTag where textTag.contains("Smoothing: On"):
-                return .gray
-            default:
-                return .insulin
-            }
-        }
-
         let formattedTextTag = formatGlucoseTags(textTag, isMmolL: isMmolL)
+        let warning = textTag.contains("Middleware:") || isLowPrediction(textTag)
+        let textColor: Color = warning ? .loopRed : BlackGoldChrome.text
 
-        return ZStack {
-            Text(formattedTextTag)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .background(colorOfTag.opacity(colorScheme == .dark ? 0.15 : 0.25))
-                .foregroundColor(colorOfTag)
-                .clipShape(Capsule())
-                .overlay(
-                    Capsule()
-                        .stroke(colorOfTag.opacity(0.4), lineWidth: 2)
-                )
-        }
+        return Text(formattedTextTag)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(textColor)
+            .padding(.horizontal, 17)
+            .padding(.vertical, 8)
+            .background {
+                BlackGoldInstrumentPlate(radius: 12)
+            }
+            .overlay {
+                if colorScheme == .dark {
+                    HStack {
+                        fastener
+                        Spacer(minLength: 0)
+                        fastener
+                    }
+                    .padding(.horizontal, 6)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
+    }
+
+    private var fastener: some View {
+        Circle()
+            .fill(BlackGoldChrome.buttonMetal)
+            .overlay {
+                Capsule()
+                    .fill(BlackGoldChrome.charcoal)
+                    .frame(width: 3, height: 0.7)
+                    .rotationEffect(.degrees(-40))
+            }
+            .frame(width: 5, height: 5)
+    }
+
+    // Display-only emphasis using the app's existing low glucose threshold.
+    // Read the original mg/dL tag before the existing unit formatter runs.
+    private func isLowPrediction(_ tag: String) -> Bool {
+        guard let lowGlucose,
+              let regex = try? NSRegularExpression(
+                  pattern: #"^(?:minPredBG|minGuardBG|IOBpredBG|COBpredBG|UAMpredBG)\s*:?\s*(-?\d+(?:\.\d+)?)"#
+              ),
+              let match = regex.firstMatch(in: tag, range: NSRange(tag.startIndex..., in: tag)),
+              let range = Range(match.range(at: 1), in: tag),
+              let value = Decimal(string: String(tag[range]), locale: Locale(identifier: "en_US_POSIX"))
+        else { return false }
+        return value < lowGlucose
     }
 
     /**

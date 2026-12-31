@@ -58,6 +58,8 @@ enum GarminWatchface: String, JSON, CaseIterable, Identifiable, Codable, Hashabl
     /// The Boost BG-ring face (tim2000s/BoostGarmin, built with monkey-trio.jungle). Reads Trio's
     /// state push and sends heart rate and steps back for Boost (testing branch).
     case boost
+    /// Private Black Gold Titanium Precision Connect IQ beta; independent of the original Boost face.
+    case bgtpGarmin
 
     var displayName: String {
         switch self {
@@ -69,6 +71,8 @@ enum GarminWatchface: String, JSON, CaseIterable, Identifiable, Codable, Hashabl
             return String(localized: "Complication", comment: "")
         case .boost:
             return String(localized: "Boost", comment: "")
+        case .bgtpGarmin:
+            return "BGTP Garmin"
         }
     }
 
@@ -87,7 +91,14 @@ enum GarminWatchface: String, JSON, CaseIterable, Identifiable, Codable, Hashabl
             return UUID(uuidString: "0986fd19-604b-4bcb-a931-6f8621738682") // ConnectIQ live build
         case .boost:
             return UUID(uuidString: "c87388c1-f2c7-4b3b-aec0-ed1d11af74de") // BoostGarmin manifest id, sideloaded
+        case .bgtpGarmin:
+            return UUID(uuidString: "1345ae6f-5483-4607-a16e-a6176f40a0a9") // BGTP private beta manifest id
         }
+    }
+
+    /// Both explicitly registered Boost watchfaces use the same activity wire format.
+    static func acceptsBoostActivity(from appUUID: UUID) -> Bool {
+        appUUID == boost.watchfaceUUID || appUUID == bgtpGarmin.watchfaceUUID
     }
 }
 

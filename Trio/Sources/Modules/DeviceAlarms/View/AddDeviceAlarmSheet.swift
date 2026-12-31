@@ -34,7 +34,7 @@ struct AddDeviceAlarmSheet: View {
                             }
                         }
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(PrecisionSettingsRow())
             }
             .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
             .navigationTitle("Add Variant")

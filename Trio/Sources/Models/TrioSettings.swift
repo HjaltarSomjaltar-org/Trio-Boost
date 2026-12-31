@@ -59,6 +59,7 @@ struct TrioSettings: JSON, Equatable, Encodable {
     var insulinConcentration: Decimal = 1
     var showCobIobChart: Bool = true
     var rulerMarks: Bool = true
+    var showGlucosePeaks: Bool = true
     var bolusDisplayThreshold: BolusDisplayThreshold = .allUnits
     var forecastDisplayType: ForecastDisplayType = .cone
     var maxCarbs: Decimal = 250
@@ -314,6 +315,10 @@ extension TrioSettings: Decodable {
 
         if let insulinConcentration = try? container.decode(Decimal.self, forKey: .insulinConcentration) {
             settings.insulinConcentration = insulinConcentration
+        }
+
+        if let showGlucosePeaks = try? container.decode(Bool.self, forKey: .showGlucosePeaks) {
+            settings.showGlucosePeaks = showGlucosePeaks
         }
 
         if let rulerMarks = try? container.decode(Bool.self, forKey: .rulerMarks) {

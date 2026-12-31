@@ -26,9 +26,16 @@ struct LoopStatusView: View {
                             .bold()
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .foregroundColor(statusBadgeTextColor)
-                            .background(statusBadgeColor)
-                            .clipShape(Capsule())
+                            .foregroundColor(colorScheme == .dark
+                                ? (statusBadgeColor == .secondary ? BlackGoldChrome.text : statusBadgeColor)
+                                : statusBadgeTextColor)
+                            .background {
+                                if colorScheme == .dark {
+                                    PrecisionStatusPlate(color: statusBadgeColor)
+                                } else {
+                                    PrecisionBezel(cut: 8).fill(statusBadgeColor)
+                                }
+                            }
 
                         Label(state.dosingMode.displayName, systemImage: state.dosingMode.icon)
                             .font(.subheadline)
@@ -84,13 +91,20 @@ struct LoopStatusView: View {
 
                     // Heart rate and steps as Boost last read them (refreshed every few minutes, stale after 30).
                     if let snap = BoostActivityStore.shared.snapshot, snap.isFresh(at: Date()) {
-                        Text("Heart Rate and Steps").bold().padding(.top)
+                        (
+                            Text("Heart Rate").foregroundColor(BlackGoldChrome.heartRate)
+                                + Text(" and ").foregroundColor(BlackGoldChrome.text)
+                                + Text("Steps").foregroundColor(BlackGoldChrome.steps)
+                        )
+                        .bold()
+                        .padding(.top)
                         ForEach(
                             snap.displayLines(activityPct: record?.isf.activityPct, dosing: record?.mode == "active"),
                             id: \.self
                         ) { line in
                             Text(line)
                                 .font(.subheadline)
+                                .foregroundStyle(activityLineColor(line))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -109,7 +123,8 @@ struct LoopStatusView: View {
 
                     TagCloudView(
                         tags: getComputedTags(determination),
-                        shouldParseToMmolL: state.units == .mmolL
+                        shouldParseToMmolL: state.units == .mmolL,
+                        lowGlucose: state.lowGlucose
                     )
 
                     Text("Current Algorithm Reasoning").bold().padding(.top)
@@ -136,9 +151,10 @@ struct LoopStatusView: View {
                 } label: {
                     Text("Got it!").bold().frame(maxWidth: .infinity, minHeight: 30, alignment: .center)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(PrecisionActionButtonStyle())
                 .padding(.top)
             }
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
             .padding(.vertical)
             .padding(.horizontal, 20)
             .ignoresSafeArea(edges: .top)
@@ -159,6 +175,7 @@ struct LoopStatusView: View {
             }
             .sheet(isPresented: $isHelpSheetPresented) {
                 LoopStatusHelpView(state: state, helpSheetDetent: $helpSheetDetent, isHelpSheetPresented: $isHelpSheetPresented)
+                    .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
             }
         }
         .onAppear {
@@ -172,8 +189,19 @@ struct LoopStatusView: View {
         .onPreferenceChange(ContentSizeKey.self) { newSize in
             sheetContentHeight = newSize.height
         }
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark { PrecisionSettingsBackdrop() }
+            else { appState.trioBackgroundColor(for: colorScheme) }
+        }
         .scrollContentBackground(.hidden)
+    }
+
+    // Color the two measured quantities; mixed activity classification and
+    // insulin effect remain neutral, and actual warning styles are unchanged.
+    private func activityLineColor(_ line: String) -> Color {
+        if line.hasPrefix("Heart rate:") { return BlackGoldChrome.heartRate }
+        if line.hasPrefix("Steps:") { return BlackGoldChrome.steps }
+        return BlackGoldChrome.text
     }
 
     /// What the active mode did with this determination. Closed loop needs no caveat.

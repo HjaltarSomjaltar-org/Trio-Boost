@@ -72,7 +72,7 @@ struct AddOverrideForm: View {
                     TextField("(Optional)", text: $state.overrideName).multilineTextAlignment(.trailing)
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section(footer: state.percentageDescription(state.overridePercentage)) {
                 // Percentage Picker
@@ -152,7 +152,7 @@ struct AddOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section {
                 Toggle(isOn: $state.shouldOverrideTarget) {
@@ -185,7 +185,7 @@ struct AddOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section {
                 // Picker for ISF/CR settings
@@ -262,7 +262,7 @@ struct AddOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             if !state.smbIsOff {
                 Section {
@@ -320,7 +320,7 @@ struct AddOverrideForm: View {
                         }
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
             }
 
             Section {
@@ -367,7 +367,7 @@ struct AddOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
     }
 

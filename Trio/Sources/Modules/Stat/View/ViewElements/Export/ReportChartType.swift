@@ -14,6 +14,7 @@ enum ReportChartType: String, Codable, CaseIterable, Identifiable {
     case insulinBolusDistribution
     case loopingPerformance
     case mealsTotalMeals
+    case activityHistory
     case therapyBasalRates
     case therapyGlucoseTargets
     case therapyCarbRatios
@@ -102,6 +103,8 @@ enum ReportChartType: String, Codable, CaseIterable, Identifiable {
             return .looping
         case .mealsTotalMeals:
             return .meals
+        case .activityHistory:
+            return .activity
         case .therapyBasalRates,
              .therapyCarbRatios,
              .therapyGlucoseTargets,
@@ -135,6 +138,8 @@ enum ReportChartType: String, Codable, CaseIterable, Identifiable {
             return Stat.StateModel.LoopingChartType.loopingPerformance.displayName
         case .mealsTotalMeals:
             return Stat.StateModel.MealChartType.totalMeals.displayName
+        case .activityHistory:
+            return String(localized: "Heart Rate, Steps & Boost Impact")
         case .therapyBasalRates:
             return String(localized: "Basal Rates")
         case .therapyGlucoseTargets:
@@ -154,10 +159,11 @@ enum ReportCategory: Hashable, Identifiable {
     case meals
     case insulin
     case looping
+    case activity
     case therapySettings
 
     /// Export menu order, which is also the PDF page order.
-    static let exportOrder: [Self] = [.summary, .glucose, .meals, .insulin, .looping, .therapySettings]
+    static let exportOrder: [Self] = [.summary, .glucose, .meals, .insulin, .looping, .activity, .therapySettings]
 
     var id: Self { self }
 
@@ -175,6 +181,8 @@ enum ReportCategory: Hashable, Identifiable {
             return Stat.StateModel.StatisticViewType.insulin.displayName
         case .looping:
             return Stat.StateModel.StatisticViewType.looping.displayName
+        case .activity:
+            return String(localized: "Activity")
         case .therapySettings:
             return String(localized: "Therapy Settings")
         }

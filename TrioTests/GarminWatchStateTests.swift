@@ -89,6 +89,21 @@ struct GarminWatchStateTests {
         #expect(Set([original, copy]).count == 1)
     }
 
+    @Test("BGTP scheduled Therapy reference is optional and independent of computed ISF")
+    func therapyISFPayload() throws {
+        var original = GarminWatchState()
+        original.isf = 85
+        var state = original
+        state.therapyISF = 120.5
+        let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(state)) as? [String: Any])
+        #expect(json["isf"] as? Int == 85)
+        #expect(json["therapyISF"] as? Double == 120.5)
+        #expect(state != original)
+        #expect(Set([state, original]).count == 2)
+        let missing = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(original)) as? [String: Any])
+        #expect(missing["therapyISF"] == nil)
+    }
+
     @Test("Garmin history retains its original payload format")
     func historicalPayload() throws {
         var current = GarminWatchState()
@@ -133,5 +148,19 @@ struct GarminWatchStateTests {
         #expect(GarminWatchface.trio.watchfaceUUID != expected)
         #expect(GarminWatchface.swissalpine.watchfaceUUID != expected)
         #expect(GarminWatchface.complication.watchfaceUUID != expected)
+        #expect(GarminWatchface.bgtpGarmin.watchfaceUUID != expected)
+    }
+
+    @Test("BGTP private beta has its own identity and accepts the original Boost activity payload")
+    func bgtpGarminWatchfaceIdentity() throws {
+        let beta = try #require(UUID(uuidString: "1345ae6f-5483-4607-a16e-a6176f40a0a9"))
+        let original = try #require(GarminWatchface.boost.watchfaceUUID)
+        #expect(GarminWatchface.bgtpGarmin.watchfaceUUID == beta)
+        #expect(GarminWatchface.bgtpGarmin.rawValue == "bgtpGarmin")
+        #expect(Set(GarminWatchface.allCases.compactMap(\.watchfaceUUID)).count == GarminWatchface.allCases.count)
+        #expect(GarminWatchface.acceptsBoostActivity(from: beta))
+        #expect(GarminWatchface.acceptsBoostActivity(from: original))
+        let other = try #require(GarminWatchface.trio.watchfaceUUID)
+        #expect(!GarminWatchface.acceptsBoostActivity(from: other))
     }
 }

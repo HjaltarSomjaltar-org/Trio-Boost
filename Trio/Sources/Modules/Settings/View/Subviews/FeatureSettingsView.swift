@@ -19,34 +19,34 @@ struct FeatureSettingsView: BaseView {
     var body: some View {
         Form {
             Section(
-                header: Text("Trio Features"),
+                header: Text("Trio Features").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("Treatments").navigationLink(to: .treatmentsSettings, from: self)
-                    Text("Shortcuts").navigationLink(to: .shortcutsConfig, from: self)
-                    Text("Remote Control").navigationLink(to: .remoteControlConfig, from: self)
+                    PrecisionMenuLabel(title: Text("Treatments"), screen: .treatmentsSettings).navigationLink(to: .treatmentsSettings, from: self)
+                    PrecisionMenuLabel(title: Text("Shortcuts"), screen: .shortcutsConfig).navigationLink(to: .shortcutsConfig, from: self)
+                    PrecisionMenuLabel(title: Text("Remote Control"), screen: .remoteControlConfig).navigationLink(to: .remoteControlConfig, from: self)
                 }
             )
             .listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Trio Personalization"),
+                header: Text("Trio Personalization").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("User Interface").navigationLink(to: .userInterfaceSettings, from: self)
-                    Text("App Icons").navigationLink(to: .iconConfig, from: self)
+                    PrecisionMenuLabel(title: Text("User Interface"), screen: .userInterfaceSettings).navigationLink(to: .userInterfaceSettings, from: self)
+                    PrecisionMenuLabel(title: Text("App Icons"), screen: .iconConfig).navigationLink(to: .iconConfig, from: self)
                 }
             )
             .listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Anonymized Data Sharing"),
+                header: Text("Anonymized Data Sharing").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("App Diagnostics").navigationLink(to: .appDiagnostics, from: self)
+                    PrecisionMenuLabel(title: Text("App Diagnostics"), screen: .appDiagnostics).navigationLink(to: .appDiagnostics, from: self)
                 }
             )
             .listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Boost (V6)"),
+                header: Text("Boost (V6)").foregroundStyle(BlackGoldChrome.mutedText),
                 footer: Text(
                     "Off: stock Trio only. Shadow: runs the Boost V6 engine and logs what it would dose (in the determination reason) without changing dosing. Active: Boost V6 drives the SMB."
                 ),
@@ -63,7 +63,7 @@ struct FeatureSettingsView: BaseView {
             if state.boostMode != .off {
                 // Essentials at top level — mirrors the AAPS Boost V6 screen. Everything else is
                 // auto-configured/learned and lives under "Advanced Boost Settings" below.
-                Section(header: Text("Boost V6 Tuning")) {
+                Section(header: Text("Boost V6 Tuning").foregroundStyle(BlackGoldChrome.mutedText)) {
                     BoostSliderRow(
                         title: "Aggression", info: BoostSettingInfo.aggression,
                         value: $state.boostV5Aggression, range: 0.7 ... 1.6, step: 0.05
@@ -84,7 +84,7 @@ struct FeatureSettingsView: BaseView {
                 .listRowBackground(PrecisionSettingsRow())
 
                 Section(
-                    header: Text("Boost Night Mode"),
+                    header: Text("Boost Night Mode").foregroundStyle(BlackGoldChrome.mutedText),
                     footer: Text("Timing and gating options are under Advanced.")
                 ) {
                     BoostToggleRow(
@@ -112,6 +112,7 @@ struct FeatureSettingsView: BaseView {
             }
         }
         .contentMargins(.bottom, 20, for: .scrollContent)
+        .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
         .scrollContentBackground(.hidden)
         .background {
             if colorScheme == .dark {
@@ -145,7 +146,7 @@ private struct BoostAdvancedSettingsView: View {
     var body: some View {
         Form {
             Section(
-                header: Text("Auto-config"),
+                header: Text("Auto-config").foregroundStyle(BlackGoldChrome.mutedText),
                 footer: Text(BoostSettingInfo.runAutoConfig)
             ) {
                 Button("Run auto-config now") { showAutoConfig = true }
@@ -161,7 +162,7 @@ private struct BoostAdvancedSettingsView: View {
             .listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Latest Boost cycle"),
+                header: Text("Latest Boost cycle").foregroundStyle(BlackGoldChrome.mutedText),
                 footer: Text(
                     latestCycle.map { "Loop at \($0.at.formatted(date: .omitted, time: .shortened))" }
                         ?? "No Boost cycle since Trio started, or none in the last 30 minutes."
@@ -180,7 +181,7 @@ private struct BoostAdvancedSettingsView: View {
                 }
             }
 
-            Section(header: Text("Standard dose sizing (no meal confirmed)")) {
+            Section(header: Text("Standard dose sizing (no meal confirmed)").foregroundStyle(BlackGoldChrome.mutedText)) {
                 BoostSliderRow(
                     title: "Standard dose cap (U)", info: BoostSettingInfo.boostBolus,
                     value: $state.boostBolus, range: 0.1 ... 10, step: 0.1
@@ -196,7 +197,7 @@ private struct BoostAdvancedSettingsView: View {
             }
             .listRowBackground(PrecisionSettingsRow())
 
-            Section(header: Text("Dosing (advanced)")) {
+            Section(header: Text("Dosing (advanced)").foregroundStyle(BlackGoldChrome.mutedText)) {
                 BoostSliderRow(
                     title: "Sensitivity", info: BoostSettingInfo.sensitivity,
                     value: $state.boostV5Sensitivity, range: 0.8 ... 1.2, step: 0.05
@@ -256,7 +257,7 @@ private struct BoostAdvancedSettingsView: View {
             .listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Boost Night Mode — timing & gating"),
+                header: Text("Boost Night Mode — timing & gating").foregroundStyle(BlackGoldChrome.mutedText),
                 footer: Text("Enable and BG offset are on the main screen.")
             ) {
                 BoostGlucoseSliderRow(
@@ -295,12 +296,12 @@ private struct BoostAdvancedSettingsView: View {
                 )
                 BoostSliderRow(
                     title: "Sleep-in steps (60m)", info: BoostSettingInfo.sleepInSteps,
-                    value: $state.boostSleepInSteps, range: 0 ... 1000, step: 50
+                    value: $state.boostSleepInSteps, range: 0 ... 1000, step: 50, metricColor: BlackGoldChrome.steps
                 )
             }
             .listRowBackground(PrecisionSettingsRow())
 
-            Section(header: Text("Boost V6 Pre-Meal")) {
+            Section(header: Text("Boost V6 Pre-Meal").foregroundStyle(BlackGoldChrome.mutedText)) {
                 BoostToggleRow(title: "Enabled", info: BoostSettingInfo.preMeal, isOn: $state.boostV6PreMealEnabled)
                 if state.boostV6PreMealEnabled {
                     BoostGlucoseSliderRow(
@@ -315,22 +316,22 @@ private struct BoostAdvancedSettingsView: View {
             }
             .listRowBackground(PrecisionSettingsRow())
 
-            Section(header: Text("Boost Exercise — Steps")) {
+            Section(header: Text("Boost Exercise — Steps").foregroundStyle(BlackGoldChrome.steps)) {
                 BoostSliderRow(
                     title: "Active steps / 5 min", info: BoostSettingInfo.activitySteps(5, 420),
-                    value: $state.boostActivitySteps5, range: 0 ... 5000, step: 10
+                    value: $state.boostActivitySteps5, range: 0 ... 5000, step: 10, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Active steps / 15 min", info: BoostSettingInfo.activitySteps(15, 800),
-                    value: $state.boostActivitySteps15, range: 0 ... 10000, step: 25
+                    value: $state.boostActivitySteps15, range: 0 ... 10000, step: 25, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Active steps / 30 min", info: BoostSettingInfo.activitySteps(30, 1200),
-                    value: $state.boostActivitySteps30, range: 0 ... 10000, step: 50
+                    value: $state.boostActivitySteps30, range: 0 ... 10000, step: 50, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Active steps / 60 min", info: BoostSettingInfo.activitySteps(60, 1800),
-                    value: $state.boostActivitySteps60, range: 0 ... 10000, step: 50
+                    value: $state.boostActivitySteps60, range: 0 ... 10000, step: 50, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Activity profile %", info: BoostSettingInfo.activityPct,
@@ -338,7 +339,7 @@ private struct BoostAdvancedSettingsView: View {
                 )
                 BoostSliderRow(
                     title: "Inactive steps / 60 min", info: BoostSettingInfo.inactivitySteps,
-                    value: $state.boostInactivitySteps, range: 0 ... 1000, step: 25
+                    value: $state.boostInactivitySteps, range: 0 ... 1000, step: 25, metricColor: BlackGoldChrome.steps
                 )
                 BoostSliderRow(
                     title: "Inactivity profile %", info: BoostSettingInfo.inactivityPct,
@@ -347,33 +348,33 @@ private struct BoostAdvancedSettingsView: View {
             }
             .listRowBackground(PrecisionSettingsRow())
 
-            Section(header: Text("Boost Exercise — Heart Rate")) {
+            Section(header: Text("Boost Exercise — Heart Rate").foregroundStyle(BlackGoldChrome.heartRate)) {
                 BoostToggleRow(
                     title: "HR integration", info: BoostSettingInfo.hrIntegration,
-                    isOn: $state.boostHrIntegrationEnabled
+                    isOn: $state.boostHrIntegrationEnabled, metricColor: BlackGoldChrome.heartRate
                 )
                 if state.boostHrIntegrationEnabled {
                     BoostSliderRow(
                         title: "Max HR (bpm)", info: BoostSettingInfo.hrMax,
-                        value: $state.boostHrMaxBpm, range: 150 ... 220, step: 1
+                        value: $state.boostHrMaxBpm, range: 150 ... 220, step: 1, metricColor: BlackGoldChrome.heartRate
                     )
                     BoostSliderRow(
                         title: "Resting HR (bpm)", info: BoostSettingInfo.hrResting,
-                        value: $state.boostHrRestingBpm, range: 30 ... 100, step: 1
+                        value: $state.boostHrRestingBpm, range: 30 ... 100, step: 1, metricColor: BlackGoldChrome.heartRate
                     )
                     BoostSliderRow(
                         title: "HR averaging window (minutes)", info: BoostSettingInfo.hrWindow,
-                        value: $state.boostHrWindowMinutes, range: 5 ... 60, step: 1
+                        value: $state.boostHrWindowMinutes, range: 5 ... 60, step: 1, metricColor: BlackGoldChrome.heartRate
                     )
                     BoostToggleRow(
                         title: "Stress detection", info: BoostSettingInfo.hrStress,
-                        isOn: $state.boostHrStressDetection
+                        isOn: $state.boostHrStressDetection, metricColor: BlackGoldChrome.heartRate
                     )
                 }
             }
             .listRowBackground(PrecisionSettingsRow())
 
-            Section(header: Text("Boost Post-Exercise")) {
+            Section(header: Text("Boost Post-Exercise").foregroundStyle(BlackGoldChrome.mutedText)) {
                 BoostToggleRow(
                     title: "Enabled", info: BoostSettingInfo.postExercise,
                     isOn: $state.boostPostExerciseEnabled
@@ -400,6 +401,7 @@ private struct BoostAdvancedSettingsView: View {
             .listRowBackground(PrecisionSettingsRow())
         }
         .contentMargins(.bottom, 20, for: .scrollContent)
+        .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
         .scrollContentBackground(.hidden)
         .background {
             if colorScheme == .dark {
@@ -572,7 +574,7 @@ private struct BoostAutoConfigRunView: View {
                     .disabled(running)
                 }
                 if let result {
-                    Section(header: Text("Result")) {
+                    Section(header: Text("Result").foregroundStyle(BlackGoldChrome.mutedText)) {
                         ForEach(Array(result.enumerated()), id: \.offset) { _, line in
                             Text(line).font(.footnote)
                         }
@@ -599,14 +601,15 @@ private struct BoostSliderRow: View {
     /// Decimals shown; by default from the step. The cumulative cap is written by auto-config to 0.01 U.
     var decimals: Int?
     var onUserEdit: (() -> Void)?
+    var metricColor: Color? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title)
+                Text(title).foregroundStyle(metricColor ?? BlackGoldChrome.text)
                 Spacer()
                 Text(String(format: "%.\(decimals ?? (step >= 1 ? 0 : step >= 0.1 ? 1 : 2))f", value.doubleValue))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(metricColor ?? BlackGoldChrome.mutedText)
             }
             BoostInfoText(info)
             Slider(
@@ -695,10 +698,13 @@ private struct BoostToggleRow: View {
     let title: String
     let info: String
     @Binding var isOn: Bool
+    var metricColor: Color? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Toggle(title, isOn: $isOn)
+            Toggle(isOn: $isOn) {
+                Text(title).foregroundStyle(metricColor ?? BlackGoldChrome.text)
+            }
             BoostInfoText(info)
         }
     }
@@ -743,7 +749,7 @@ private enum BoostSettingInfo {
     static let boostInsulinReqPct =
         "Percentage of the algorithm's insulin requirement that Boost's base engine delivers as an SMB. Default: 50"
     static let boostScale =
-        "Multiplier for the Boost tier doses, scaled by the profile %. When the scaled value is 3 or more, the UAM Boost tiers (3 and 4) are off. Default: 1.0"
+        "Multiplier for the Boost tier doses, scaled by the activity or inactivity profile %. Your own override percentage does not change it. When the scaled value is 3 or more, the UAM Boost tiers (3 and 4) are off. Default: 1.0"
     static let overrideHypoProtections =
         "Lets this one run raise the meal dose caps, the cumulative SMB cap, the primer and aggression, lower hypo caution, and switch on Confirm sooner and Fast-carb confirm even though your time below 70 or 54 mg/dL is over the limit that normally holds them back. Lowerings still apply, and every value stays inside its own limits. The automatic runs keep the protections."
     static let boostMaxIob =

@@ -39,7 +39,7 @@ struct AddMealPresetView: View {
                 } header: {
                     Text("New Preset")
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
 
                 Section {
                     carbsTextField()
@@ -47,7 +47,7 @@ struct AddMealPresetView: View {
                         proteinAndFat()
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
 
                 savePresetButton
             }

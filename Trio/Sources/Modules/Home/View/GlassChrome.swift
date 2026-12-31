@@ -1,7 +1,34 @@
 import SwiftUI
+import UIKit
 
 /// Black Gold decorative colors. Never use these for a glucose, dose or device-state readout.
 enum BlackGoldChrome {
+    // Neutral typography only; medical/status colors are deliberately separate.
+    static let text = Color(uiColor: UIColor { traits in
+        guard traits.userInterfaceStyle == .dark, traits.accessibilityContrast != .high else {
+            return UIColor.label.resolvedColor(with: traits)
+        }
+        return UIColor(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255, alpha: 1)
+    })
+    static let mutedText = Color(uiColor: UIColor { traits in
+        guard traits.userInterfaceStyle == .dark, traits.accessibilityContrast != .high else {
+            return UIColor.secondaryLabel.resolvedColor(with: traits)
+        }
+        return UIColor(red: 196.0 / 255, green: 184.0 / 255, blue: 157.0 / 255, alpha: 1)
+    })
+    // Activity identity colors, not glucose or clinical status classifications.
+    static let heartRate = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 1, green: 98.0 / 255, blue: 103.0 / 255, alpha: 1)
+        }
+        return UIColor(red: 177.0 / 255, green: 35.0 / 255, blue: 49.0 / 255, alpha: 1)
+    })
+    static let steps = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 67.0 / 255, green: 221.0 / 255, blue: 194.0 / 255, alpha: 1)
+        }
+        return UIColor(red: 0, green: 112.0 / 255, blue: 95.0 / 255, alpha: 1)
+    })
     static let charcoal = Color(white: 0.045)
     static let highlight = Color(red: 0.99, green: 0.92, blue: 0.71)
     static let champagne = Color(red: 0.83, green: 0.67, blue: 0.34)
@@ -205,25 +232,47 @@ private struct PrecisionProfileEngraving: View {
 struct BlackGoldRim<S: InsettableShape>: View {
     let shape: S
     var intensity: Double = 1
+    var bandWidth: CGFloat = 3.2
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let line: CGFloat = contrast == .increased ? 1.8 : 1.05
+        let line: CGFloat = contrast == .increased ? 1.8 : (bandWidth > 4 ? 1.2 : 1.05)
         ZStack {
             if colorScheme == .dark {
-                // Satin brass body with a fine, polished outer edge; no luminous halo.
-                if contrast != .increased && !reduceTransparency {
+                // Deep satin-gold bevel, with crisp highlights confined to its edge.
+                // Keep the solid metal band in accessibility modes, but omit its grain.
+                if (contrast != .increased && !reduceTransparency) || bandWidth > 4 {
                     shape.strokeBorder(
-                        LinearGradient(colors: [BlackGoldChrome.bronze, BlackGoldChrome.champagne,
-                                                BlackGoldChrome.bronze, BlackGoldChrome.gold,
-                                                BlackGoldChrome.bronze],
-                                       startPoint: .top, endPoint: .bottomTrailing),
-                        lineWidth: 3.2
+                        LinearGradient(
+                            stops: [
+                                .init(color: BlackGoldChrome.bronze, location: 0),
+                                .init(color: BlackGoldChrome.champagne, location: 0.18),
+                                .init(color: BlackGoldChrome.highlight, location: 0.29),
+                                .init(color: BlackGoldChrome.bronze, location: 0.40),
+                                .init(color: BlackGoldChrome.gold, location: 0.62),
+                                .init(color: BlackGoldChrome.champagne, location: 0.75),
+                                .init(color: BlackGoldChrome.bronze, location: 1)
+                            ], startPoint: .topLeading, endPoint: .bottomTrailing
+                        ),
+                        lineWidth: bandWidth
                     )
-                    PrecisionBrushedMetal(gold: true)
-                        .mask { shape.strokeBorder(Color.white, lineWidth: 3.2) }
+                    if contrast != .increased && !reduceTransparency {
+                        PrecisionBrushedMetal(gold: true)
+                            .mask { shape.strokeBorder(Color.white, lineWidth: bandWidth) }
+                    }
+                    if bandWidth > 4 {
+                        shape.inset(by: bandWidth - 1.0)
+                            .strokeBorder(BlackGoldChrome.charcoal.opacity(0.85), lineWidth: 0.65)
+                        shape.inset(by: bandWidth - 1.85)
+                            .strokeBorder(
+                                LinearGradient(colors: [BlackGoldChrome.highlight, BlackGoldChrome.bronze,
+                                                        BlackGoldChrome.highlight, BlackGoldChrome.gold],
+                                               startPoint: .topTrailing, endPoint: .bottomLeading),
+                                lineWidth: 0.65
+                            )
+                    }
                 }
                 shape.strokeBorder(
                     LinearGradient(
@@ -255,47 +304,203 @@ struct BlackGoldRim<S: InsettableShape>: View {
 /// curve is confined to the screen margins and cannot obscure values.
 private struct BlackGoldRibbonShape: Shape {
     var edgeOnly = false
+    var secondary = false
 
     func path(in rect: CGRect) -> Path {
         let w = rect.width, h = rect.height
         var p = Path()
-        p.move(to: CGPoint(x: -0.07 * w, y: -0.16 * h))
-        p.addCurve(to: CGPoint(x: w * 1.08, y: h * 0.60),
-                   control1: CGPoint(x: w * 0.52, y: h * 0.05),
-                   control2: CGPoint(x: w * 0.47, y: h * 1.16))
+        p.move(to: CGPoint(x: -0.07 * w, y: 0.94 * h))
+        p.addCurve(to: CGPoint(x: w * 0.48, y: h * 0.57),
+                   control1: CGPoint(x: w * 0.13, y: h * 0.76),
+                   control2: CGPoint(x: w * 0.30, y: h * 0.53))
+        if secondary {
+            p.addCurve(to: CGPoint(x: w * 1.08, y: h * 0.43),
+                       control1: CGPoint(x: w * 0.71, y: h * 0.72),
+                       control2: CGPoint(x: w * 0.87, y: h * 0.57))
+        } else {
+            p.addCurve(to: CGPoint(x: w * 1.08, y: -0.36 * h),
+                       control1: CGPoint(x: w * 0.74, y: h * 0.51),
+                       control2: CGPoint(x: w * 0.84, y: h * 0.03))
+        }
         if !edgeOnly {
-            p.addCurve(to: CGPoint(x: -0.07 * w, y: -0.16 * h),
-                       control1: CGPoint(x: w * 0.55, y: h * 1.22),
-                       control2: CGPoint(x: w * 0.55, y: h * 0.40))
+            let outerY: CGFloat = secondary ? 0.59 : -0.16
+            p.addLine(to: CGPoint(x: w * 1.08, y: outerY * h))
+            p.addCurve(to: CGPoint(x: w * 0.48, y: h * 0.64),
+                       control1: CGPoint(x: w * 0.86, y: (secondary ? 0.76 : 0.22) * h),
+                       control2: CGPoint(x: w * 0.70, y: h * 0.71))
+            p.addCurve(to: CGPoint(x: -0.07 * w, y: 0.94 * h),
+                       control1: CGPoint(x: w * 0.30, y: h * 0.58),
+                       control2: CGPoint(x: w * 0.13, y: h * 0.77))
             p.closeSubpath()
         }
         return p
     }
 }
 
+/// Two illuminated folds with local gold reflections, not a uniform glowing
+/// outline. Static and decorative so neither CGM data nor input is affected.
 struct BlackGoldRibbon: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var silk: LinearGradient {
+        LinearGradient(stops: [
+            .init(color: .clear, location: 0),
+            .init(color: BlackGoldChrome.bronze.opacity(0.12), location: 0.28),
+            .init(color: BlackGoldChrome.gold.opacity(0.28), location: 0.48),
+            .init(color: BlackGoldChrome.highlight.opacity(0.50), location: 0.65),
+            .init(color: BlackGoldChrome.ember.opacity(0.25), location: 0.83),
+            .init(color: .clear, location: 1)
+        ], startPoint: .leading, endPoint: .trailing)
+    }
+
+    private var seam: LinearGradient {
+        LinearGradient(stops: [
+            .init(color: .clear, location: 0),
+            .init(color: BlackGoldChrome.bronze.opacity(0.35), location: 0.28),
+            .init(color: BlackGoldChrome.gold, location: 0.52),
+            .init(color: BlackGoldChrome.highlight, location: 0.70),
+            .init(color: BlackGoldChrome.gold.opacity(0.5), location: 0.88),
+            .init(color: .clear, location: 1)
+        ], startPoint: .leading, endPoint: .trailing)
+    }
+
     var body: some View {
-        ZStack {
-            BlackGoldRibbonShape()
-                .fill(
-                    LinearGradient(
-                        colors: [.clear, BlackGoldChrome.bronze.opacity(0.12), BlackGoldChrome.gold.opacity(0.34), BlackGoldChrome.ember.opacity(0.08), .black],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    )
-                )
-            BlackGoldRibbonShape(edgeOnly: true)
-                .stroke(BlackGoldChrome.champagne.opacity(0.16), lineWidth: 2)
-                .blur(radius: 2.5)
-            BlackGoldRibbonShape(edgeOnly: true)
-                .stroke(
-                    LinearGradient(colors: [.clear, BlackGoldChrome.ember, BlackGoldChrome.highlight, BlackGoldChrome.gold, .clear],
-                                   startPoint: .leading, endPoint: .trailing),
-                    lineWidth: 0.9
-                )
+        if colorScheme == .dark && contrast != .increased && !reduceTransparency {
+            ZStack {
+                BlackGoldRibbonShape(secondary: true).fill(silk).opacity(0.75)
+                BlackGoldRibbonShape().fill(silk)
+                // A broad, soft reflection at the fold, localized by the gradient.
+                BlackGoldRibbonShape(edgeOnly: true)
+                    .stroke(seam.opacity(0.24), lineWidth: 7)
+                    .blur(radius: 5)
+                BlackGoldRibbonShape(edgeOnly: true, secondary: true)
+                    .stroke(seam.opacity(0.15), lineWidth: 4)
+                    .blur(radius: 3)
+                BlackGoldRibbonShape(edgeOnly: true)
+                    .stroke(seam, lineWidth: 1.1)
+                BlackGoldRibbonShape(edgeOnly: true, secondary: true)
+                    .stroke(seam.opacity(0.85), lineWidth: 0.75)
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
-        .clipped()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    }
+}
+
+/// A broad, curved specular reflection on satin metal, kept significantly
+/// dimmer than the gold edges and the clinical labels.
+private struct PrecisionMetalSheenShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        p.move(to: CGPoint(x: w * 0.37, y: h))
+        p.addQuadCurve(to: CGPoint(x: w * 0.76, y: 0),
+                       control: CGPoint(x: w * 0.58, y: h * 0.34))
+        p.addLine(to: CGPoint(x: w * 0.94, y: 0))
+        p.addQuadCurve(to: CGPoint(x: w * 0.62, y: h),
+                       control: CGPoint(x: w * 0.78, y: h * 0.59))
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct PrecisionMetalSheen: View {
+    var body: some View {
+        PrecisionMetalSheenShape()
+            .fill(LinearGradient(colors: [.clear, Color.white.opacity(0.095), Color.white.opacity(0.045), .clear],
+                                 startPoint: .topTrailing, endPoint: .bottomLeading))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Angled titanium shoulder across the upper-right brand strip. The seam
+/// joins the upper edge of the main instrument frame, rather than forming
+/// an extra dashboard control. Its decoration never participates in layout.
+private struct PrecisionHeaderCornerShape: Shape {
+    var edgeOnly = false
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: h))
+        path.addLine(to: CGPoint(x: w * 0.05, y: h))
+        path.addQuadCurve(to: CGPoint(x: w * 0.13, y: h * 0.91),
+                          control: CGPoint(x: w * 0.08, y: h))
+        path.addLine(to: CGPoint(x: w * 0.53, y: h * 0.08))
+        path.addQuadCurve(to: CGPoint(x: w * 0.62, y: 0),
+                          control: CGPoint(x: w * 0.57, y: 0))
+        path.addLine(to: CGPoint(x: w, y: 0))
+        if !edgeOnly {
+            path.addLine(to: CGPoint(x: w, y: h))
+            path.closeSubpath()
+        }
+        return path
+    }
+}
+
+struct PrecisionHeaderCorner: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if colorScheme == .dark && contrast != .increased && !reduceTransparency {
+            GeometryReader { geo in
+                let shape = PrecisionHeaderCornerShape()
+                let seam = PrecisionHeaderCornerShape(edgeOnly: true)
+                ZStack {
+                    shape.fill(LinearGradient(
+                        stops: [
+                            .init(color: Color(white: 0.04), location: 0),
+                            .init(color: Color(white: 0.20), location: 0.30),
+                            .init(color: Color(white: 0.10), location: 0.57),
+                            .init(color: Color(white: 0.045), location: 1)
+                        ], startPoint: .topTrailing, endPoint: .bottomLeading
+                    ))
+                    PrecisionBrushedMetal()
+                        .clipShape(shape)
+                    // Keep the bevel as a crisp, polished seam, not a halo.
+                    seam.stroke(
+                        LinearGradient(colors: [BlackGoldChrome.bronze, BlackGoldChrome.highlight,
+                                                BlackGoldChrome.gold, BlackGoldChrome.champagne],
+                                       startPoint: .bottomLeading, endPoint: .topTrailing),
+                        style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)
+                    )
+                    // Recessed gold screw head, with a machined diagonal slot.
+                    Circle()
+                        .fill(BlackGoldChrome.charcoal)
+                        .overlay {
+                            Circle()
+                                .fill(LinearGradient(
+                                    colors: [BlackGoldChrome.highlight, BlackGoldChrome.gold,
+                                             BlackGoldChrome.bronze, BlackGoldChrome.champagne],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing
+                                ))
+                                .padding(1)
+                        }
+                        .overlay {
+                            Capsule()
+                                .fill(BlackGoldChrome.charcoal)
+                                .frame(width: 6.5, height: 1.5)
+                                .rotationEffect(.degrees(-40))
+                        }
+                        .overlay {
+                            Circle().strokeBorder(BlackGoldChrome.highlight.opacity(0.65), lineWidth: 0.6)
+                        }
+                        .frame(width: 11, height: 11)
+                        .shadow(color: .black.opacity(0.7), radius: 1.5, y: 1)
+                        .position(x: max(geo.size.width - 19, 0), y: geo.size.height * 0.39)
+                }
+                .clipped()
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 
@@ -309,7 +514,7 @@ struct BlackGoldHomeBackdrop: View {
                     Color.black
                     PrecisionBrushedMetal()
                     BlackGoldRibbon()
-                        .frame(width: geo.size.width * 0.68, height: 108)
+                        .frame(width: geo.size.width * 0.74, height: 108)
                 }
             }
             .ignoresSafeArea()
@@ -457,11 +662,64 @@ extension View {
     }
 }
 
+/// Nearly-black horizontal satin grain for the plot enclosure. The
+/// strongest reflections are on the top and bottom of the metal panel;
+/// the actual plotted marks, thresholds and tick labels are above this fill.
+private struct PrecisionChartSatin: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(stops: [
+                .init(color: Color(white: 0.095), location: 0),
+                .init(color: Color(white: 0.048), location: 0.13),
+                .init(color: Color(white: 0.019), location: 0.29),
+                .init(color: Color(white: 0.012), location: 0.60),
+                .init(color: Color(white: 0.025), location: 0.86),
+                .init(color: Color(white: 0.066), location: 1)
+            ], startPoint: .top, endPoint: .bottom)
+            Canvas { context, size in
+                guard size.width > 0, size.height > 0 else { return }
+                let spacing: CGFloat = 0.9
+                let count = max(0, Int(size.height / spacing))
+                for index in 0...count {
+                    let y = CGFloat(index) * spacing
+                    let fraction = Double(y / size.height)
+                    let top = max(0, 1 - fraction * 3.8)
+                    let bottom = max(0, 1 - (1 - fraction) * 5.2)
+                    let strength = 0.008 + 0.065 * top + 0.030 * bottom
+                    let variation = Double((index * 37 + 13) % 97) / 96
+                    let start = CGFloat((index * 29) % 37) / 100 * size.width
+                    let length = size.width * (0.50 + CGFloat((index * 11) % 43) / 100)
+                    var line = Path()
+                    line.move(to: CGPoint(x: start, y: y))
+                    line.addLine(to: CGPoint(x: min(size.width, start + length), y: y))
+                    context.stroke(
+                        line,
+                        with: .color((index.isMultiple(of: 3) ? Color.black : Color.white)
+                            .opacity(strength * (0.4 + 0.6 * variation))),
+                        lineWidth: 0.45
+                    )
+                }
+            }
+            // Soft specular band on the brushed upper shoulder; fades before
+            // the central glucose pane rather than creating bright stripes.
+            LinearGradient(stops: [
+                .init(color: .clear, location: 0),
+                .init(color: Color.white.opacity(0.055), location: 0.08),
+                .init(color: .clear, location: 0.22),
+                .init(color: .clear, location: 1)
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Opaque decorative plate behind the nonclinical dashboard chrome. Never
 /// recolors the readings, covers a chart, or changes the control hit regions.
 struct BlackGoldInstrumentPlate: View {
     var quiet = false
     var radius: CGFloat = 18
+    var primaryFrame = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -471,7 +729,9 @@ struct BlackGoldInstrumentPlate: View {
         if colorScheme == .dark {
             ZStack {
                 shape.fill(Color.black)
-                if !quiet && contrast != .increased && !reduceTransparency {
+                if quiet && contrast != .increased && !reduceTransparency {
+                    PrecisionChartSatin().clipShape(shape)
+                } else if !quiet && contrast != .increased && !reduceTransparency {
                     shape.fill(LinearGradient(
                         colors: [Color(white: 0.105), Color(white: 0.032), Color(white: 0.018), Color(white: 0.09)],
                         startPoint: .topLeading, endPoint: .bottomTrailing
@@ -479,19 +739,17 @@ struct BlackGoldInstrumentPlate: View {
                     PrecisionBrushedMetal().clipShape(shape)
                     shape.fill(LinearGradient(colors: [.clear, Color.white.opacity(0.055), .clear],
                                               startPoint: .leading, endPoint: .trailing))
+                    PrecisionMetalSheen().clipShape(shape)
                 }
-                let wideBevel: CGFloat = radius >= 16 ? 2.5 : 1.2
+                let wideBevel: CGFloat = primaryFrame ? 2.5 : 1.2
                 shape.strokeBorder(
                     LinearGradient(colors: [BlackGoldChrome.bronze, BlackGoldChrome.gold, BlackGoldChrome.bronze,
                                             BlackGoldChrome.champagne, BlackGoldChrome.bronze],
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
                     lineWidth: wideBevel
                 )
-                if radius >= 16 {
-                    shape.inset(by: 2.2).strokeBorder(BlackGoldChrome.highlight.opacity(0.45), lineWidth: 0.55)
-                }
-                BlackGoldRim(shape: shape)
-                if radius >= 16 { PrecisionFasteners() }
+                BlackGoldRim(shape: shape, bandWidth: primaryFrame ? 5.2 : 1.6)
+                if primaryFrame { PrecisionFasteners() }
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -513,21 +771,84 @@ struct PrecisionSettingsRow: View {
     var body: some View {
         if colorScheme == .dark && contrast != .increased && !reduceTransparency {
             ZStack {
-                LinearGradient(colors: [Color(white: 0.11), Color(white: 0.065), Color(white: 0.10)],
+                LinearGradient(colors: [Color(white: 0.115), Color(white: 0.042), Color(white: 0.085)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
-                PrecisionBrushedMetal()
+                PrecisionBrushedMetal().opacity(0.8)
+                LinearGradient(colors: [BlackGoldChrome.champagne.opacity(0.08), .clear, .clear],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
             }
             .overlay(alignment: .leading) {
-                Rectangle().fill(BlackGoldChrome.champagne.opacity(0.65)).frame(width: 0.8)
+                Rectangle().fill(BlackGoldChrome.buttonMetal).frame(width: 2)
             }
             .overlay(alignment: .trailing) {
-                Rectangle().fill(BlackGoldChrome.bronze.opacity(0.72)).frame(width: 0.8)
+                Rectangle().fill(BlackGoldChrome.buttonMetal).frame(width: 2)
+            }
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(BlackGoldChrome.champagne.opacity(0.24)).frame(height: 0.6)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         } else {
             Color.chart
         }
+    }
+}
+
+/// Decorative icons for native menu navigation; neither the destination nor control changes.
+struct PrecisionMenuLabel: View {
+    let title: Text
+    let screen: Screen
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var symbol: String {
+        switch screen {
+        case .devices, .pumpConfig: return "cpu"
+        case .cgm: return "waveform.path.ecg"
+        case .watch: return "applewatch"
+        case .therapySettings, .therapyProfiles: return "heart.text.square"
+        case .algorithmSettings, .autosensSettings, .dynamicISF: return "function"
+        case .smbSettings, .basalProfileEditor: return "syringe"
+        case .featureSettings, .algorithmAdvancedSettings: return "slider.horizontal.3"
+        case .notificationSettings, .glucoseAlerts, .deviceAlarms: return "bell"
+        case .alarmWindows, .calendarEventSettings: return "calendar"
+        case .liveActivitySettings: return "waveform.path.ecg.rectangle"
+        case .serviceSettings, .nighscoutConfig, .tidepoolConfig: return "link"
+        case .healthkit: return "heart"
+        case .unitsAndLimits: return "ruler"
+        case .targetsEditor, .targetBehavior: return "scope"
+        case .crEditor, .mealSettings: return "fork.knife"
+        case .isfEditor: return "waveform.path"
+        case .treatmentsSettings, .quickPickTreatmentsConfig: return "cross.case"
+        case .bolusCalculatorConfig: return "number"
+        case .shortcutsConfig: return "square.stack"
+        case .remoteControlConfig: return "antenna.radiowaves.left.and.right"
+        case .userInterfaceSettings, .iconConfig: return "paintpalette"
+        case .appDiagnostics: return "stethoscope"
+        default: return "gearshape"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if colorScheme == .dark && contrast != .increased {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(BlackGoldChrome.metal(in: colorScheme))
+                    .frame(width: 32, height: 32)
+                    .background {
+                        PrecisionBezel(cut: 6).fill(Color.black.opacity(0.55))
+                    }
+                    .overlay {
+                        PrecisionBezel(cut: 6).strokeBorder(BlackGoldChrome.champagne.opacity(0.65), lineWidth: 0.8)
+                    }
+                    .accessibilityHidden(true)
+            }
+            title
+                .foregroundStyle(BlackGoldChrome.text)
+                .fontWeight(.medium)
+        }
+        .padding(.vertical, 2)
     }
 }
 
@@ -540,6 +861,65 @@ struct PrecisionSettingsBackdrop: View {
             PrecisionBrushedMetal().opacity(0.55)
         }
         .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+
+/// Individual chamfered cards for native lists. The List still owns swipe,
+/// reorder, focus, selection, and accessibility; this is decoration only.
+struct PrecisionListRowPlate: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if colorScheme == .dark {
+            BlackGoldInstrumentPlate(quiet: false, radius: 8)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 2)
+        } else {
+            Color.chart
+        }
+    }
+}
+
+/// Toolbar and acknowledgement buttons retain native Button actions and disabled state.
+struct PrecisionActionButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(BlackGoldChrome.text)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background {
+                if colorScheme == .dark {
+                    BlackGoldInstrumentPlate(quiet: false, radius: 8)
+                } else {
+                    PrecisionBezel(cut: 8).fill(Color(.secondarySystemBackground))
+                }
+            }
+            .opacity(isEnabled ? (configuration.isPressed ? 0.72 : 1) : 0.45)
+    }
+}
+
+/// Semantic state remains the dominant text/outline color, on a BGTP plate.
+struct PrecisionStatusPlate: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let color: Color
+    var body: some View {
+        ZStack {
+            if colorScheme == .dark {
+                BlackGoldInstrumentPlate(quiet: false, radius: 8)
+            } else {
+                PrecisionBezel(cut: 8).fill(Color(.secondarySystemBackground))
+            }
+            PrecisionBezel(cut: 8).fill(color.opacity(0.10))
+            PrecisionBezel(cut: 8).inset(by: 3)
+                .strokeBorder(color.opacity(0.75), lineWidth: 0.8)
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

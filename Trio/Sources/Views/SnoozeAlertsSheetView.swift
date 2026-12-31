@@ -29,7 +29,7 @@ struct SnoozeAlertsSheetView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             endSnoozeAction
                         }
-                        .listRowBackground(Color.chart)
+                        .listRowBackground(PrecisionSettingsRow())
                     } footer: {
                         HStack {
                             Image(systemName: "hand.draw.fill").foregroundStyle(.primary)
@@ -53,7 +53,7 @@ struct SnoozeAlertsSheetView: View {
                             }
                         }
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(PrecisionSettingsRow())
             }
             .scrollContentBackground(.hidden)
             .background(appState.trioBackgroundColor(for: colorScheme))

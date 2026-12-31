@@ -15,7 +15,7 @@ struct SettingInputHintView<HintView: View>: View {
                     definition: hintText,
                     fontSize: .body
                 )
-                .listRowBackground(Color.gray.opacity(0.1))
+                .listRowBackground(PrecisionSettingsRow())
             }
             .scrollContentBackground(.hidden)
             .navigationBarTitle(sheetTitle, displayMode: .inline)

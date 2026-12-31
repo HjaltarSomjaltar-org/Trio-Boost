@@ -65,6 +65,30 @@ struct InsulinView: ChartContent {
         return lanes
     }
 
+    // The peak overlay reads the same lane assignment and marker geometry;
+    // no change to the original dose marks or annotation layout.
+    func peakLabelObstacles(proxy: ChartProxy) -> [CGRect] {
+        let lanes = annotationLanes()
+        var rects: [CGRect] = []
+        for insulin in insulinData {
+            guard let date = insulin.timestamp, let amount = insulin.bolus?.amount,
+                  amount.decimalValue != 0, let y = markerY(date),
+                  let px = proxy.position(forX: date), let py = proxy.position(forY: y)
+            else { continue }
+            let size = (MainChartHelper.Config.bolusSize + CGFloat(truncating: amount) * MainChartHelper.Config.bolusScale) * 0.85
+            let markerSize = max(size, 6)
+            rects.append(CGRect(x: px - markerSize / 2, y: py - markerSize / 2,
+                                width: markerSize, height: markerSize).insetBy(dx: -2, dy: -2))
+            if let lane = lanes[insulin.objectID], amount.decimalValue >= bolusDisplayThreshold.rawValue {
+                let width = max(CGFloat(20), CGFloat(amount.decimalValue.formatted(.insulin).count) * 6 + 8)
+                let height = CGFloat(lane) * 14 + 17
+                rects.append(CGRect(x: px - width / 2, y: py - markerSize / 2 - 5 - height,
+                                    width: width, height: height + 5).insetBy(dx: -2, dy: -2))
+            }
+        }
+        return rects
+    }
+
     private func drawBoluses() -> some ChartContent {
         let lanes = annotationLanes()
         return ForEach(insulinData) { insulin in
@@ -96,7 +120,7 @@ struct InsulinView: ChartContent {
                             Text(amount.decimalValue.formatted(.insulin))
                                 .font(.system(size: 10, weight: .semibold, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(Color.primary)
+                                .foregroundStyle(BlackGoldChrome.text)
                                 .fixedSize()
                             if lane > 0 {
                                 Rectangle()

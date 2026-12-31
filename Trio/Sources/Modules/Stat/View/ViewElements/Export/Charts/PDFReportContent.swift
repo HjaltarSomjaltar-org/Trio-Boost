@@ -19,6 +19,7 @@ struct GlucoseDistributionPDFContent: View {
             glucoseRangeStats: glucoseRangeStats,
             timeInRangeType: timeInRangeType
         )
+        .bgtpPDFPanel()
 
         Divider()
 
@@ -39,6 +40,7 @@ struct GlucoseDistributionPDFContent: View {
                 glucose: glucose
             )
         }
+        .bgtpPDFPanel()
     }
 }
 
@@ -59,6 +61,7 @@ struct GlucosePercentilePDFContent: View {
             hourlyStats: hourlyStats,
             isToday: false
         )
+        .bgtpPDFPanel()
     }
 }
 
@@ -74,10 +77,12 @@ struct LoopingPerformancePDFContent: View {
             selectedInterval: selectedInterval,
             statsData: loopStats
         )
+        .bgtpPDFPanel()
 
         Divider()
 
         LoopStatsView(statsData: loopStats)
+            .bgtpPDFPanel()
     }
 }
 
@@ -124,6 +129,7 @@ struct GlycemiaRiskIndexPDFContent: View {
                 .font(.caption)
                 .foregroundStyle(Color.secondary)
             }
+            .bgtpPDFPanel()
         } else {
             ContentUnavailableView("No Glucose Data", systemImage: "chart.bar.fill")
         }
@@ -164,7 +170,7 @@ struct GlycemiaRiskIndexPDFContent: View {
             formula(
                 "Combined score",
                 "\(number(result.weightedHypoComponent)) + \(number(result.weightedHyperComponent)) = \(number(result.uncappedScore))",
-                Color.black
+                BlackGoldChrome.text
             )
         }
     }

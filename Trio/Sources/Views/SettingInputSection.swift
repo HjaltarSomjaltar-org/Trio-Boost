@@ -34,7 +34,7 @@ struct SettingInputSection<VerboseHint: View>: View {
     var headerText: String?
     var footerText: String?
     var isToggleDisabled: Bool = false
-    var miniHintColor: Color = .secondary
+    var miniHintColor: Color = BlackGoldChrome.mutedText
 
     @ObservedObject private var pickerSettingsProvider = PickerSettingsProvider.shared
     @State private var displayPicker: Bool = false
@@ -84,6 +84,7 @@ struct SettingInputSection<VerboseHint: View>: View {
             header: { headerText.map(Text.init) },
             footer: { footerText.map(Text.init) }
         )
+        .listRowBackground(PrecisionSettingsRow())
         .settingsSearchTarget(label: label)
     }
 
@@ -198,6 +199,7 @@ struct SettingInputSection<VerboseHint: View>: View {
         HStack {
             Toggle(isOn: isOn) {
                 Text(label)
+                    .foregroundStyle(BlackGoldChrome.text)
             }
         }.padding(.top)
     }
@@ -206,7 +208,7 @@ struct SettingInputSection<VerboseHint: View>: View {
         miniHint: String,
         shouldDisplayHint: Binding<Bool>,
         verboseHint: VerboseHint,
-        miniHintColor: Color = .secondary
+        miniHintColor: Color = BlackGoldChrome.mutedText
     ) -> some View {
         SettingHintRow(
             miniHint: miniHint,
@@ -227,7 +229,7 @@ struct SettingHintRow<VerboseHint: View>: View {
     @Binding var selectedVerboseHint: (any View)?
     let verboseHint: VerboseHint
     let label: String
-    var miniHintColor: Color = .secondary
+    var miniHintColor: Color = BlackGoldChrome.mutedText
 
     var body: some View {
         HStack(alignment: .center) {
@@ -273,9 +275,10 @@ struct PickerSettingRow: View {
         VStack {
             HStack {
                 Text(label)
+                    .foregroundStyle(BlackGoldChrome.text)
                 Spacer()
                 displayText(for: setting, decimalValue: decimalValue)
-                    .foregroundColor(!isPickerShown.wrappedValue ? .primary : .accentColor)
+                    .foregroundColor(!isPickerShown.wrappedValue ? BlackGoldChrome.text : .accentColor)
             }
             .padding(.top)
             // whole row is the tap target and reads as one element: "label, value, button"

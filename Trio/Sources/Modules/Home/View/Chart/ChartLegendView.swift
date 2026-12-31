@@ -15,7 +15,7 @@ struct ChartLegendView: View {
                     "The main chart in Trio is made up of various elements and shapes. Find their meanings below."
                 )
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundColor(BlackGoldChrome.mutedText)
                 .padding(.top, 50)
 
                 List {
@@ -61,7 +61,7 @@ struct ChartLegendView: View {
                                 color: Color.primary,
                                 iconString: "hand.point.up.left"
                             )
-                        }.listRowBackground(Color.gray.opacity(0.1))
+                        }.listRowBackground(PrecisionSettingsRow())
                     }
 
                     Section {
@@ -71,14 +71,14 @@ struct ChartLegendView: View {
                                 "The oref algorithm determines insulin dosing based on a number of scenarios that it estimates with different types of forecasts."
                             )
                             .font(.subheadline)
-                            .foregroundColor(.primary)
+                            .foregroundColor(BlackGoldChrome.text)
 
                             if state.forecastDisplayType == .lines {
                                 legendLinesView
                             } else {
                                 legendConeOfUncertaintyView
                             }
-                        }.listRowBackground(Color.gray.opacity(0.1))
+                        }.listRowBackground(PrecisionSettingsRow())
 
                         VStack(alignment: .leading) {
                             Text("Other Elements & Shapes").bold().padding(.bottom, 5).textCase(.uppercase)
@@ -212,7 +212,7 @@ struct ChartLegendView: View {
                             )
 
 
-                        }.listRowBackground(Color.gray.opacity(0.1))
+                        }.listRowBackground(PrecisionSettingsRow())
                     }
                 }
                 .scrollContentBackground(.hidden)

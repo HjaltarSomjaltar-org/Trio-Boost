@@ -42,7 +42,7 @@ extension Home.RootView {
                 Text("Forcing loop…")
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(BlackGoldChrome.mutedText)
             .frame(height: HomeLayout.refreshIndicatorHeight)
             .frame(maxWidth: .infinity)
             .transition(.opacity)
@@ -54,7 +54,7 @@ extension Home.RootView {
                 Text("Pull down to force loop")
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(BlackGoldChrome.mutedText)
             .opacity(progress)
             .frame(height: HomeLayout.refreshIndicatorHeight)
             .frame(maxWidth: .infinity)

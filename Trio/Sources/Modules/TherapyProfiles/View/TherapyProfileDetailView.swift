@@ -51,7 +51,7 @@ struct TherapyProfileDetailView: View {
                             .foregroundStyle(Color.orange)
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
 
                 scheduleSection(
                     title: String(localized: "Basal Rates"),
@@ -183,7 +183,7 @@ struct TherapyProfileDetailView: View {
             .accessibilityLabel(Text("Edit \(title)"))
             .disabled(state.isBusy)
         }
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 
     private func actionsSection(_ profile: TrioTherapyProfile) -> some View {
@@ -208,6 +208,6 @@ struct TherapyProfileDetailView: View {
                 .disabled(state.isBusy)
             }
         }
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 }

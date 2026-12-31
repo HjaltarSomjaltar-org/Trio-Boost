@@ -79,7 +79,7 @@ extension PumpConfig {
                             }.padding(.vertical)
                         }
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(PrecisionSettingsRow())
 
                 if state.pumpState != nil, state.provider?.apsManager?.pumpManager != nil {
                     Section {
@@ -89,10 +89,17 @@ extension PumpConfig {
                             kinds: [.pump],
                             logExport: state.logExport
                         )
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(PrecisionSettingsRow())
                 }
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
+            .scrollContentBackground(.hidden).background {
+                if colorScheme == .dark {
+                    PrecisionSettingsBackdrop()
+                } else {
+                    appState.trioBackgroundColor(for: colorScheme)
+                }
+            }
             .onAppear(perform: configureView)
             .navigationBarTitleDisplayMode(.automatic)
             .navigationTitle("Insulin Pump")

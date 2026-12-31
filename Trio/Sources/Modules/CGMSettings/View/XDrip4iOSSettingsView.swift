@@ -64,7 +64,7 @@ struct XDrip4iOSSettingsView: View {
                 }
             }
         }
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 
     @ViewBuilder private var bridgeHeader: some View {
@@ -98,7 +98,7 @@ struct XDrip4iOSSettingsView: View {
                 producerBannerContent(producer)
             }
         }
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 
     private func producerBannerContent(_ producer: XDrip4iOSCGMState.Producer) -> some View {
@@ -211,7 +211,7 @@ struct XDrip4iOSSettingsView: View {
         } footer: {
             Text("A heartbeat tells Trio to start a loop cycle. This is required for closed loop.")
         }
-        .listRowBackground(Color.chart)
+        .listRowBackground(PrecisionSettingsRow())
     }
 
     @ViewBuilder private func sensorSection(_ information: XDrip4iOSCGMState) -> some View {
@@ -255,7 +255,7 @@ struct XDrip4iOSSettingsView: View {
                     informationRow("Quality", value: XDrip4iOSCGMState.displayCode(quality))
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
     }
 
@@ -280,7 +280,7 @@ struct XDrip4iOSSettingsView: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
     }
 
@@ -527,7 +527,7 @@ private struct XDrip4iOSHistoricalReadingsView: View {
                 Text(reading.glucoseMgDl.formatted(withUnits: units))
                     .foregroundStyle(.secondary)
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
         .navigationTitle("Readings")
         .navigationBarTitleDisplayMode(.inline)

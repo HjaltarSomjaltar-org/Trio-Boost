@@ -34,7 +34,7 @@ struct NotificationsView: BaseView {
     var body: some View {
         List {
             Section(
-                header: Text("Mute Trio Alarms"),
+                header: Text("Mute Trio Alarms").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
                     VStack {
                         Button {
@@ -50,41 +50,41 @@ struct NotificationsView: BaseView {
                         .buttonStyle(.bordered)
                     }.padding(.vertical)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Manage iOS Preferences"),
+                header: Text("Manage iOS Preferences").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
                     notificationsEnabledStatus
 
                     manageNotifications
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Notification Center"),
+                header: Text("Notification Center").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
-                    Text("Glucose Alarms")
+                    PrecisionMenuLabel(title: Text("Glucose Alarms"), screen: .glucoseAlerts)
                         .navigationLink(to: .glucoseAlerts, from: self)
 
-                    Text("Device Alarms")
+                    PrecisionMenuLabel(title: Text("Device Alarms"), screen: .deviceAlarms)
                         .navigationLink(to: .deviceAlarms, from: self)
 
-                    Text("Day & Night Windows")
+                    PrecisionMenuLabel(title: Text("Day & Night Windows"), screen: .alarmWindows)
                         .navigationLink(to: .alarmWindows, from: self)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
 
             Section(
-                header: Text("Other Notifications"),
+                header: Text("Other Notifications").foregroundStyle(BlackGoldChrome.mutedText),
                 content: {
                     if #available(iOS 16.2, *) {
-                        Text("Live Activity").navigationLink(to: .liveActivitySettings, from: self)
+                        PrecisionMenuLabel(title: Text("Live Activity"), screen: .liveActivitySettings).navigationLink(to: .liveActivitySettings, from: self)
                     }
 
-                    Text("Calendar Events").navigationLink(to: .calendarEventSettings, from: self)
+                    PrecisionMenuLabel(title: Text("Calendar Events"), screen: .calendarEventSettings).navigationLink(to: .calendarEventSettings, from: self)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
         }
         .listSectionSpacing(sectionSpacing)
         .onReceive(
@@ -114,8 +114,15 @@ struct NotificationsView: BaseView {
         .sheet(isPresented: $showSnoozeSheet) {
             SnoozeAlertsSheetView(resolver: resolver, isPresented: $showSnoozeSheet)
         }
+        .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark {
+                PrecisionSettingsBackdrop()
+            } else {
+                appState.trioBackgroundColor(for: colorScheme)
+            }
+        }
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.automatic)
     }

@@ -76,7 +76,7 @@ struct TidepoolStartView: BaseView {
                         }.padding(.top)
                     }.padding(.vertical)
                 }
-            ).listRowBackground(Color.chart)
+            ).listRowBackground(PrecisionSettingsRow())
         }
         .sheet(isPresented: $state.setupTidepool) {
             if let serviceUIType = state.serviceUIType,

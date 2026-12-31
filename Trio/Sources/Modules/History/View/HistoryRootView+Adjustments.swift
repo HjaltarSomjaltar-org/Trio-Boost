@@ -4,22 +4,26 @@ import SwiftUI
 extension History.RootView {
     var adjustmentsList: some View {
         List {
-            HStack {
-                Text("Adjustment").foregroundStyle(.secondary)
-                Spacer()
-            }
-            if !combinedAdjustments.isEmpty {
-                ForEach(combinedAdjustments) { item in
-                    adjustmentView(for: item)
+            Section {
+                HStack {
+                    Text("Adjustment").foregroundStyle(.secondary)
+                    Spacer()
                 }
-            } else {
-                ContentUnavailableView(
-                    String(localized: "No data."),
-                    systemImage: "clock.arrow.2.circlepath"
-                )
+                if !combinedAdjustments.isEmpty {
+                    ForEach(combinedAdjustments) { item in
+                        adjustmentView(for: item)
+                    }
+                } else {
+                    ContentUnavailableView(
+                        String(localized: "No data."),
+                        systemImage: "clock.arrow.2.circlepath"
+                    )
+                }
             }
+            .listRowBackground(PrecisionListRowPlate())
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 7, leading: 24, bottom: 7, trailing: 24))
         }
-        .listRowBackground(Color.chart)
     }
 
     fileprivate var combinedAdjustments: [AdjustmentItem] {

@@ -82,7 +82,7 @@ struct AddContactImageSheet: View {
                         content: {
                             TextField("Enter Name (Optional)", text: $contactName)
                         }
-                    ).listRowBackground(Color.chart)
+                    ).listRowBackground(PrecisionSettingsRow())
 
                     // Layout Section
                     Section(header: Text("Style")) {
@@ -100,14 +100,14 @@ struct AddContactImageSheet: View {
                         if layout != .bobble {
                             Toggle("High Contrast Mode", isOn: $hasHighContrast)
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(PrecisionSettingsRow())
 
                     if layout == .bobble {
                         Section(header: Text("Glucose Bobble Options")) {
                             colorModePicker
                             Toggle("Show Minutes Since Reading", isOn: $bobbleShowMinutesAgo)
                             Toggle("Show Delta", isOn: $bobbleShowDelta)
-                        }.listRowBackground(Color.chart)
+                        }.listRowBackground(PrecisionSettingsRow())
                     }
 
                     if layout != .bobble {
@@ -131,7 +131,7 @@ struct AddContactImageSheet: View {
                                 }
                             }
 
-                        }.listRowBackground(Color.chart)
+                        }.listRowBackground(PrecisionSettingsRow())
 
                         // Ring Settings Section
                         Section(header: Text("Ring Settings")) {
@@ -153,7 +153,7 @@ struct AddContactImageSheet: View {
                                     }
                                 }
                             }
-                        }.listRowBackground(Color.chart)
+                        }.listRowBackground(PrecisionSettingsRow())
 
                         // Font Settings Section
                         Section(header: Text("Font Settings")) {
@@ -165,7 +165,7 @@ struct AddContactImageSheet: View {
                             }
                             fontWeightPicker
                             fontWidthPicker
-                        }.listRowBackground(Color.chart)
+                        }.listRowBackground(PrecisionSettingsRow())
                     }
                 }
 

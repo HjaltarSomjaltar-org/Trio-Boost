@@ -13,14 +13,21 @@ struct TreatmentsSettingsView: BaseView {
     var body: some View {
         Form {
             Section {
-                Text("Bolus Calculator").navigationLink(to: .bolusCalculatorConfig, from: self)
-                Text("Quick-Pick Treatments").navigationLink(to: .quickPickTreatmentsConfig, from: self)
-                Text("Meal Settings").navigationLink(to: .mealSettings, from: self)
+                PrecisionMenuLabel(title: Text("Bolus Calculator"), screen: .bolusCalculatorConfig).navigationLink(to: .bolusCalculatorConfig, from: self)
+                PrecisionMenuLabel(title: Text("Quick-Pick Treatments"), screen: .quickPickTreatmentsConfig).navigationLink(to: .quickPickTreatmentsConfig, from: self)
+                PrecisionMenuLabel(title: Text("Meal Settings"), screen: .mealSettings).navigationLink(to: .mealSettings, from: self)
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
+        .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
         .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark {
+                PrecisionSettingsBackdrop()
+            } else {
+                appState.trioBackgroundColor(for: colorScheme)
+            }
+        }
         .navigationTitle("Treatments")
         .navigationBarTitleDisplayMode(.automatic)
     }

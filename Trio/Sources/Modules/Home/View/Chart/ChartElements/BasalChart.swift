@@ -39,7 +39,9 @@ extension MainChartCanvas {
             }
             .frame(width: canvasWidth, height: basalHeight)
             .chartXScale(domain: windowStart ... windowEnd)
-            .chartXAxis { mainChartXAxis } // grid lines only; hour labels render once, on the bottom pane
+            .chartXAxis {
+                if activityHeight > 0 { mainChartXAxis } else { basalChartXAxis }
+            }
             .chartYAxis(.hidden)
             .chartYScale(domain: 0 ... basalDomainMax)
             .chartOverlay { proxy in precisionPlotFrame(proxy, pane: "basal") }
@@ -69,23 +71,17 @@ extension MainChartCanvas {
     func drawTempBasals() -> some ChartContent {
         // only bars overlapping the render window; the rest clip invisibly but still cost layout
         let visible = preparedTempBasals.filter { $0.end >= windowStart && $0.start <= windowEnd }
+        let fill = precisionInsulinAreaGradient(domain: 0 ... basalDomainMax, darkestAt: 3.25)
         return ForEach(visible, id: \.start) { basal in
             RectangleMark(
                 xStart: .value("start", basal.start),
                 xEnd: .value("end", basal.end),
                 yStart: .value("rate-start", 0.0),
                 yEnd: .value("rate-end", basal.rate)
-            ).foregroundStyle(
-                .linearGradient(
-                    colors: [
-                        Color.insulin.opacity(0.44),
-                        Color.insulin.opacity(0.035)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            ).alignsMarkStylesWithPlotArea()
-                .opacity(basal.isScheduled ? 0.5 : 1)
+            )
+            .foregroundStyle(fill)
+            .alignsMarkStylesWithPlotArea()
+            .opacity(basal.isScheduled ? 0.5 : 1)
 
             LineMark(x: .value("Start Date", basal.start), y: .value("Amount", basal.rate))
                 .lineStyle(.init(lineWidth: 1.6)).foregroundStyle(Color.insulin)

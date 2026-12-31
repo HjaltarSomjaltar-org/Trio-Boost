@@ -1,5 +1,6 @@
 import Charts
 import CoreData
+import HealthKit
 import SwiftUI
 
 let calendar = Calendar.current
@@ -45,7 +46,8 @@ struct MainChartView: View {
     /// readout in the meal slot; the chart only writes it.
     @Binding var selection: Date?
 
-    @State var mainChartHasInitialized = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var currentTimeMarker = Date.now
 
     // MARK: - Continuous zoom / pan state
 
@@ -108,6 +110,7 @@ struct MainChartView: View {
     @State private var cobIobPlotFrame: CGRect = .zero
     @State private var precisionBasalMax: Double = 0.1
     @State private var precisionPlotFrames: [String: CGRect] = [:]
+    @State private var activity = PrecisionActivityHistory()
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -129,7 +132,10 @@ struct MainChartView: View {
                 basalHeight: basalHeight,
                 mainHeight: mainHeight,
                 cobIobHeight: cobIobHeight,
-                glucoseYDomain: paddedGlucoseYDomain
+                activityHeight: activityHeight,
+                activity: activity,
+                glucoseYDomain: paddedGlucoseYDomain,
+                currentTimeMarker: currentTimeMarker
             )
             .equatable()
             .offset(x: -canvasOffsetX)
@@ -140,12 +146,18 @@ struct MainChartView: View {
             // Heads stay above the shared plot, while fixed axes are in a
             // separate gutter outside the clipped, horizontally panned canvas.
             VStack(spacing: 0) {
-                paneTitle("Basal (U/h)", color: .insulin)
-                Color.clear.frame(height: basalHeight)
                 paneTitle("CGM (\(units.rawValue))", color: .primary)
                 Color.clear.frame(height: mainHeight)
                 paneTitle("IOB (U)", color: .insulin)
                 Color.clear.frame(height: cobIobHeight)
+                paneTitle("Basal (U/h)", color: .insulin)
+                Color.clear.frame(height: basalHeight)
+                if activityHeight > 0 {
+                    paneTitle("HR (bpm)", color: PrecisionActivityHistory.hrColor, symbol: "heart.fill", coloredLabel: true, value: activity.headerHeartRate, detail: activity.headerResting)
+                    Color.clear.frame(height: activityHeight)
+                    paneTitle("Steps (steps/min)", color: PrecisionActivityHistory.stepColor, symbol: "figure.walk", coloredLabel: true, value: activity.headerSteps30, detail: activity.headerSteps60)
+                    Color.clear.frame(height: activityHeight)
+                }
             }
             .frame(width: viewportWidth, height: stackHeight, alignment: .topLeading)
             .allowsHitTesting(false)
@@ -190,12 +202,15 @@ struct MainChartView: View {
             // TODO: - Refactor this to only update the Y Axis Scale
             state.setupGlucoseArray()
         }
-        .onAppear {
-            if !mainChartHasInitialized {
-                state.updateStartEndMarkers()
-                scrollToTrailingEdge()
-                updateRenderWindow(force: true)
-                mainChartHasInitialized = true
+        .onAppear { restoreHomeFraming() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { restoreHomeFraming() }
+        }
+        .task(id: "\(Int(state.timerDate.timeIntervalSince1970 / 300))-\(showsActivity)") {
+            if activityHeight > 0 {
+                activity = activity.restoringHistory(now: Date())
+                let snapshot = await PrecisionActivityHistory.fetch(now: Date(), previous: activity)
+                if !Task.isCancelled { activity = snapshot }
             }
         }
         .padding(.leading, axisGutter)
@@ -245,26 +260,42 @@ extension MainChartView {
     private var axisGutter: CGFloat { min(33, fullViewportWidth * 0.15) }
     private var viewportWidth: CGFloat { max(fullViewportWidth - axisGutter, 1) }
 
-    // Pane splits of the chart's own allocation, preserving the proportions
-    // of the previous screen-height fractions (0.05 / 0.33 / 0.12 = 10% /
-    // 66% / 24% of the 50% chart block).
+    // Balance the five visible plots: CGM keeps the largest share while
+    // HR and Steps have adequate room for their actual activity values.
     var paneHeadingHeight: CGFloat { chartHeight >= 235 ? 14 : 0 }
-    // SMBs remain time-aligned to the original CGM points. Removing the
-    // intervening strip restores the plot area to glucose and IOB.
-    private var precisionPlotHeight: CGFloat { max(1, chartHeight - paneHeadingHeight * 3) }
-    var basalHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.23 : 0.12) }
-    var mainHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.51 : 0.64) }
-    var cobIobHeight: CGFloat { precisionPlotHeight * (paneHeadingHeight > 0 ? 0.26 : 0.24) }
+    private var showsActivity: Bool { chartHeight >= 310 }
+    private var precisionPlotHeight: CGFloat { max(1, chartHeight - paneHeadingHeight * (showsActivity ? 5 : 3)) }
+    private var compactPaneHeight: CGFloat {
+        min(precisionPlotHeight * 0.14, max(34, min(46, precisionPlotHeight * 0.105)))
+    }
+    var basalHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.16 : compactPaneHeight }
+    var cobIobHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.15 : compactPaneHeight }
+    var activityHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.18 : 0 }
+    var mainHeight: CGFloat { max(1, precisionPlotHeight - basalHeight - cobIobHeight - 2 * activityHeight) }
 
     private var iobDomain: ClosedRange<Double> {
         precisionIobDomain(state: state)
     }
 
-    private func paneTitle(_ label: String, color: Color) -> some View {
+    private func paneTitle(_ label: String, color: Color, symbol: String? = nil, coloredLabel: Bool = false, value: String? = nil, detail: String? = nil) -> some View {
         HStack(spacing: 5) {
-            Rectangle().fill(color).frame(width: 11, height: 2)
-            Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(.primary)
+            if let symbol {
+                Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(color)
+            } else {
+                Rectangle().fill(color).frame(width: 11, height: 2)
+            }
+            Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(coloredLabel ? color : BlackGoldChrome.text)
+            if let value {
+                Text(value).font(.system(size: 11, weight: .bold)).monospacedDigit()
+                    .foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.75)
+                    .layoutPriority(1)
+            }
             Rectangle().fill(Color.tabBar.opacity(0.32)).frame(height: 0.5)
+            if let detail {
+                Text(detail).font(.system(size: 9, weight: .medium)).monospacedDigit()
+                    .foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.75)
+                    .layoutPriority(1)
+            }
         }
         .padding(.horizontal, 4)
         .frame(height: paneHeadingHeight)
@@ -278,17 +309,25 @@ extension MainChartView {
             if let basalFrame = precisionPlotFrames["basal"], basalFrame.height > 0 {
                 PrecisionPinnedAxis(domain: 0 ... precisionBasalMax,
                                     rect: basalFrame, gutter: axisGutter, plotWidth: viewportWidth,
-                                    desiredCount: 3, showGrid: displayYgridLines)
+                                    desiredCount: 2, showGrid: displayYgridLines)
             }
             if let glucoseFrame = precisionPlotFrames["glucose"], glucoseFrame.height > 0 {
                 PrecisionPinnedAxis(domain: glucoseDomain,
                                     rect: glucoseFrame, gutter: axisGutter, plotWidth: viewportWidth,
                                     desiredCount: 6, showGrid: displayYgridLines)
             }
+            if let frame = precisionPlotFrames["hr"], frame.height > 0, activityHeight > 0 {
+                PrecisionPinnedAxis(domain: activity.hrDomain(from: renderWindowStart, to: renderWindowEnd), rect: frame, gutter: axisGutter,
+                                    plotWidth: viewportWidth, desiredCount: 3, showGrid: displayYgridLines)
+            }
+            if let frame = precisionPlotFrames["steps"], frame.height > 0, activityHeight > 0 {
+                PrecisionPinnedAxis(domain: activity.stepDomain(from: renderWindowStart, to: renderWindowEnd), rect: frame, gutter: axisGutter,
+                                    plotWidth: viewportWidth, desiredCount: 3, showGrid: displayYgridLines)
+            }
             if cobIobPlotFrame.height > 0 {
                 PrecisionPinnedAxis(domain: iobDomain,
                                     rect: cobIobPlotFrame, gutter: axisGutter, plotWidth: viewportWidth,
-                                    desiredCount: 3, showGrid: displayYgridLines)
+                                    desiredCount: 2, showGrid: displayYgridLines)
             }
         }
     }
@@ -371,7 +410,7 @@ extension MainChartView {
 // MARK: - Selection overlay (rendered in the shell, never re-lays the canvas)
 
 extension MainChartView {
-    private var stackHeight: CGFloat { basalHeight + mainHeight + cobIobHeight + paneHeadingHeight * 3 }
+    private var stackHeight: CGFloat { basalHeight + mainHeight + cobIobHeight + 2 * activityHeight + paneHeadingHeight * (showsActivity ? 5 : 3) }
 
     private func xPosition(for date: Date) -> CGFloat {
         CGFloat(date.timeIntervalSince(scrollPosition) / visibleSeconds) * viewportWidth
@@ -384,7 +423,7 @@ extension MainChartView {
         let fraction = span == 0 ? 0.5 :
             Double(truncating: ((value - domain.lowerBound) / span) as NSDecimalNumber)
         let plot = precisionPlotFrames["glucose"]
-        let top = plot?.minY ?? paneHeadingHeight * 2 + basalHeight
+        let top = plot?.minY ?? paneHeadingHeight
         let height = plot?.height ?? mainHeight
         return top + height * CGFloat(1 - min(max(fraction, 0), 1))
     }
@@ -395,7 +434,7 @@ extension MainChartView {
         let fraction = span == 0 ? 0.5 : (value - domain.lowerBound) / span
         // the pane's hour labels reserve space inside the pane frame, so the
         // plot is shorter than cobIobHeight; map through the measured plot rect
-        let plotTop = cobIobPlotFrame == .zero ? paneHeadingHeight * 3 + basalHeight + mainHeight : cobIobPlotFrame.minY
+        let plotTop = cobIobPlotFrame == .zero ? paneHeadingHeight * 2 + mainHeight : cobIobPlotFrame.minY
         let plotHeight = cobIobPlotFrame == .zero ? cobIobHeight : cobIobPlotFrame.height
         return plotTop + plotHeight * CGFloat(1 - min(max(fraction, 0), 1))
     }
@@ -505,19 +544,29 @@ extension MainChartView {
         return min(max(proposed, earliest), max(earliest, latest))
     }
 
-    /// Anchors the visible window so the current reading stays on-screen at any zoom.
+    /// Home always opens at the standard zoom, with NOW at the reserved rail boundary.
+    /// Panning and pinching remain available, and bolus visibility never changes this geometry.
+    private func restoreHomeFraming() {
+        guard !isPinching, panBaseline == nil, !isInspectLatched else { return }
+        visibleSeconds = MainChartHelper.Config.defaultVisibleSeconds
+        state.updateStartEndMarkers()
+        scrollToTrailingEdge()
+        updateRenderWindow(force: true)
+    }
+
+    /// Anchors NOW to the fixed, shared progress-rail boundary.
     private func scrollToTrailingEdge() {
         // Never yank the chart out from under an active gesture (pan, pinch, or an
         // in-progress inspect/scrub); the next data tick after the gesture ends will
         // re-anchor to trailing as before.
         guard !isPinching, panBaseline == nil, !isInspectLatched else { return }
         momentumTask?.cancel()
-        // Wide zoom keeps the forecast-anchored framing; tighter zoom (where anchoring to
-        // endMarker pushed `now` off the left) re-anchors to `now` plus a proportional peek.
-        let forecastAnchoredTrailing = state.endMarker.addingTimeInterval(trailingOverscan)
-        let nowAnchoredTrailing = Date.now
-            .addingTimeInterval(visibleSeconds * MainChartHelper.Config.followForecastPeekFraction)
-        let trailingEdge = min(forecastAnchoredTrailing, nowAnchoredTrailing)
+        let now = Date.now
+        currentTimeMarker = now
+        let peek = HomeLayout.followForecastSeconds(
+            visibleSeconds: visibleSeconds, fullWidth: fullViewportWidth, axisGutter: axisGutter
+        )
+        let trailingEdge = min(state.endMarker.addingTimeInterval(trailingOverscan), now.addingTimeInterval(peek))
         scrollPosition = clampedLeadingEdge(trailingEdge.addingTimeInterval(-visibleSeconds))
     }
 
@@ -817,7 +866,7 @@ struct PrecisionPinnedAxis: View {
                     Text(tick.formatted(.number.precision(.fractionLength(0...3))))
                         .font(.system(size: 9, weight: .medium))
                         .monospacedDigit()
-                        .foregroundStyle(Color.primary.opacity(0.87))
+                        .foregroundStyle(BlackGoldChrome.mutedText)
                         .lineLimit(1).minimumScaleFactor(0.65)
                         .frame(width: max(gutter - 5, 1), alignment: .trailing)
                         .position(x: (gutter - 5) / 2, y: y)
@@ -876,7 +925,10 @@ struct MainChartCanvas: View {
     var basalHeight: CGFloat
     var mainHeight: CGFloat
     var cobIobHeight: CGFloat
+    var activityHeight: CGFloat
+    var activity: PrecisionActivityHistory
     var glucoseYDomain: ClosedRange<Decimal>
+    var currentTimeMarker: Date = .now
 
     @State var basalProfiles: [BasalProfile] = []
     @State var preparedTempBasals: [PreparedTempBasal] = []
@@ -941,11 +993,17 @@ struct MainChartCanvas: View {
     var body: some View {
         VStack(spacing: 0) {
             Color.clear.frame(height: paneHeadingHeight)
-            basalChart
-            Color.clear.frame(height: paneHeadingHeight)
             mainChart
             Color.clear.frame(height: paneHeadingHeight)
             cobIobChart
+            Color.clear.frame(height: paneHeadingHeight)
+            basalChart
+            if activityHeight > 0 {
+                Color.clear.frame(height: paneHeadingHeight)
+                precisionHeartRateChart
+                Color.clear.frame(height: paneHeadingHeight)
+                precisionStepChart
+            }
         }
         .preference(key: PrecisionBasalDomainKey.self, value: basalDomainMax)
         .frame(width: canvasWidth)
@@ -987,6 +1045,16 @@ extension MainChartCanvas {
         let insulin = windowedInsulin
         let carbs = windowedCarbs
         let fpus = windowedFPUs
+        let insulinMarks = InsulinView(
+            glucoseData: glucose, insulinData: insulin, units: state.units,
+            bolusDisplayThreshold: state.bolusDisplayThreshold,
+            plotWidth: canvasWidth, plotDuration: windowEnd.timeIntervalSince(windowStart),
+            plotHeight: mainHeight, glucoseYDomain: glucoseYDomain
+        )
+        let peaks = state.showGlucosePeaks
+            ? BGTPPeakPicker.pick(data: state.glucoseFromPersistence, windowHours: visibleSeconds / 3600 / 4)
+                .filter { $0.date >= windowStart && $0.date <= windowEnd }
+            : []
 
         return Chart {
             if thresholdLines {
@@ -995,7 +1063,7 @@ extension MainChartCanvas {
                     yStart: .value("Low", units == .mgdL ? lowGlucose : lowGlucose.asMmolL),
                     yEnd: .value("High", units == .mgdL ? highGlucose : highGlucose.asMmolL)
                 )
-                .foregroundStyle(Color.loopGreen.opacity(0.095))
+                .foregroundStyle(Color.loopGreen.opacity(0.16))
                 .accessibilityHidden(true)
             }
             drawCurrentTimeMarker()
@@ -1020,16 +1088,7 @@ extension MainChartCanvas {
                 viewContext: context
             )
 
-            InsulinView(
-                glucoseData: glucose,
-                insulinData: insulin,
-                units: state.units,
-                bolusDisplayThreshold: state.bolusDisplayThreshold,
-                plotWidth: canvasWidth,
-                plotDuration: windowEnd.timeIntervalSince(windowStart),
-                plotHeight: mainHeight,
-                glucoseYDomain: glucoseYDomain
-            )
+            insulinMarks
 
             CarbView(
                 glucoseData: glucose,
@@ -1065,7 +1124,20 @@ extension MainChartCanvas {
         .chartXAxis { mainChartXAxis }
         .chartYAxis(.hidden)
         .chartYScale(domain: glucoseYDomain)
-        .chartOverlay { proxy in precisionPlotFrame(proxy, pane: "glucose") }
+        .chartOverlay { proxy in
+            ZStack {
+                precisionPlotFrame(proxy, pane: "glucose")
+                if !peaks.isEmpty {
+                    BGTPPeakLabelsOverlay(
+                        proxy: proxy, peaks: peaks, glucose: glucose, carbs: carbs,
+                        insulinMarks: insulinMarks, units: state.units,
+                        glucoseColorScheme: state.glucoseColorScheme,
+                        highGlucose: state.highGlucose, lowGlucose: state.lowGlucose,
+                        target: state.currentGlucoseTarget
+                    )
+                }
+            }
+        }
         .chartLegend(.hidden)
         .chartForegroundStyleScale([
             "iob": Color.insulin,
@@ -1100,6 +1172,333 @@ extension MainChartCanvas: Equatable {
             lhs.basalHeight == rhs.basalHeight &&
             lhs.mainHeight == rhs.mainHeight &&
             lhs.cobIobHeight == rhs.cobIobHeight &&
-            lhs.glucoseYDomain == rhs.glucoseYDomain
+            lhs.activityHeight == rhs.activityHeight &&
+            lhs.activity == rhs.activity &&
+            lhs.glucoseYDomain == rhs.glucoseYDomain &&
+            lhs.currentTimeMarker == rhs.currentTimeMarker
     }
+}
+
+
+// MARK: - Read-only BGTP activity history
+// This is an independent display snapshot, not input to Boost.
+// HealthKit statistics use its consolidated step totals, and direct Garmin
+// intervals take precedence where present. Missing intervals remain missing.
+struct PrecisionActivityHistory: Equatable {
+    struct Reading: Codable, Equatable, Identifiable {
+        let start: Date
+        let end: Date
+        let value: Double
+        var id: Date { end }
+    }
+
+    var heartRate: [Reading] = []
+    var steps: [Reading] = []
+    var resting: Double?
+    // Read-only values from the same Boost snapshot as Loop Info.
+    var boostHeartRate: Double?
+    var boostResting: Double?
+    var boostSteps30: Double?
+    var boostSteps60: Double?
+
+    private static func headerNumber(_ value: Double?) -> String {
+        guard let value, value.isFinite, value >= 0 else { return "—" }
+        return value.formatted(.number.precision(.fractionLength(0)))
+    }
+    var headerHeartRate: String { Self.headerNumber(boostHeartRate) }
+    var headerResting: String { "Resting " + Self.headerNumber(boostResting) }
+    var headerSteps30: String { "30m: " + Self.headerNumber(boostSteps30.map { $0.rounded(.towardZero) }) }
+    var headerSteps60: String { "60m: " + Self.headerNumber(boostSteps60.map { $0.rounded(.towardZero) }) }
+
+    static let hrColor = Color(red: 1, green: 0.33, blue: 0.40)
+    static let stepColor = Color(red: 0.22, green: 0.84, blue: 0.76)
+
+    // Use the rendered time slice, not the complete 72-hour history.
+    // The pinned axis and canvas share these domains so panning stays aligned.
+    func hrDomain(from start: Date, to end: Date) -> ClosedRange<Double> {
+        var values = heartRate.filter { $0.end >= start && $0.end <= end }.map(\.value)
+        if let resting = boostResting, resting.isFinite, resting > 0 { values.append(resting) }
+        guard let low = values.min(), let high = values.max() else { return 50 ... 110 }
+        var lower = max(0, floor((low - 10) / 10) * 10)
+        var upper = ceil((high + 10) / 10) * 10
+        // Avoid exaggerating tiny fluctuations; always show at least 60 bpm.
+        if upper - lower < 60 {
+            let center = (lower + upper) / 2
+            lower = max(0, floor((center - 30) / 10) * 10)
+            upper = max(upper, lower + 60)
+        }
+        return lower ... upper
+    }
+
+    func stepDomain(from start: Date, to end: Date) -> ClosedRange<Double> {
+        let peak = steps.filter { $0.end > start && $0.start < end }.map(\.value).max() ?? 0
+        let tick = peak <= 50 ? 10.0 : peak <= 100 ? 20.0 : 40.0
+        // Zero remains the true origin; allow headroom and expand for higher cadence.
+        return 0 ... max(30, ceil((peak * 1.10) / tick) * tick)
+    }
+
+    // Only measured chart samples are persisted; live Boost headers always use
+    // the existing freshness checks. This file is not an algorithm input.
+    private struct Cached: Codable {
+        let heartRate: [Reading]
+        let steps: [Reading]
+    }
+
+    @MainActor func restoringHistory(now: Date) -> Self {
+        guard let data = BGTPActivityArchive.read("home-chart.json"),
+              let cached = try? JSONDecoder().decode(Cached.self, from: data)
+        else { return self }
+        let since = now.addingTimeInterval(-72 * 3600)
+        var result = self
+        result.heartRate = Self.unique(cached.heartRate + heartRate, since: since, now: now)
+        result.steps = Self.mergeSteps(cached.steps, preferred: steps, since: since, now: now)
+        return result
+    }
+
+    @MainActor private func persistHistory() {
+        guard !heartRate.isEmpty || !steps.isEmpty,
+              let data = try? JSONEncoder().encode(Cached(heartRate: heartRate, steps: steps))
+        else { return }
+        BGTPActivityArchive.write(data, name: "home-chart.json")
+    }
+
+    // Preferred actual intervals replace overlapping older intervals, rather
+    // than adding Garmin counts to Apple Health totals for the same time.
+    static func mergeSteps(_ older: [Reading], preferred: [Reading], since: Date, now: Date) -> [Reading] {
+        let incoming = unique(preferred, since: since, now: now)
+        return unique(older.filter { row in
+            !incoming.contains { $0.start < row.end && $0.end > row.start }
+        } + incoming, since: since, now: now)
+    }
+
+    @MainActor static func fetch(now: Date, previous: Self) async -> Self {
+        let since = now.addingTimeInterval(-72 * 3600)
+        let store = HKHealthStore()
+        let bpm = HKUnit.count().unitDivided(by: .minute())
+        let sinceMs = since.timeIntervalSince1970 * 1000
+        let nowMs = now.timeIntervalSince1970 * 1000
+        let direct = GarminActivityStore.shared
+        let garminHR = direct.chartHeartRate(sinceMs: sinceMs, nowMs: nowMs).compactMap { sample -> Reading? in
+            guard sample.value.isFinite, sample.value > 0 else { return nil }
+            let date = Date(timeIntervalSince1970: sample.endMs / 1000)
+            return Reading(start: date, end: date, value: sample.value)
+        }
+        let garminSteps = direct.chartStepSamples(sinceMs: sinceMs, nowMs: nowMs).compactMap { sample -> Reading? in
+            let start = Date(timeIntervalSince1970: sample.startMs / 1000)
+            let end = Date(timeIntervalSince1970: sample.endMs / 1000)
+            let minutes = end.timeIntervalSince(start) / 60
+            guard minutes > 0, sample.value.isFinite, sample.value >= 0,
+                  Calendar.current.isDate(start, inSameDayAs: end) else { return nil }
+            // Only the interval mean is known from the counter, never invented minute samples.
+            return Reading(start: start, end: end, value: sample.value / minutes)
+        }
+        var result = previous.restoringHistory(now: now)
+        if HKHealthStore.isHealthDataAvailable() {
+            if let hr = HKQuantityType.quantityType(forIdentifier: .heartRate) {
+                let values: [Reading]? = await answer(within: 8, else: nil) { finish in
+                    let query = HKSampleQuery(
+                        sampleType: hr,
+                        predicate: HKQuery.predicateForSamples(withStart: since, end: now, options: .strictEndDate),
+                        limit: HKObjectQueryNoLimit,
+                        sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: true)]
+                    ) { _, samples, error in
+                        guard error == nil else { finish(nil); return }
+                        finish((samples as? [HKQuantitySample] ?? []).compactMap { row in
+                            let value = row.quantity.doubleValue(for: bpm)
+                            guard value.isFinite, value > 0 else { return nil }
+                            return Reading(start: row.endDate, end: row.endDate, value: value)
+                        })
+                    }
+                    store.execute(query)
+                }
+                if let values { result.heartRate = unique(result.heartRate + values + garminHR, since: since, now: now) }
+            }
+            if let step = HKQuantityType.quantityType(forIdentifier: .stepCount) {
+                let values: [Reading]? = await answer(within: 8, else: nil) { finish in
+                    let query = HKStatisticsCollectionQuery(
+                        quantityType: step,
+                        quantitySamplePredicate: HKQuery.predicateForSamples(withStart: since, end: now),
+                        options: .cumulativeSum,
+                        anchorDate: Calendar.current.startOfDay(for: now),
+                        intervalComponents: DateComponents(minute: 5)
+                    )
+                    query.initialResultsHandler = { _, collection, error in
+                        guard error == nil, let collection else { finish(nil); return }
+                        var rows: [Reading] = []
+                        collection.enumerateStatistics(from: since, to: now) { stats, _ in
+                            guard stats.startDate >= since, stats.endDate <= now,
+                                  let value = stats.sumQuantity()?.doubleValue(for: .count()),
+                                  value.isFinite, value >= 0 else { return }
+                            rows.append(Reading(start: stats.startDate, end: stats.endDate, value: value / 5))
+                        }
+                        finish(rows)
+                    }
+                    store.execute(query)
+                }
+                if let values { result.steps = mergeSteps(result.steps, preferred: values, since: since, now: now) }
+            }
+            if let resting = HKQuantityType.quantityType(forIdentifier: .restingHeartRate) {
+                let value: Double? = await answer(within: 8, else: nil) { finish in
+                    let query = HKSampleQuery(
+                        sampleType: resting, predicate: HKQuery.predicateForSamples(withStart: since, end: now),
+                        limit: 1, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]
+                    ) { _, samples, _ in
+                        finish((samples?.first as? HKQuantitySample)?.quantity.doubleValue(for: bpm))
+                    }
+                    store.execute(query)
+                }
+                result.resting = value.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+            }
+        }
+        result.heartRate = unique(result.heartRate + garminHR, since: since, now: now)
+        // Do not add a direct Garmin interval to overlapping HealthKit totals.
+        result.steps = mergeSteps(result.steps, preferred: garminSteps, since: since, now: now)
+        if !Task.isCancelled { result.persistHistory() }
+        let snapshot = BoostActivityStore.shared.snapshot.flatMap { $0.isFresh(at: Date()) ? $0 : nil }
+        result.boostHeartRate = snapshot.flatMap { $0.latestHeartRate.isFinite && $0.latestHeartRate > 0 ? $0.latestHeartRate : nil }
+        result.boostResting = snapshot.flatMap { $0.restingHeartRate.isFinite && $0.restingHeartRate > 0 ? $0.restingHeartRate : nil }
+        result.boostSteps30 = snapshot.flatMap { $0.stepsAvailable != false ? $0.steps30min : nil }
+        result.boostSteps60 = snapshot.flatMap { $0.stepsAvailable != false ? $0.steps60min : nil }
+        return result
+    }
+
+    private static func unique(_ rows: [Reading], since: Date, now: Date) -> [Reading] {
+        var byEnd: [Date: Reading] = [:]
+        for row in rows where row.end >= since && row.end <= now && row.start <= row.end && row.value.isFinite && row.value >= 0 { byEnd[row.end] = row }
+        return byEnd.values.sorted { $0.end < $1.end }
+    }
+}
+
+/// Fixed-value activity palettes. Axis expansion changes stop positions, not
+/// the color assigned to a measured bpm or steps/min value.
+private struct PrecisionActivityPalette {
+    struct Stop {
+        let value: Double
+        let red: Double
+        let green: Double
+        let blue: Double
+        init(_ value: Double, _ red: Double, _ green: Double, _ blue: Double) {
+            self.value = value
+            self.red = red / 255
+            self.green = green / 255
+            self.blue = blue / 255
+        }
+    }
+
+    let stops: [Stop]
+    static let heart = Self(stops: [
+        Stop(60, 255, 173, 181), Stop(90, 255, 120, 133),
+        Stop(120, 255, 67, 86), Stop(150, 211, 36, 57), Stop(180, 165, 16, 38)
+    ])
+    static let steps = Self(stops: [
+        Stop(0, 179, 255, 245), Stop(35, 102, 237, 219),
+        Stop(70, 38, 205, 187), Stop(105, 0, 157, 159), Stop(140, 0, 107, 118)
+    ])
+
+    func color(at value: Double, highlight: Bool = false) -> Color {
+        let v = min(max(value, stops[0].value), stops[stops.count - 1].value)
+        let index = stops.firstIndex { $0.value >= v } ?? stops.count - 1
+        let lo = stops[max(0, index - 1)]
+        let hi = stops[index]
+        let t = hi.value == lo.value ? 0 : (v - lo.value) / (hi.value - lo.value)
+        let lift = highlight ? 0.22 : 0.0
+        func channel(_ a: Double, _ b: Double) -> Double {
+            let c = a + (b - a) * t
+            return c + (1 - c) * lift
+        }
+        return Color(red: channel(lo.red, hi.red), green: channel(lo.green, hi.green), blue: channel(lo.blue, hi.blue))
+    }
+
+    func gradient(domain: ClosedRange<Double>, opacity: Double, highlight: Bool = false) -> LinearGradient {
+        let span = max(domain.upperBound - domain.lowerBound, 0.001)
+        let values = [domain.lowerBound]
+            + stops.map(\.value).filter { $0 > domain.lowerBound && $0 < domain.upperBound }
+            + [domain.upperBound]
+        let gradientStops = values.map { v in
+            Gradient.Stop(color: color(at: v, highlight: highlight).opacity(opacity),
+                          location: CGFloat((v - domain.lowerBound) / span))
+        }
+        return LinearGradient(stops: gradientStops, startPoint: .bottom, endPoint: .top)
+    }
+}
+
+extension MainChartCanvas {
+    private var precisionHeartRateChart: some View {
+        let rows = activity.heartRate.filter { $0.end >= windowStart && $0.end <= windowEnd }
+        let domain = activity.hrDomain(from: windowStart, to: windowEnd)
+        let color = PrecisionActivityHistory.hrColor
+        let palette = PrecisionActivityPalette.heart
+        let fill = palette.gradient(domain: domain, opacity: 0.60)
+        let stroke = palette.gradient(domain: domain, opacity: 1, highlight: true)
+        // Connecting separate readings across large holes would imply measured activity.
+        let segments = rows.reduce(into: [[PrecisionActivityHistory.Reading]]()) { groups, item in
+            if let last = groups.last?.last, item.end.timeIntervalSince(last.end) <= 15 * 60 {
+                groups[groups.count - 1].append(item)
+            } else {
+                groups.append([item])
+            }
+        }
+        return Chart {
+            drawCurrentTimeMarker()
+            if let resting = activity.boostResting, resting.isFinite, resting > 0 {
+                RuleMark(y: .value("Resting HR", resting))
+                    .foregroundStyle(color.opacity(0.65))
+                    .lineStyle(StrokeStyle(lineWidth: 0.8, dash: [3, 3]))
+            }
+            ForEach(segments.indices, id: \.self) { index in
+                ForEach(segments[index]) { row in
+                    AreaMark(x: .value("Time", row.end),
+                             yStart: .value("Floor", domain.lowerBound),
+                             yEnd: .value("HR", row.value),
+                             series: .value("Segment", index))
+                        .foregroundStyle(fill)
+                        .alignsMarkStylesWithPlotArea()
+                    LineMark(x: .value("Time", row.end), y: .value("HR", row.value),
+                             series: .value("Segment", index))
+                        .foregroundStyle(stroke)
+                        .alignsMarkStylesWithPlotArea()
+                        .lineStyle(StrokeStyle(lineWidth: 1.5))
+                    PointMark(x: .value("Time", row.end), y: .value("HR", row.value))
+                        .foregroundStyle(palette.color(at: row.value, highlight: true)).symbolSize(7)
+                }
+            }
+        }
+        .chartLegend(.hidden)
+        .frame(width: canvasWidth, height: activityHeight)
+        .chartXScale(domain: windowStart ... windowEnd)
+        .chartYScale(domain: domain)
+        .chartXAxis { mainChartXAxis }
+        .chartYAxis(.hidden)
+        .chartOverlay { proxy in
+            precisionPlotFrame(proxy, pane: "hr")
+        }
+    }
+
+    private var precisionStepChart: some View {
+        let rows = activity.steps.filter { $0.end > windowStart && $0.start < windowEnd }
+        let palette = PrecisionActivityPalette.steps
+        let domain = activity.stepDomain(from: windowStart, to: windowEnd)
+        let fill = palette.gradient(domain: domain, opacity: 0.90)
+        return Chart {
+            drawCurrentTimeMarker()
+            ForEach(rows) { row in
+                RectangleMark(
+                    xStart: .value("Start", row.start), xEnd: .value("End", row.end),
+                    yStart: .value("Zero", 0.0), yEnd: .value("Steps/min", row.value)
+                )
+                .foregroundStyle(fill)
+                .alignsMarkStylesWithPlotArea()
+            }
+        }
+        .chartLegend(.hidden)
+        .frame(width: canvasWidth, height: activityHeight)
+        .chartXScale(domain: windowStart ... windowEnd)
+        .chartYScale(domain: domain)
+        .chartXAxis { basalChartXAxis }
+        .chartYAxis(.hidden)
+        .chartOverlay { proxy in
+            precisionPlotFrame(proxy, pane: "steps")
+        }
+    }
+
 }

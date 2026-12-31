@@ -18,7 +18,7 @@ struct StatExportMenuView: View {
 
     /// Categories currently expanded to show their charts.
     @State private var expandedCategories: Set<ReportCategory> = []
-    @State private var selectedCharts: Set<ReportChartType> = []
+    @State private var selectedCharts: Set<ReportChartType> = Set(ReportChartType.allCases)
     @State private var savedPresets: [ReportPreset] = []
     @State private var presetToDelete: ReportPreset?
     @State private var showSavePresetPrompt = false
@@ -34,11 +34,13 @@ struct StatExportMenuView: View {
             Form {
                 if !savedPresets.isEmpty {
                     savedReportsSection
+                        .listRowBackground(PrecisionSettingsRow())
                 }
 
                 rangeSection
 
                 includeInReportSection
+                    .listRowBackground(PrecisionSettingsRow())
 
                 Section {
                     Button("Save as Preset…") {
@@ -48,8 +50,16 @@ struct StatExportMenuView: View {
                     }
                     .disabled(orderedSelectedCharts.isEmpty)
                 }
+                .listRowBackground(PrecisionSettingsRow())
             }
-            .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
+            .scrollContentBackground(.hidden)
+            .background {
+                if colorScheme == .dark {
+                    PrecisionSettingsBackdrop()
+                } else {
+                    appState.trioBackgroundColor(for: colorScheme)
+                }
+            }
             .navigationTitle("Export PDF")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -190,13 +200,8 @@ struct StatExportMenuView: View {
     /// Same range picker as the Statistics screen.
     private var rangeSection: some View {
         Section(header: Text("Range")) {
-            Picker("Range", selection: $selectedRange) {
-                ForEach(Stat.StateModel.StatsTimeInterval.allCases) { interval in
-                    Text(interval.displayName).tag(interval)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            PrecisionStatsSegments("Range", selection: $selectedRange,
+                                   options: Stat.StateModel.StatsTimeInterval.allCases, title: { $0.displayName })
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         }
@@ -217,7 +222,20 @@ struct StatExportMenuView: View {
     /// selected count.
     private var includeInReportSection: some View {
         Section(
-            header: Text("Include"),
+            header: HStack {
+                Text("Include")
+                Spacer()
+                Button(allExportableSelected ? String(localized: "Clear All") : String(localized: "Select All")) {
+                    if allExportableSelected {
+                        selectedCharts.removeAll()
+                    } else {
+                        selectedCharts = Set(ReportChartType.allCases)
+                    }
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(BlackGoldChrome.gold)
+                .textCase(nil)
+            },
             footer: Group {
                 if orderedSelectedCharts.contains(where: { !$0.usesDateRange }) {
                     Text("Therapy settings show the current schedules. The range doesn't apply to them.")
@@ -317,9 +335,15 @@ struct StatExportMenuView: View {
             return Stat.StateModel.LoopingChartType.allCases.map { ($0.displayName, ReportChartType($0)) }
         case .meals:
             return Stat.StateModel.MealChartType.allCases.map { ($0.displayName, ReportChartType($0)) }
+        case .activity:
+            return [(ReportChartType.activityHistory.displayName, .activityHistory)]
         case .therapySettings:
             return ReportChartType.therapySettings.map { ($0.displayName, $0) }
         }
+    }
+
+    private var allExportableSelected: Bool {
+        ReportChartType.allCases.filter { isAvailable($0) }.allSatisfy { selectedCharts.contains($0) }
     }
 
     /// Selected charts available for the current range, in page order.
@@ -342,7 +366,7 @@ struct StatExportMenuView: View {
 
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyyMMdd_HHmmss"
-            let fileName = "Trio-Statistics-\(formatter.string(from: Date()))"
+            let fileName = "Trio-Boost-BGTP-Statistics-\(formatter.string(from: Date()))"
 
             let reportPages = plannedPages()
             let hasDailyProfiles = reportPages.contains {
@@ -448,7 +472,7 @@ struct StatExportMenuView: View {
                 showsMetadata: pageNumber == 1,
                 pageNumber: pageNumber,
                 pageCount: pageCount,
-                content: content
+                content: { content().padding(6).bgtpPDFPanel() }
             )
         }
 
@@ -473,6 +497,10 @@ struct StatExportMenuView: View {
         }
 
         switch chartType {
+        case .activityHistory:
+            let report = await BGTPActivityStatistics.load(start: periodStart, end: periodEnd)
+            return AnyView(page { BGTPActivityReportContent(report: report, compact: true) })
+
         case .summary:
             let data = await state.prepareSummaryExportData(for: selectedRange)
             return AnyView(page {

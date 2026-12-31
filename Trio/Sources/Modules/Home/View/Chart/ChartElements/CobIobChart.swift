@@ -12,7 +12,7 @@ extension MainChartCanvas {
         .chartLegend(.hidden)
         .frame(width: canvasWidth, height: cobIobHeight)
         .chartXScale(domain: windowStart ... windowEnd)
-        .chartXAxis { basalChartXAxis }
+        .chartXAxis { mainChartXAxis }
         .chartYAxis(.hidden)
         .chartYScale(domain: combinedYDomain())
         // report the pane's true plot rect: the hour labels reserve space inside
@@ -37,6 +37,57 @@ extension MainChartCanvas {
         precisionIobDomain(state: state)
     }
 
+    /// One value-aligned vertical gradient for the entire pane. Every pixel
+    /// at the same IOB level has the same color regardless of time or zoom.
+    /// These are fill-only stops: the existing points and line are unchanged.
+    private func precisionIobAreaGradient(projected: Bool) -> LinearGradient {
+        precisionInsulinAreaGradient(domain: combinedYDomain(), darkestAt: 5, opacity: projected ? 0.22 : 1)
+    }
+
+    /// Shared fill-only palette. The darkest blue is anchored to an actual
+    /// insulin value, not to the current axis maximum or a particular mark.
+    func precisionInsulinAreaGradient(domain: ClosedRange<Double>, darkestAt: Double, opacity: Double = 1) -> LinearGradient {
+        typealias Stop = (value: Double, red: Double, green: Double, blue: Double, alpha: Double)
+        let basePalette: [Stop] = [
+            (-1.5, 0.95, 0.25, 0.27, 0.52),
+            (-0.1, 0.99, 0.40, 0.42, 0.55),
+            (0, 170.0 / 255, 224.0 / 255, 1, 0.78),
+            (0.5, 108.0 / 255, 186.0 / 255, 245.0 / 255, 0.76),
+            (1.25, 49.0 / 255, 121.0 / 255, 209.0 / 255, 0.82),
+            (2.5, 22.0 / 255, 52.0 / 255, 126.0 / 255, 0.92),
+            (3.75, 13.0 / 255, 27.0 / 255, 83.0 / 255, 0.95),
+            (5, 7.0 / 255, 13.0 / 255, 49.0 / 255, 0.97)
+        ]
+        let palette: [Stop] = basePalette.map { stop in
+            (stop.value > 0 ? stop.value * darkestAt / 5 : stop.value,
+             stop.red, stop.green, stop.blue, stop.alpha)
+        }
+        let span = max(domain.upperBound - domain.lowerBound, 0.001)
+
+        // Interpolate an endpoint when the actual axis does not happen to
+        // include a palette stop. Clamp hue only, never the numerical axis.
+        func fillColor(at value: Double) -> Color {
+            let clamped = min(max(value, palette[0].value), palette[palette.count - 1].value)
+            let upperIndex = palette.firstIndex { $0.value >= clamped } ?? palette.count - 1
+            let low = palette[max(0, upperIndex - 1)]
+            let high = palette[upperIndex]
+            let t = high.value == low.value ? 0 : (clamped - low.value) / (high.value - low.value)
+            let red = low.red + (high.red - low.red) * t
+            let green = low.green + (high.green - low.green) * t
+            let blue = low.blue + (high.blue - low.blue) * t
+            let alpha = low.alpha + (high.alpha - low.alpha) * t
+            return Color(red: red, green: green, blue: blue).opacity(alpha * opacity)
+        }
+
+        let values = [domain.lowerBound]
+            + palette.map { $0.value }.filter { $0 > domain.lowerBound && $0 < domain.upperBound }
+            + [domain.upperBound]
+        let stops = values.map { value in
+            Gradient.Stop(color: fillColor(at: value), location: CGFloat((value - domain.lowerBound) / span))
+        }
+        return LinearGradient(stops: stops, startPoint: .bottom, endPoint: .top)
+    }
+
     func drawIOBChart() -> some ChartContent {
         // Filter out duplicate entries by `deliverAt`,
         // We sometimes get two determinations when editing carbs, one without the entry-to-be-edited and then another one after editing the entry.
@@ -55,6 +106,8 @@ extension MainChartCanvas {
             return true
         }
 
+        let fill = precisionIobAreaGradient(projected: false)
+
         return ForEach(filteredDeterminations) { item in
 
             let date: Date = item.deliverAt ?? Date()
@@ -65,8 +118,8 @@ extension MainChartCanvas {
                 series: .value("Series", "IOB"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.insulin)
-            .opacity(0.2)
+            .foregroundStyle(fill)
+            .alignsMarkStylesWithPlotArea()
             LineMark(x: .value("Time", date), y: .value("Amount", amountIOB), series: .value("Series", "IOB"))
                 .foregroundStyle(Color.insulin)
             PointMark(x: .value("Time", date), y: .value("Amount", amountIOB))
@@ -100,6 +153,8 @@ extension MainChartCanvas {
             anchorValue: state.enactedAndNonEnactedDeterminations.first?.iob?.doubleValue
         )
 
+        let fill = precisionIobAreaGradient(projected: true)
+
         return ForEach(points) { point in
             let amount = point.value
 
@@ -109,8 +164,8 @@ extension MainChartCanvas {
                 series: .value("Series", "IOBProjection"),
                 stacking: .unstacked
             )
-            .foregroundStyle(Color.insulin)
-            .opacity(0.1)
+            .foregroundStyle(fill)
+            .alignsMarkStylesWithPlotArea()
             LineMark(
                 x: .value("Time", point.date),
                 y: .value("Amount", amount),

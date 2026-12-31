@@ -84,7 +84,7 @@ extension SettingsExport {
                             .padding(.vertical, 2)
                         }
                     }
-                ).listRowBackground(Color.chart)
+                ).listRowBackground(PrecisionSettingsRow())
 
                 Section {
                     Button(action: {

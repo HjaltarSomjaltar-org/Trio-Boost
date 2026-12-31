@@ -10,6 +10,7 @@ extension Home {
 
         @Environment(\.managedObjectContext) var moc
         @Environment(\.colorScheme) var colorScheme
+        @Environment(\.colorSchemeContrast) var colorSchemeContrast
         @Environment(AppState.self) var appState
 
         @State var state = StateModel()
@@ -30,7 +31,10 @@ extension Home {
         static let treatmentTabTag = 4
         // Dedicated brand/message strip, so the Boost text never covers pump,
         // glucose, or loop controls.
-        private static let boostHeaderHeight: CGFloat = 49
+        // A little breathing room below the physical status-bar safe area;
+        // the rotated upper lobe of the mark extends outside its nominal frame.
+        private static let boostHeaderTopPadding: CGFloat = 8
+        private static let boostHeaderHeight: CGFloat = 49 + boostHeaderTopPadding
         @State var showQuickPickTreatmentsPicker = false
         @State var showQuickPickTreatmentsNoHistory = false
         @State var showPumpSelection: Bool = false
@@ -77,17 +81,32 @@ extension Home {
             }
         }
 
+        /// One Home bolus surface for all screen sizes. Initiation can arrive
+        /// before a progress sample, so keep the control visible in that case.
+        private var precisionUsesBolusRail: Bool {
+            !state.precisionBolusRailDismissed &&
+                (state.bolusStatus == .inProgress || state.bolusStatus == .initiating)
+        }
+
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
-            // Fixed dashboard budget. The narrow info rail sits ABOVE the
-            // plotting area, instead of obscuring real basal/forecast points.
+            let usesBolusRail = precisionUsesBolusRail
+            // Fixed dashboard budget includes the single instrument row. Only an active
+            // profile needs a dedicated rail above the plotting area.
+            // The dashboard scrolls on compact displays; reserve enough
+            // vertical space for the only cancel control instead of restoring
+            // the obsolete progress strip below the chart.
+            let minimumChartHeight: CGFloat = usesBolusRail
+                ? (state.activeTherapyProfileName == nil ? 270 : 300) : HomeLayout.chartMinHeight
             let chartHeight = max(
-                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.mealSlotHeight - precisionBottomZoneHeight,
-                HomeLayout.chartMinHeight
+                geo.size.height - Self.boostHeaderHeight - HomeLayout.headerHeight - HomeLayout.therapyRowsHeight - precisionBottomZoneHeight,
+                minimumChartHeight
             )
             let panelWidth = max(geo.size.width - 16, 1)
             let plotWidth = max(panelWidth - 12, 1)
-            let railHeight: CGFloat = 32
-            let plotHeight = max(chartHeight - railHeight - 8 - 3, 1)
+            let bolusRailWidth: CGFloat = usesBolusRail ? HomeLayout.bolusRailWidth(for: plotWidth) : 0
+            let hasProfile = state.activeTherapyProfileName != nil
+            let railHeight: CGFloat = hasProfile ? 30 : 0
+            let plotHeight = max(chartHeight - railHeight - 7 - (hasProfile ? 1 : 0), 1)
 
             if chartHeight < 195 {
                 // Compact devices retain the original graph allocation.
@@ -109,12 +128,6 @@ extension Home {
                 }
                 // enforce the zone budget; panes flex within it
                 .frame(height: chartHeight)
-                .overlay(alignment: .bottomTrailing) {
-                    chartInfoButton
-                        .padding(.bottom, 6)
-                        .padding(.trailing, 16)
-                        .offset(x: 0, y: -18)
-                }
                 .overlay(alignment: .topLeading) {
                     if let profileName = state.activeTherapyProfileName {
                         HStack(spacing: 3) {
@@ -125,7 +138,7 @@ extension Home {
                                 .fontDesign(.rounded)
                                 .lineLimit(1)
                         }
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(BlackGoldChrome.mutedText)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .glassMaterialFill(Capsule())
@@ -137,9 +150,9 @@ extension Home {
                 }
 
             } else {
-                VStack(spacing: 3) {
-                    HStack(spacing: 6) {
-                        if let profileName = state.activeTherapyProfileName {
+                VStack(spacing: 1) {
+                    if let profileName = state.activeTherapyProfileName {
+                        HStack(spacing: 6) {
                             HStack(spacing: 3) {
                                 Image(systemName: "person.crop.circle")
                                     .font(.system(size: 11, weight: .semibold))
@@ -147,15 +160,16 @@ extension Home {
                                     .font(.system(size: 13, weight: .semibold))
                                     .lineLimit(1)
                             }
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(BlackGoldChrome.mutedText)
                             .padding(.horizontal, 4)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text("Active profile \(profileName)"))
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: 0)
-                        chartInfoButton
+                        .frame(height: railHeight)
                     }
-                    .frame(height: railHeight)
+                    // Keep the entire chart viewport, scale and pan state unchanged.
+                    // Temporarily mask the far-right prediction area under the bolus rail.
                     MainChartView(
                         geo: geo,
                         chartHeight: plotHeight,
@@ -172,15 +186,28 @@ extension Home {
                         selection: $chartSelection
                     )
                     .frame(width: plotWidth, height: plotHeight)
+                    .mask(alignment: .leading) {
+                        Rectangle().frame(width: max(plotWidth - (usesBolusRail ? bolusRailWidth + HomeLayout.bolusRailGap : 0), 1),
+                                          height: plotHeight)
+                    }
+                    .overlay(alignment: .trailing) {
+                        if usesBolusRail {
+                            precisionBolusRail(state.precisionBolusRailProgress)
+                                .frame(width: bolusRailWidth, height: plotHeight)
+                                .background(Color(uiColor: .systemBackground))
+                                .contentShape(Rectangle())
+                        }
+                    }
                 }
                 .padding(.horizontal, 6)
-                .padding(.vertical, 4)
+                .padding(.top, 3)
+                .padding(.bottom, 4)
                 .frame(width: panelWidth, height: chartHeight)
-                .background { BlackGoldInstrumentPlate(quiet: true, radius: 16) }
+                .background { BlackGoldInstrumentPlate(quiet: true, radius: 16, primaryFrame: true) }
             }
         }
 
-        @ViewBuilder private var chartInfoButton: some View {
+        @ViewBuilder var chartInfoButton: some View {
             Button {
                 state.isLegendPresented.toggle()
             } label: {
@@ -188,7 +215,7 @@ extension Home {
                 Image(systemName: "info")
                     .font(.callout)
                     .fontWeight(.semibold)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(BlackGoldChrome.text)
                     .frame(width: 32, height: 32)
                     .overlay { BlackGoldRim(shape: Circle()) }
                     .accessibilityLabel(Text("Chart legend"))
@@ -226,6 +253,7 @@ extension Home {
                     .layoutPriority(1)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
             .background { BlackGoldHomeBackdrop() }
             .background(appState.trioBackgroundColor(for: colorScheme))
             .onReceive(
@@ -249,7 +277,14 @@ extension Home {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
+                .padding(.top, Self.boostHeaderTopPadding)
                 .frame(height: Self.boostHeaderHeight, alignment: .topLeading)
+                .background(alignment: .bottomTrailing) {
+                    PrecisionHeaderCorner()
+                        .frame(width: min(geo.size.width * 0.25, 112),
+                               height: Self.boostHeaderHeight - Self.boostHeaderTopPadding + 4)
+                        .offset(y: 4)
+                }
 
                 ZStack {
                     if let apsManager = state.apsManager, let bluetoothManager = apsManager.bluetoothManager,
@@ -280,7 +315,7 @@ extension Home {
                 // fixed slot: header state changes never reflow the zones below
                 .frame(height: HomeLayout.headerHeight)
                 .background {
-                    BlackGoldInstrumentPlate(radius: 22)
+                    BlackGoldInstrumentPlate(radius: 22, primaryFrame: true)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                 }
@@ -289,8 +324,8 @@ extension Home {
                     .frame(height: HomeLayout.mealSlotHeight)
                     .background {
                         BlackGoldInstrumentPlate(quiet: false, radius: 10)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3)
+                            .padding(.horizontal, HomeLayout.instrumentRowInset)
+                            .padding(.vertical, HomeLayout.metricRowVerticalInset)
                     }
                     // Fades the readout in and out. Keyed on visibility, not on the date: a
                     // scrub step leaves the flag alone, so only the swap animates and the
@@ -548,8 +583,20 @@ extension Home {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                .background {
+                    Color.black
+                        .overlay(alignment: .bottom) {
+                            if railVisible {
+                                BlackGoldRibbon()
+                                    .rotationEffect(.degrees(180))
+                                    .frame(height: max(geo.safeAreaInsets.bottom + 5, 28))
+                            }
+                        }
+                        .ignoresSafeArea(edges: .bottom)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
-            .background { Color.black.ignoresSafeArea(edges: .bottom).allowsHitTesting(false) }
             .blur(radius: state.waitForSuggestion ? 8 : 0)
             .onChange(of: selectedTab) {
                 if selectedTab != 3, !settingsPath.isEmpty {
@@ -579,7 +626,7 @@ extension Home {
                     PrecisionBrushedMetal()
                     LinearGradient(colors: [Color.white.opacity(0.055), .clear, Color.white.opacity(0.035)],
                                    startPoint: .top, endPoint: .bottom)
-                    BlackGoldRibbon().rotationEffect(.degrees(180)).frame(height: 12)
+                    PrecisionMetalSheen().opacity(0.75)
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -612,7 +659,7 @@ extension Home {
                         .fill(active ? BlackGoldChrome.gold : Color.clear)
                         .frame(width: 42, height: 2)
                 }
-                .foregroundStyle(active ? BlackGoldChrome.gold : Color.white)
+                .foregroundStyle(active ? BlackGoldChrome.gold : BlackGoldChrome.text)
                 .frame(maxWidth: .infinity, minHeight: 55)
                 .contentShape(Rectangle())
                 .overlay(alignment: .topTrailing) {
@@ -795,7 +842,7 @@ extension Home {
                     .shadow(color: Color.black.opacity(0.65), radius: 2, y: 1)
                 Image(systemName: "plus")
                     .font(.system(size: 25, weight: .bold, design: .rounded))
-                    .foregroundStyle(colorScheme == .dark ? Color.white : BlackGoldChrome.charcoal)
+                    .foregroundStyle(colorScheme == .dark ? BlackGoldChrome.text : BlackGoldChrome.charcoal)
                     .shadow(color: .black.opacity(0.7), radius: 1)
             }
                 .frame(width: 57, height: 55)

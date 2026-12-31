@@ -204,6 +204,7 @@ final class BaseGarminManager: NSObject, GarminManager, Injectable {
         // Glucose targets are not part of TrioSettings, so editing the target profile
         // notifies this observer rather than firing settingsDidChange.
         broadcaster.register(BGTargetsObserver.self, observer: self)
+        broadcaster.register(InsulinSensitivitiesObserver.self, observer: self)
 
         // Upload flags change nothing the watchface shows.
         coreDataPublisher =
@@ -572,6 +573,20 @@ final class BaseGarminManager: NSObject, GarminManager, Injectable {
             ?? BGTargets(units: .mgdL, userPreferredUnits: .mgdL, targets: [])
         let targetGlucoseValue = bgTargets.currentTarget().map { Int16(truncating: $0 as NSDecimalNumber) }
 
+        // Only BGTP consumes this display-only reference. Read the actual saved
+        // live Therapy schedule, not the adjusted oref ISF or a default value.
+        var therapyISF: Double?
+        if currentWatchface == .bgtpGarmin,
+           let sensitivities = await fileStorage.retrieveAsync(OpenAPS.Settings.insulinSensitivities, as: InsulinSensitivities.self),
+           let reference = sensitivities.computedInsulinSensitivies().sensitivity(for: Date())
+        {
+            let raw = NSDecimalNumber(decimal: reference).doubleValue
+            if raw.isFinite, raw > 0 {
+                therapyISF = sensitivities.units == .mmolL ? raw * 18 : raw
+            }
+        }
+        let therapyISFValue = therapyISF
+
         // Extract all needed values from self before entering perform block (Sendable compliance)
         let unitsValue = units
         let iobValue = formatIOB(iobService.currentIOB ?? Decimal(0))
@@ -692,6 +707,7 @@ final class BaseGarminManager: NSObject, GarminManager, Injectable {
                     watchState.cob = cobValue
                     watchState.tbr = tbrValue
                     watchState.isf = isfValue
+                    watchState.therapyISF = therapyISFValue
                     watchState.eventualBG = eventualBGValue
                     watchState.sensRatio = sensRatioValue
                     watchState.displayPrimaryAttributeChoice = displayPrimaryChoice
@@ -1097,7 +1113,7 @@ extension BaseGarminManager: IQUIOverrideDelegate, IQDeviceEventDelegate, IQAppM
 
         // Heart rate and steps from the Boost face, one of the step sources Boost blends.
         if let body = message as? [String: Any], body["boostActivity"] != nil,
-           appUUID == GarminWatchface.boost.watchfaceUUID
+           GarminWatchface.acceptsBoostActivity(from: appUUID)
         {
             let nowMs = Date().timeIntervalSince1970 * 1000
             if let steps = GarminActivityStore.shared.ingest(body, receivedAtMs: nowMs) {
@@ -1183,5 +1199,13 @@ extension BaseGarminManager: BGTargetsObserver {
             debug(.watch, "Glucose targets changed, scheduling Garmin update")
         }
         sendSettingsUpdateThrottled()
+    }
+}
+
+extension BaseGarminManager: InsulinSensitivitiesObserver {
+    func insulinSensitivitiesDidChange(_: InsulinSensitivities) {
+        if currentWatchface == .bgtpGarmin {
+            sendSettingsUpdateThrottled()
+        }
     }
 }

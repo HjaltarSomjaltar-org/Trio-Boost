@@ -60,23 +60,19 @@ extension History {
             historyConfirmations(
                 ZStack(alignment: .center, content: {
                     VStack {
-                        Picker("Mode", selection: $state.mode) {
-                            ForEach(Mode.allCases, id: \.self) { mode in
-                                Text(mode.name).tag(mode)
-                            }
-                        }
-                        .pickerStyle(SegmentedPickerStyle())
+                        PrecisionStatsSegments("Mode", selection: $state.mode, options: Mode.allCases, title: { $0.name })
                         .padding(.horizontal)
 
-                        Form {
+                        Group {
                             switch state.mode {
                             case .treatments: treatmentsList
                             case .glucose: glucoseList
                             case .meals: mealsList
                             case .adjustments: adjustmentsList
                             }
-                        }.scrollContentBackground(.hidden)
-                            .background(appState.trioBackgroundColor(for: colorScheme))
+                        }
+                        .listStyle(.plain)
+                        .scrollContentBackground(.hidden)
                     }.blur(radius: state.waitForSuggestion ? 8 : 0)
 
                     // Show custom progress view
@@ -85,7 +81,10 @@ extension History {
                         CustomProgressView(text: progressText.displayName)
                     }
                 })
-                    .background(appState.trioBackgroundColor(for: colorScheme))
+                    .background {
+                        if colorScheme == .dark { PrecisionSettingsBackdrop() }
+                        else { appState.trioBackgroundColor(for: colorScheme) }
+                    }
                     .onAppear(perform: configureView)
                     .onDisappear {
                         state.carbEntryDeleted = false
@@ -107,6 +106,7 @@ extension History {
                                     }
                                 }
                             )
+                            .buttonStyle(PrecisionActionButtonStyle())
                         })
                         ToolbarItem(placement: .topBarTrailing, content: {
                             addButton({
@@ -137,6 +137,7 @@ extension History {
                     }
                 }
             )
+            .buttonStyle(PrecisionActionButtonStyle())
         }
 
         var progressText: ProgressText {
