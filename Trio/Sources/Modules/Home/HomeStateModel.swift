@@ -83,6 +83,12 @@ extension Home {
         var errorMessage: String?
         var errorDate: Date?
         var bolusProgress: Decimal?
+        // Presentation-only completion latch: the reporter can publish 100%
+        // then nil before the pump's .noBolus status reaches Home.
+        private(set) var precisionBolusFinished = false
+        private(set) var precisionBolusRailDismissed = false
+        @ObservationIgnored private var precisionBolusDismissToken: UUID?
+        var precisionBolusRailProgress: Decimal? { precisionBolusFinished ? 1 : bolusProgress }
         var eventualBG: Int?
         var units: GlucoseUnits = .mgdL
         var pumpDisplayState: PumpDisplayState?
@@ -561,8 +567,47 @@ extension Home {
             // new feature, consumed by HomeRootView) is carried over, wired in our subscriber style.
             provider.deviceManager.bolusTrigger
                 .receive(on: DispatchQueue.main)
-                .weakAssign(to: \.bolusStatus, on: self)
+                .sink { [weak self] status in
+                    guard let self else { return }
+                    // Do not reopen for repeated .inProgress status updates from
+                    // the finished delivery. A new initiation or transition out
+                    // of idle is a new presentation, with its own timer.
+                    if status == .noBolus || (status != self.bolusStatus &&
+                        (status == .initiating || self.bolusStatus == .noBolus)) {
+                        self.resetPrecisionBolusRail()
+                    }
+                    self.bolusStatus = status
+                }
                 .store(in: &subscriptions)
+        }
+
+        private func resetPrecisionBolusRail() {
+            precisionBolusDismissToken = nil
+            precisionBolusRailDismissed = false
+            precisionBolusFinished = false
+        }
+
+        private func updatePrecisionBolusProgress(_ progress: Decimal?) {
+            bolusProgress = progress
+            guard bolusStatus == .inProgress || bolusStatus == .initiating,
+                  let progress else { return }
+            // A new partial pump report can arrive before a fresh status event.
+            // Zero can also be the asynchronous enact acknowledgement for the
+            // old delivery, so it alone is not evidence of a new bolus.
+            if precisionBolusFinished, progress > 0, progress < 1 {
+                resetPrecisionBolusRail()
+            }
+            // Nil is unknown, never evidence of completion. Only a pump
+            // progress sample of 100% lets the display dismiss while a stale
+            // .inProgress status is still present.
+            guard progress == 1, !precisionBolusFinished else { return }
+            precisionBolusFinished = true
+            let token = UUID()
+            precisionBolusDismissToken = token
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+                guard let self, self.precisionBolusDismissToken == token else { return }
+                self.precisionBolusRailDismissed = true
+            }
         }
 
         /// Main actor because SwiftUI reads the therapy profile name and ISF schedule.
@@ -707,7 +752,9 @@ extension Home {
 
             apsManager.bolusProgress
                 .receive(on: DispatchQueue.main)
-                .weakAssign(to: \.bolusProgress, on: self)
+                .sink { [weak self] progress in
+                    self?.updatePrecisionBolusProgress(progress)
+                }
                 .store(in: &lifetime)
 
             apsManager.pumpDisplayState

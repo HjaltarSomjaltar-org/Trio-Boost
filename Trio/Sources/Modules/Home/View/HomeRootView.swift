@@ -84,7 +84,8 @@ extension Home {
         /// One Home bolus surface for all screen sizes. Initiation can arrive
         /// before a progress sample, so keep the control visible in that case.
         private var precisionUsesBolusRail: Bool {
-            state.bolusStatus == .inProgress || state.bolusStatus == .initiating
+            !state.precisionBolusRailDismissed &&
+                (state.bolusStatus == .inProgress || state.bolusStatus == .initiating)
         }
 
         @ViewBuilder func mainChart(geo: GeometryProxy) -> some View {
@@ -191,7 +192,7 @@ extension Home {
                     }
                     .overlay(alignment: .trailing) {
                         if usesBolusRail {
-                            precisionBolusRail(state.bolusProgress)
+                            precisionBolusRail(state.precisionBolusRailProgress)
                                 .frame(width: bolusRailWidth, height: plotHeight)
                                 .background(Color(uiColor: .systemBackground))
                                 .contentShape(Rectangle())
