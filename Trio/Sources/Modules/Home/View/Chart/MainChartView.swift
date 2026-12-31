@@ -269,9 +269,9 @@ extension MainChartView {
     private var compactPaneHeight: CGFloat {
         min(precisionPlotHeight * 0.14, max(34, min(46, precisionPlotHeight * 0.105)))
     }
-    var basalHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.14 : compactPaneHeight }
+    var basalHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.18 : compactPaneHeight }
     var cobIobHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.14 : compactPaneHeight }
-    var activityHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.15 : 0 }
+    var activityHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.16 : 0 }
     var mainHeight: CGFloat { max(1, precisionPlotHeight - basalHeight - cobIobHeight - 2 * activityHeight) }
 
     private var iobDomain: ClosedRange<Double> {
