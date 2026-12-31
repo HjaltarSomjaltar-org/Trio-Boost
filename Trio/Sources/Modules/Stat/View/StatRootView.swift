@@ -590,9 +590,9 @@ private struct PrecisionSelectorFace: View {
                 shape.fill(LinearGradient(
                     stops: [
                         .init(color: BlackGoldChrome.highlight, location: 0),
-                        .init(color: Color(red: 0.88, green: 0.73, blue: 0.42), location: 0.22),
-                        .init(color: Color(red: 0.95, green: 0.82, blue: 0.53), location: 0.52),
-                        .init(color: Color(red: 0.76, green: 0.57, blue: 0.28), location: 1)
+                        .init(color: BlackGoldChrome.finish(0.88, 0.73, 0.42), location: 0.22),
+                        .init(color: BlackGoldChrome.finish(0.95, 0.82, 0.53), location: 0.52),
+                        .init(color: BlackGoldChrome.finish(0.76, 0.57, 0.28), location: 1)
                     ],
                     startPoint: .topLeading, endPoint: .bottomTrailing
                 ))

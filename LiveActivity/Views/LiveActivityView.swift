@@ -20,11 +20,11 @@ struct LiveActivityView: View {
     }
 
     private var champagneText: Color {
-        Color.bgtpNeutralText
+        (context.state.decorativeTheme ?? .blackGold).neutral()
     }
 
     private var precisionGold: Color {
-        colorScheme == .dark ? Color(red: 0.92, green: 0.73, blue: 0.30) : Color(red: 0.52, green: 0.31, blue: 0.04)
+        colorScheme == .dark ? (context.state.decorativeTheme ?? .blackGold).metal(0.92, 0.73, 0.30) : (context.state.decorativeTheme ?? .blackGold).metal(0.52, 0.31, 0.04)
     }
 
     private var precisionBrand: some View {
@@ -209,12 +209,12 @@ struct LiveActivityView: View {
             HStack(spacing: 2) {
                 Text("IOB")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Color.bgtpNeutralText)
+                    .foregroundStyle((context.state.decorativeTheme ?? .blackGold).neutral())
                 LiveActivityIOBLabelWatchView(context: context, additionalState: context.state.detailedViewState, compact: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Rectangle()
-                .fill(Color(red: 0.79, green: 0.61, blue: 0.26).opacity(0.75))
+                .fill((context.state.decorativeTheme ?? .blackGold).metal(0.79, 0.61, 0.26).opacity(0.75))
                 .frame(width: 0.8, height: 9)
                 .accessibilityHidden(true)
             LiveActivityTBRLabelView(context: context, inline: true, compact: true)
@@ -244,20 +244,20 @@ struct LiveActivityView: View {
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(Color(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255))
+            .foregroundStyle((context.state.decorativeTheme ?? .blackGold).neutral())
             .background(Color.black)
             .overlay {
                 let shape = RoundedRectangle(cornerRadius: 10)
                 ZStack {
                     shape.strokeBorder(
                         LinearGradient(stops: [
-                            .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0),
-                            .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.18),
-                            .init(color: Color(red: 0.99, green: 0.92, blue: 0.71), location: 0.29),
-                            .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0.40),
-                            .init(color: Color(red: 0.92, green: 0.73, blue: 0.30), location: 0.62),
-                            .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.75),
-                            .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 1)
+                            .init(color: (context.state.decorativeTheme ?? .blackGold).metal(0.53, 0.35, 0.12), location: 0),
+                            .init(color: (context.state.decorativeTheme ?? .blackGold).metal(0.83, 0.67, 0.34), location: 0.18),
+                            .init(color: (context.state.decorativeTheme ?? .blackGold).metal(0.99, 0.92, 0.71), location: 0.29),
+                            .init(color: (context.state.decorativeTheme ?? .blackGold).metal(0.53, 0.35, 0.12), location: 0.40),
+                            .init(color: (context.state.decorativeTheme ?? .blackGold).metal(0.92, 0.73, 0.30), location: 0.62),
+                            .init(color: (context.state.decorativeTheme ?? .blackGold).metal(0.83, 0.67, 0.34), location: 0.75),
+                            .init(color: (context.state.decorativeTheme ?? .blackGold).metal(0.53, 0.35, 0.12), location: 1)
                         ], startPoint: .topLeading, endPoint: .bottomTrailing),
                         lineWidth: 1.8
                     )
@@ -266,7 +266,7 @@ struct LiveActivityView: View {
                             .mask { shape.strokeBorder(Color.white, lineWidth: 1.8) }
                     }
                     shape.inset(by: 1.3)
-                        .strokeBorder(Color(red: 0.97, green: 0.88, blue: 0.59).opacity(0.7), lineWidth: 0.45)
+                        .strokeBorder((context.state.decorativeTheme ?? .blackGold).metal(0.97, 0.88, 0.59).opacity(0.7), lineWidth: 0.45)
                 }
                 .padding(1)
                 .allowsHitTesting(false)
@@ -542,7 +542,7 @@ struct LiveActivityExpandedBottomView: View {
                         let value = NSDecimalNumber(decimal: context.state.detailedViewState.iob).doubleValue
                         let color = context.isStale ? Color.secondary : DarkFireLiveActivityPalette.iob(value)
                         Image(systemName: "syringe.fill").foregroundStyle(color).accessibilityHidden(true)
-                        Text("IOB").foregroundStyle(Color.bgtpNeutralText)
+                        Text("IOB").foregroundStyle((context.state.decorativeTheme ?? .blackGold).neutral())
                         Text(value.formatted(.number.precision(.fractionLength(1...2))) + " U")
                             .foregroundStyle(color)
                             .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.6))
@@ -550,7 +550,7 @@ struct LiveActivityExpandedBottomView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .monospacedDigit()
                     .frame(maxWidth: .infinity)
-                    Rectangle().fill(Color(red: 0.92, green: 0.73, blue: 0.30).opacity(0.55))
+                    Rectangle().fill((context.state.decorativeTheme ?? .blackGold).metal(0.92, 0.73, 0.30).opacity(0.55))
                         .frame(width: 0.7, height: 13).accessibilityHidden(true)
                     LiveActivityTBRLabelView(context: context, inline: true, compact: true)
                         .frame(maxWidth: .infinity)

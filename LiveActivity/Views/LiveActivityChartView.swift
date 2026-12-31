@@ -108,7 +108,7 @@ struct LiveActivityChartView: View {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                 AxisGridLine(stroke: .init(lineWidth: 0.65, dash: [2, 3]))
                     .foregroundStyle(Color.white.opacity(colorScheme == .light ? 1 : 0.5))
-                AxisValueLabel().foregroundStyle(Color.bgtpNeutralText).font(.system(size: 10))
+                AxisValueLabel().foregroundStyle((context.state.decorativeTheme ?? .blackGold).neutral()).font(.system(size: 10))
             }
         }
         .chartYScale(domain: state.unit == "mg/dL" ? minValue ... maxValue : minValue.asMmolL ... maxValue.asMmolL)
@@ -204,7 +204,7 @@ struct LiveActivityChartView: View {
                 if badges.count >= 4 { break }
             }
         }
-        let gold = Color(red: 0.87, green: 0.69, blue: 0.36)
+        let gold = (context.state.decorativeTheme ?? .blackGold).metal(0.87, 0.69, 0.36)
         return ZStack {
             ForEach(badges) { badge in
                 Path { path in

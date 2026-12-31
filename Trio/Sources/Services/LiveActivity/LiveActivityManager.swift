@@ -323,7 +323,8 @@ final class LiveActivityData: ObservableObject {
                                 forecastLines: [],
                                 forecastDisplayType: ForecastDisplayType.cone.rawValue
                             ),
-                            isInitialState: true
+                            isInitialState: true,
+                            decorativeTheme: BGTPMetalTheme.saved
                         ),
                     staleDate: Date.now.addingTimeInterval(60)
                 )
@@ -419,6 +420,8 @@ final class LiveActivityData: ObservableObject {
             tempTarget: data.tempTarget,
             widgetItems: data.widgetItems
         )
+
+        content.decorativeTheme = BGTPMetalTheme.saved
 
         // Never substitute a suggested rate, scheduled basal or a guessed zero.
         // Expired/uncertain/non-temp delivery remains unavailable in this widget.
