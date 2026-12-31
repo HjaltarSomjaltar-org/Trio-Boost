@@ -25,6 +25,7 @@ struct IconSelection: View {
                         } label: {
                             IconImage(icon: icon)
                         }
+                        .disabled(model.isChangingAppIcon)
                         .accessibilityLabel(Text(iconDisplayName(icon)))
                         .accessibilityAddTraits(model.appIcon == icon ? [.isButton, .isSelected] : .isButton)
                     }
@@ -36,6 +37,7 @@ struct IconSelection: View {
     /// Splits the internal asset id (e.g. "trioColorBG") into spoken words so VoiceOver
     /// announces a readable icon name instead of a run-together identifier.
     private func iconDisplayName(_ icon: Icon_) -> String {
+        if let finish = icon.metalTheme { return finish.displayName }
         var result = ""
         for character in icon.rawValue {
             if character.isUppercase, !result.isEmpty { result.append(" ") }

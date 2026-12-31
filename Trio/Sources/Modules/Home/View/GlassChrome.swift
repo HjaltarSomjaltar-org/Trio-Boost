@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 import Observation
-import CoreImage
 
 /// Shared observable presentation preference; independent of treatment settings.
 @Observable final class BGTPThemeStore {
@@ -927,40 +926,16 @@ struct PrecisionStatusPlate: View {
     }
 }
 
-/// Recolor only warm metallic artwork pixels, retaining the original emblem geometry,
-/// transparency and non-metallic blue detail. The OS launch storyboard remains static.
+/// Identical pre-rendered artwork in each finish; no runtime filter or color
+/// conversion is needed during launch. The iOS launch screen is neutral black.
 struct BGTPLaunchLogo: View {
-    private static let variants: [BGTPMetalTheme: UIImage] = {
-        guard let source = UIImage(named: "bgtpLaunchLogo"), let ci = CIImage(image: source) else { return [:] }
-        let kernel = CIColorKernel(source: """
-            kernel vec4 metalFinish(__sample p, vec3 tint) {
-                vec4 c = unpremultiply(p);
-                float warm = smoothstep(0.06, 0.19, c.r - c.b)
-                    * step(c.g, c.r) * step(c.b, c.g);
-                float v = dot(c.rgb, vec3(0.30, 0.59, 0.11));
-                c.rgb = mix(c.rgb, clamp(v * tint, 0.0, 1.0), warm);
-                return premultiply(c);
-            }
-            """)
-        let context = CIContext()
-        var images: [BGTPMetalTheme: UIImage] = [.blackGold: source]
-        let tints: [BGTPMetalTheme: CIVector] = [
-            .platinumGraphite: CIVector(x: 1.0, y: 1.015, z: 1.035),
-            .titaniumIce: CIVector(x: 0.89, y: 1.055, z: 1.15),
-            .silverChampagne: CIVector(x: 1.07, y: 1.04, z: 0.97)
-        ]
-        for (finish, tint) in tints {
-            if let output = kernel?.apply(extent: ci.extent, arguments: [ci, tint]),
-               let rendered = context.createCGImage(output, from: ci.extent) {
-                images[finish] = UIImage(cgImage: rendered, scale: source.scale, orientation: source.imageOrientation)
-            }
-        }
-        return images
-    }()
-
     static var image: Image {
-        if let uiImage = variants[BlackGoldChrome.theme] { return Image(uiImage: uiImage) }
-        return Image("bgtpLaunchLogo")
+        switch BlackGoldChrome.theme {
+        case .blackGold: return Image("bgtpLaunchLogo")
+        case .platinumGraphite: return Image("bgtpLaunchLogoPlatinum")
+        case .titaniumIce: return Image("bgtpLaunchLogoIce")
+        case .silverChampagne: return Image("bgtpLaunchLogoChampagne")
+        }
     }
 
     var body: some View { Self.image.resizable() }
