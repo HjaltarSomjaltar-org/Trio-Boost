@@ -103,7 +103,7 @@ extension Home {
             )
             let panelWidth = max(geo.size.width - 16, 1)
             let plotWidth = max(panelWidth - 12, 1)
-            let bolusRailWidth: CGFloat = usesBolusRail ? min(92, max(72, plotWidth * 0.26)) : 0
+            let bolusRailWidth: CGFloat = usesBolusRail ? HomeLayout.bolusRailWidth(for: plotWidth) : 0
             let hasProfile = state.activeTherapyProfileName != nil
             let railHeight: CGFloat = hasProfile ? 30 : 0
             let plotHeight = max(chartHeight - railHeight - 7 - (hasProfile ? 1 : 0), 1)
@@ -187,7 +187,7 @@ extension Home {
                     )
                     .frame(width: plotWidth, height: plotHeight)
                     .mask(alignment: .leading) {
-                        Rectangle().frame(width: max(plotWidth - (usesBolusRail ? bolusRailWidth + 5 : 0), 1),
+                        Rectangle().frame(width: max(plotWidth - (usesBolusRail ? bolusRailWidth + HomeLayout.bolusRailGap : 0), 1),
                                           height: plotHeight)
                     }
                     .overlay(alignment: .trailing) {

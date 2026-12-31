@@ -46,7 +46,8 @@ struct MainChartView: View {
     /// readout in the meal slot; the chart only writes it.
     @Binding var selection: Date?
 
-    @State var mainChartHasInitialized = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var currentTimeMarker = Date.now
 
     // MARK: - Continuous zoom / pan state
 
@@ -133,7 +134,8 @@ struct MainChartView: View {
                 cobIobHeight: cobIobHeight,
                 activityHeight: activityHeight,
                 activity: activity,
-                glucoseYDomain: paddedGlucoseYDomain
+                glucoseYDomain: paddedGlucoseYDomain,
+                currentTimeMarker: currentTimeMarker
             )
             .equatable()
             .offset(x: -canvasOffsetX)
@@ -200,16 +202,13 @@ struct MainChartView: View {
             // TODO: - Refactor this to only update the Y Axis Scale
             state.setupGlucoseArray()
         }
-        .onAppear {
-            if !mainChartHasInitialized {
-                state.updateStartEndMarkers()
-                scrollToTrailingEdge()
-                updateRenderWindow(force: true)
-                mainChartHasInitialized = true
-            }
+        .onAppear { restoreHomeFraming() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { restoreHomeFraming() }
         }
         .task(id: "\(Int(state.timerDate.timeIntervalSince1970 / 300))-\(showsActivity)") {
             if activityHeight > 0 {
+                activity = activity.restoringHistory(now: Date())
                 let snapshot = await PrecisionActivityHistory.fetch(now: Date(), previous: activity)
                 if !Task.isCancelled { activity = snapshot }
             }
@@ -545,19 +544,29 @@ extension MainChartView {
         return min(max(proposed, earliest), max(earliest, latest))
     }
 
-    /// Anchors the visible window so the current reading stays on-screen at any zoom.
+    /// Home always opens at the standard zoom, with NOW at the reserved rail boundary.
+    /// Panning and pinching remain available, and bolus visibility never changes this geometry.
+    private func restoreHomeFraming() {
+        guard !isPinching, panBaseline == nil, !isInspectLatched else { return }
+        visibleSeconds = MainChartHelper.Config.defaultVisibleSeconds
+        state.updateStartEndMarkers()
+        scrollToTrailingEdge()
+        updateRenderWindow(force: true)
+    }
+
+    /// Anchors NOW to the fixed, shared progress-rail boundary.
     private func scrollToTrailingEdge() {
         // Never yank the chart out from under an active gesture (pan, pinch, or an
         // in-progress inspect/scrub); the next data tick after the gesture ends will
         // re-anchor to trailing as before.
         guard !isPinching, panBaseline == nil, !isInspectLatched else { return }
         momentumTask?.cancel()
-        // Wide zoom keeps the forecast-anchored framing; tighter zoom (where anchoring to
-        // endMarker pushed `now` off the left) re-anchors to `now` plus a proportional peek.
-        let forecastAnchoredTrailing = state.endMarker.addingTimeInterval(trailingOverscan)
-        let nowAnchoredTrailing = Date.now
-            .addingTimeInterval(visibleSeconds * MainChartHelper.Config.followForecastPeekFraction)
-        let trailingEdge = min(forecastAnchoredTrailing, nowAnchoredTrailing)
+        let now = Date.now
+        currentTimeMarker = now
+        let peek = HomeLayout.followForecastSeconds(
+            visibleSeconds: visibleSeconds, fullWidth: fullViewportWidth, axisGutter: axisGutter
+        )
+        let trailingEdge = min(state.endMarker.addingTimeInterval(trailingOverscan), now.addingTimeInterval(peek))
         scrollPosition = clampedLeadingEdge(trailingEdge.addingTimeInterval(-visibleSeconds))
     }
 
@@ -919,6 +928,7 @@ struct MainChartCanvas: View {
     var activityHeight: CGFloat
     var activity: PrecisionActivityHistory
     var glucoseYDomain: ClosedRange<Decimal>
+    var currentTimeMarker: Date = .now
 
     @State var basalProfiles: [BasalProfile] = []
     @State var preparedTempBasals: [PreparedTempBasal] = []
@@ -1164,7 +1174,8 @@ extension MainChartCanvas: Equatable {
             lhs.cobIobHeight == rhs.cobIobHeight &&
             lhs.activityHeight == rhs.activityHeight &&
             lhs.activity == rhs.activity &&
-            lhs.glucoseYDomain == rhs.glucoseYDomain
+            lhs.glucoseYDomain == rhs.glucoseYDomain &&
+            lhs.currentTimeMarker == rhs.currentTimeMarker
     }
 }
 
@@ -1174,7 +1185,7 @@ extension MainChartCanvas: Equatable {
 // HealthKit statistics use its consolidated step totals, and direct Garmin
 // intervals take precedence where present. Missing intervals remain missing.
 struct PrecisionActivityHistory: Equatable {
-    struct Reading: Equatable, Identifiable {
+    struct Reading: Codable, Equatable, Identifiable {
         let start: Date
         let end: Date
         let value: Double
@@ -1226,6 +1237,40 @@ struct PrecisionActivityHistory: Equatable {
         return 0 ... max(30, ceil((peak * 1.10) / tick) * tick)
     }
 
+    // Only measured chart samples are persisted; live Boost headers always use
+    // the existing freshness checks. This file is not an algorithm input.
+    private struct Cached: Codable {
+        let heartRate: [Reading]
+        let steps: [Reading]
+    }
+
+    @MainActor func restoringHistory(now: Date) -> Self {
+        guard let data = BGTPActivityArchive.read("home-chart.json"),
+              let cached = try? JSONDecoder().decode(Cached.self, from: data)
+        else { return self }
+        let since = now.addingTimeInterval(-72 * 3600)
+        var result = self
+        result.heartRate = Self.unique(cached.heartRate + heartRate, since: since, now: now)
+        result.steps = Self.mergeSteps(cached.steps, preferred: steps, since: since, now: now)
+        return result
+    }
+
+    @MainActor private func persistHistory() {
+        guard !heartRate.isEmpty || !steps.isEmpty,
+              let data = try? JSONEncoder().encode(Cached(heartRate: heartRate, steps: steps))
+        else { return }
+        BGTPActivityArchive.write(data, name: "home-chart.json")
+    }
+
+    // Preferred actual intervals replace overlapping older intervals, rather
+    // than adding Garmin counts to Apple Health totals for the same time.
+    static func mergeSteps(_ older: [Reading], preferred: [Reading], since: Date, now: Date) -> [Reading] {
+        let incoming = unique(preferred, since: since, now: now)
+        return unique(older.filter { row in
+            !incoming.contains { $0.start < row.end && $0.end > row.start }
+        } + incoming, since: since, now: now)
+    }
+
     @MainActor static func fetch(now: Date, previous: Self) async -> Self {
         let since = now.addingTimeInterval(-72 * 3600)
         let store = HKHealthStore()
@@ -1233,7 +1278,7 @@ struct PrecisionActivityHistory: Equatable {
         let sinceMs = since.timeIntervalSince1970 * 1000
         let nowMs = now.timeIntervalSince1970 * 1000
         let direct = GarminActivityStore.shared
-        let garminHR = direct.heartRate(sinceMs: sinceMs, nowMs: nowMs).compactMap { sample -> Reading? in
+        let garminHR = direct.chartHeartRate(sinceMs: sinceMs, nowMs: nowMs).compactMap { sample -> Reading? in
             guard sample.value.isFinite, sample.value > 0 else { return nil }
             let date = Date(timeIntervalSince1970: sample.endMs / 1000)
             return Reading(start: date, end: date, value: sample.value)
@@ -1247,7 +1292,7 @@ struct PrecisionActivityHistory: Equatable {
             // Only the interval mean is known from the counter, never invented minute samples.
             return Reading(start: start, end: end, value: sample.value / minutes)
         }
-        var result = previous
+        var result = previous.restoringHistory(now: now)
         if HKHealthStore.isHealthDataAvailable() {
             if let hr = HKQuantityType.quantityType(forIdentifier: .heartRate) {
                 let values: [Reading]? = await answer(within: 8, else: nil) { finish in
@@ -1266,7 +1311,7 @@ struct PrecisionActivityHistory: Equatable {
                     }
                     store.execute(query)
                 }
-                if let values { result.heartRate = unique(previous.heartRate + values + garminHR, since: since, now: now) }
+                if let values { result.heartRate = unique(result.heartRate + values + garminHR, since: since, now: now) }
             }
             if let step = HKQuantityType.quantityType(forIdentifier: .stepCount) {
                 let values: [Reading]? = await answer(within: 8, else: nil) { finish in
@@ -1290,7 +1335,7 @@ struct PrecisionActivityHistory: Equatable {
                     }
                     store.execute(query)
                 }
-                if let values { result.steps = values }
+                if let values { result.steps = mergeSteps(result.steps, preferred: values, since: since, now: now) }
             }
             if let resting = HKQuantityType.quantityType(forIdentifier: .restingHeartRate) {
                 let value: Double? = await answer(within: 8, else: nil) { finish in
@@ -1307,9 +1352,8 @@ struct PrecisionActivityHistory: Equatable {
         }
         result.heartRate = unique(result.heartRate + garminHR, since: since, now: now)
         // Do not add a direct Garmin interval to overlapping HealthKit totals.
-        result.steps = unique(result.steps.filter { row in
-            !garminSteps.contains { $0.start < row.end && $0.end > row.start }
-        } + garminSteps, since: since, now: now)
+        result.steps = mergeSteps(result.steps, preferred: garminSteps, since: since, now: now)
+        if !Task.isCancelled { result.persistHistory() }
         let snapshot = BoostActivityStore.shared.snapshot.flatMap { $0.isFresh(at: Date()) ? $0 : nil }
         result.boostHeartRate = snapshot.flatMap { $0.latestHeartRate.isFinite && $0.latestHeartRate > 0 ? $0.latestHeartRate : nil }
         result.boostResting = snapshot.flatMap { $0.restingHeartRate.isFinite && $0.restingHeartRate > 0 ? $0.restingHeartRate : nil }
@@ -1320,7 +1364,7 @@ struct PrecisionActivityHistory: Equatable {
 
     private static func unique(_ rows: [Reading], since: Date, now: Date) -> [Reading] {
         var byEnd: [Date: Reading] = [:]
-        for row in rows where row.end >= since && row.end <= now { byEnd[row.end] = row }
+        for row in rows where row.end >= since && row.end <= now && row.start <= row.end && row.value.isFinite && row.value >= 0 { byEnd[row.end] = row }
         return byEnd.values.sorted { $0.end < $1.end }
     }
 }

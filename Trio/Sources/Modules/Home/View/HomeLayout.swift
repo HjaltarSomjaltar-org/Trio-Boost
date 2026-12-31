@@ -12,6 +12,21 @@ enum HomeLayout {
     /// Each metric row includes its own vertical breathing room.
     static var mealSlotHeight: CGFloat { instrumentRowHeight + 2 * metricRowVerticalInset }
     static var therapyRowsHeight: CGFloat { mealSlotHeight }
+    /// One shared geometry for the right-side progress rail, the graph mask, and NOW.
+    static let bolusRailGap: CGFloat = 5
+    static func bolusRailWidth(for plotWidth: CGFloat) -> CGFloat {
+        min(92, max(72, plotWidth * 0.26))
+    }
+
+    /// Keep the dotted line just inside the chart mask so it remains visible
+    /// when the progress rail covers the predictions. No domain/zoom change.
+    static func followForecastSeconds(visibleSeconds: Double, fullWidth: CGFloat, axisGutter: CGFloat) -> Double {
+        let plotWidth = max(fullWidth - axisGutter, 1)
+        let coveredWidth = bolusRailWidth(for: fullWidth) + bolusRailGap + 1
+        let fraction = min(max(coveredWidth / plotWidth, 0.10), 0.85)
+        return visibleSeconds * Double(fraction)
+    }
+
     /// Adjustment panel slot; bolus progress lives in the chart rail.
     static let bottomPanelHeight = instrumentRowHeight
     /// Stats banner slot below the adjustment panel.

@@ -30,11 +30,7 @@ struct LogoBurstSplash<Content: View>: View {
                     .opacity(isActive ? 0 : 1)
 
                 if isActive {
-                    LinearGradient(
-                        gradient: Gradient(colors: [Color.bgDarkBlue, Color.bgDarkerDarkBlue]),
-                        startPoint: .top, endPoint: .bottom
-                    )
-                    .ignoresSafeArea()
+                    BGTPStartupBackground()
 
                     ZStack {
                         // shards
@@ -53,7 +49,7 @@ struct LogoBurstSplash<Content: View>: View {
                         }
 
                         // logo
-                        Image("trioCircledNoBackground")
+                        Image("bgtpLaunchLogo")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 100, height: 100)
@@ -131,11 +127,8 @@ private struct BurstShape: Identifiable {
 
     static func createBurst(count: Int, in rect: CGRect) -> [BurstShape] {
         let gradientColors: [Color] = [
-            Color(red: 0.7216, green: 0.3412, blue: 1),
-            Color(red: 0.6235, green: 0.4235, blue: 0.9804),
-            Color(red: 0.4863, green: 0.5451, blue: 0.9529),
-            Color(red: 0.3412, green: 0.6667, blue: 0.9255),
-            Color(red: 0.2627, green: 0.7333, blue: 0.9137)
+            BlackGoldChrome.highlight, BlackGoldChrome.gold, BlackGoldChrome.champagne,
+            BlackGoldChrome.bronze, BlackGoldChrome.ember
         ]
         return (0 ..< count).map { i in
             let angle = Double.random(in: 0 ..< 360) * .pi / 180

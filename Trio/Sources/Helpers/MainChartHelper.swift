@@ -159,7 +159,7 @@ extension MainChartCanvas {
         RuleMark(
             x: .value(
                 "",
-                Date(timeIntervalSince1970: TimeInterval(NSDate().timeIntervalSince1970)),
+                currentTimeMarker,
                 unit: .second
             )
         ).lineStyle(.init(lineWidth: 0.8, dash: [3, 3])).foregroundStyle(Color(.systemGray2).opacity(0.65))

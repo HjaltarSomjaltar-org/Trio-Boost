@@ -10,7 +10,7 @@ import Foundation
 /// a new run, and the steps count only once a run has lasted the whole 60-minute window: an hour holding
 /// part of the steps would read a walk as sitting still and allow the inactivity raise.
 final class GarminActivityStore: @unchecked Sendable {
-    static let shared = GarminActivityStore()
+    static let shared = GarminActivityStore(archiveEnabled: true)
 
     struct Sample: Codable, Equatable, Hashable {
         let startMs: Double
@@ -40,7 +40,43 @@ final class GarminActivityStore: @unchecked Sendable {
     private let lock = NSLock()
     private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    private let archiveEnabled: Bool
+    private struct ChartArchive: Codable {
+        var heartRate: [Sample] = []
+        var steps: [Sample] = []
+    }
+
+    init(defaults: UserDefaults = .standard, archiveEnabled: Bool = false) {
+        self.defaults = defaults
+        self.archiveEnabled = archiveEnabled
+    }
+
+    private func loadChartArchive() -> ChartArchive {
+        guard archiveEnabled, let data = BGTPActivityArchive.read("garmin-chart.json"),
+              let archive = try? JSONDecoder().decode(ChartArchive.self, from: data)
+        else { return ChartArchive() }
+        return archive
+    }
+
+    private func archiveChartSamples(_ s: Stored, receivedAtMs: Double) {
+        guard archiveEnabled else { return }
+        let cutoff = receivedAtMs - 72 * 3_600_000
+        var archive = loadChartArchive()
+        // Last sample wins for the same timestamp; keep the original interval.
+        func merged(_ existing: [Sample], _ new: [Sample]) -> [Sample] {
+            var byEnd: [Double: Sample] = [:]
+            for sample in existing + new where sample.endMs > cutoff &&
+                sample.endMs <= receivedAtMs + Self.freshMs && sample.value.isFinite {
+                byEnd[sample.endMs] = sample
+            }
+            return byEnd.values.sorted { $0.endMs < $1.endMs }
+        }
+        archive.heartRate = merged(archive.heartRate, s.heartRate)
+        archive.steps = merged(archive.steps, s.steps)
+        if let data = try? JSONEncoder().encode(archive) {
+            BGTPActivityArchive.write(data, name: "garmin-chart.json")
+        }
+    }
 
     private func load() -> Stored {
         guard let data = defaults.data(forKey: key), let s = try? JSONDecoder().decode(Stored.self, from: data) else {
@@ -89,6 +125,7 @@ final class GarminActivityStore: @unchecked Sendable {
         s.heartRate = Array(Set(s.heartRate + hr)).filter { $0.endMs > cutoff }.sorted { $0.endMs < $1.endMs }
         s.steps = Array(Set(s.steps + steps)).filter { $0.endMs > cutoff }.sorted { $0.endMs < $1.endMs }
         save(s)
+        archiveChartSamples(s, receivedAtMs: receivedAtMs)
         return steps
     }
 
@@ -156,11 +193,48 @@ final class GarminActivityStore: @unchecked Sendable {
         return load().heartRate.filter { $0.endMs >= sinceMs && $0.endMs <= nowMs }
     }
     /// Read-only Home chart history. Never used to infer missing steps or alter dosing.
+    func chartHeartRate(sinceMs: Double, nowMs: Double) -> [Sample] {
+        lock.lock()
+        defer { lock.unlock() }
+        return chartRows(loadChartArchive().heartRate + load().heartRate, sinceMs: sinceMs, nowMs: nowMs)
+    }
+
     func chartStepSamples(sinceMs: Double, nowMs: Double) -> [Sample] {
         lock.lock()
         defer { lock.unlock() }
-        return load().steps.filter { $0.endMs >= sinceMs && $0.endMs <= nowMs }
+        return chartRows(loadChartArchive().steps + load().steps, sinceMs: sinceMs, nowMs: nowMs)
+    }
+
+    private func chartRows(_ rows: [Sample], sinceMs: Double, nowMs: Double) -> [Sample] {
+        var byEnd: [Double: Sample] = [:]
+        for row in rows where row.endMs >= sinceMs && row.endMs <= nowMs { byEnd[row.endMs] = row }
+        return byEnd.values.sorted { $0.endMs < $1.endMs }
     }
 
 }
 
+
+
+/// A local, protected, non-backed-up display cache. Never used by the dosing engine.
+enum BGTPActivityArchive {
+    private static func directory() throws -> URL {
+        let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                              appropriateFor: nil, create: true)
+        var directory = root.appendingPathComponent("BGTPActivityChart", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try directory.setResourceValues(values)
+        return directory
+    }
+
+    static func read(_ name: String) -> Data? {
+        guard let directory = try? directory() else { return nil }
+        return try? Data(contentsOf: directory.appendingPathComponent(name))
+    }
+
+    static func write(_ data: Data, name: String) {
+        guard let directory = try? directory() else { return }
+        try? data.write(to: directory.appendingPathComponent(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}
