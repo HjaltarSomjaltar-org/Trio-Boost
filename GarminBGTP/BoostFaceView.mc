@@ -96,23 +96,29 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.fillCircle(x, y, r - 7);
     }
 
-    // Machined BGTP screw heads: three native MIP shades and a diagonal slot.
-    // Four 9-pixel fasteners frame the central section, within the safe circle.
-    function fastener(dc, x, y) as Void {
+    // Each rail terminates at the center of the same slotted screw rendered
+    // on the rim. Draw the head over the rail, with no background gap.
+    function rimScrewX(dc, i) {
+        return dc.getWidth() / 2 + Math.round(123.0 * Math.cos(i * Math.PI / 6.0)).toNumber();
+    }
+    function rimScrewY(dc, i) {
+        return dc.getHeight() / 2 + Math.round(123.0 * Math.sin(i * Math.PI / 6.0)).toNumber();
+    }
+    function rimFastener(dc, x, y) as Void {
         dc.setPenWidth(1);
-        dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x, y, 4);
-        dc.setColor(0xAA5500, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(RIM_BRONZE, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x, y, 3);
         dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(x - 2, y - 2, x, y - 3);
-        dc.drawLine(x - 3, y - 1, x - 3, y);
+        dc.drawLine(x - 3, y - 1, x - 1, y - 1);
         dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(x - 2, y + 2, x + 2, y - 2);
     }
 
-    // One thin outer line; no hatching. Twelve separated 9px slotted
-    // fasteners have the brushed-metal highlight confined to their heads.
+    // One thin outer line, twelve original screws, plus two flush rim
+    // anchors for the central lower rail (y=150 on the native 260px face).
     function precisionRim(dc) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
@@ -120,21 +126,7 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.setColor(RIM_BRONZE, Graphics.COLOR_TRANSPARENT);
         dc.drawCircle(cx, cy, 123);
         for (var i = 0; i < 12; i++) {
-            var angle = i * Math.PI / 6.0;
-            var x = cx + Math.round(123.0 * Math.cos(angle)).toNumber();
-            var y = cy + Math.round(123.0 * Math.sin(angle)).toNumber();
-            // Mask the circular line beneath each independent screw.
-            dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x, y, 5);
-            dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x, y, 4);
-            dc.setColor(RIM_BRONZE, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x, y, 3);
-            dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
-            dc.drawLine(x - 2, y - 2, x, y - 3);
-            dc.drawLine(x - 3, y - 1, x - 1, y - 1);
-            dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-            dc.drawLine(x - 2, y + 2, x + 2, y - 2);
+            rimFastener(dc, rimScrewX(dc, i), rimScrewY(dc, i));
         }
     }
 
@@ -142,26 +134,32 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         if (inverse) {
-            dc.drawLine(16, y - 7, 29, y - 3);
+            // At y=150, the radius-123 circle intersects x=9 and x=251.
+            // Replace the former detached end caps with actual rim screws.
+            dc.drawLine(9, y - 7, 29, y - 3);
             dc.drawLine(29, y - 3, 36, y);
             dc.drawLine(36, y, 224, y);
             dc.drawLine(224, y, 231, y - 3);
-            dc.drawLine(231, y - 3, 244, y - 7);
+            dc.drawLine(231, y - 3, 251, y - 7);
             dc.setPenWidth(1);
             dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(37, y - 1, 223, y - 1);
-            fastener(dc, 16, y - 7);
-            fastener(dc, 244, y - 7);
+            rimFastener(dc, 9, y - 7);
+            rimFastener(dc, 251, y - 7);
         } else {
-            dc.drawLine(27, y + 6, 34, y + 4);
+            // Indices 7 and 11 are the upper-left and upper-right rim screws.
+            var lx = rimScrewX(dc, 7); var ly = rimScrewY(dc, 7);
+            var rx = rimScrewX(dc, 11); var ry = rimScrewY(dc, 11);
+            dc.drawLine(lx, ly, 34, y + 4);
             dc.drawLine(34, y + 4, 40, y);
             dc.drawLine(40, y, 220, y);
             dc.drawLine(220, y, 226, y + 4);
-            dc.drawLine(226, y + 4, 233, y + 6);
+            dc.drawLine(226, y + 4, rx, ry);
             dc.setPenWidth(1);
             dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(41, y - 1, 219, y - 1);
-            // Outer screw heads at ~23,69 and ~237,69 are the end caps.
+            rimFastener(dc, lx, ly);
+            rimFastener(dc, rx, ry);
         }
     }
 
@@ -307,11 +305,15 @@ class BoostFaceView extends WatchUi.WatchFace {
         // Center the complete battery group in its own row, below the vitals.
         dc.setPenWidth(1);
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
+        dc.drawLine(rimScrewX(dc, 4), rimScrewY(dc, 4), 76, 227);
         dc.drawLine(76,227,84,224);
         dc.drawLine(84,224,176,224);
         dc.drawLine(176,224,184,227);
+        dc.drawLine(184, 227, rimScrewX(dc, 2), rimScrewY(dc, 2));
         dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(85,225,175,225);
+        rimFastener(dc, rimScrewX(dc, 4), rimScrewY(dc, 4));
+        rimFastener(dc, rimScrewX(dc, 2), rimScrewY(dc, 2));
         dc.setColor(batteryColor, Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(99,232,18,10);
         dc.fillRectangle(117,235,2,4);
@@ -423,9 +425,13 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(96,161,96,192);
         dc.drawLine(164,161,164,192);
+        dc.drawLine(rimScrewX(dc, 5), rimScrewY(dc, 5), 36, 195);
         dc.drawLine(36,195,224,195);
+        dc.drawLine(224, 195, rimScrewX(dc, 1), rimScrewY(dc, 1));
         dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(37,194,223,194);
+        rimFastener(dc, rimScrewX(dc, 5), rimScrewY(dc, 5));
+        rimFastener(dc, rimScrewX(dc, 1), rimScrewY(dc, 1));
         drawVitals(dc);
         drawBattery(dc);
     }
