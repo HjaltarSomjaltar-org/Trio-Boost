@@ -56,13 +56,19 @@ struct LiveActivityView: View {
         }
     }
 
+    @ViewBuilder private var precisionSingleLineBoostMessage: some View {
+        if let boost = context.state.boost {
+            LiveActivityBoostView(boost: boost, singleLinePrecision: true)
+        }
+    }
+
     private var precisionDivider: some View {
         Rectangle().fill(precisionGold.opacity(0.58))
             .frame(width: 0.8, height: 28)
             .accessibilityHidden(true)
     }
 
-    private func precisionHeader(font: Font) -> some View {
+    private func precisionHeader(font: Font, compact: Bool = false) -> some View {
         HStack(spacing: 6) {
             precisionBrand
                 .frame(minWidth: 105, maxWidth: .infinity, alignment: .leading)
@@ -77,9 +83,11 @@ struct LiveActivityView: View {
                         .strikethrough(context.isStale, pattern: .solid, color: .red.opacity(0.65))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text(context.state.unit)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.secondary)
+                    if !compact {
+                        Text(context.state.unit)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 VStack(spacing: 1) {
                     if !context.isStale, let trend = context.state.direction {
@@ -97,6 +105,12 @@ struct LiveActivityView: View {
             .layoutPriority(1)
             precisionDivider
             VStack(spacing: 2) {
+                if compact {
+                    Text(context.state.unit)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(champagneText)
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                }
                 if let date = context.state.date {
                     Text(date, style: .timer)
                         .font(.system(size: 12, weight: .semibold))
@@ -104,9 +118,11 @@ struct LiveActivityView: View {
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
-                    Text("Age")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(.secondary)
+                    if !compact {
+                        Text("Age")
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     Text("–").foregroundStyle(.secondary)
                 }
@@ -306,14 +322,14 @@ struct LiveActivityView: View {
                 .minimumScaleFactor(0.5)
                 .addLiveActivityModifiers(isWatchOS: false)
         } else if context.state.useDetailedViewIOS {
-            VStack(spacing: 2) {
+            VStack(spacing: 1) {
                 let widgetItems = context.state.detailedViewState.widgetItems.filter { $0 != .wideContinuation }
 
                 if precisionDefaultOrder {
-                    precisionHeader(font: .system(size: 31, weight: .bold, design: .default))
+                    precisionHeader(font: .system(size: 28, weight: .bold, design: .default), compact: true)
                         .fixedSize(horizontal: false, vertical: true)
                         .layoutPriority(3)
-                    precisionBoostMessage
+                    precisionSingleLineBoostMessage
                         .layoutPriority(2)
                     Rectangle().fill(precisionGold.opacity(0.6)).frame(height: 0.8).accessibilityHidden(true)
                     precisionMetricRail
@@ -321,7 +337,7 @@ struct LiveActivityView: View {
                         .layoutPriority(2)
                 } else {
                     precisionBrand
-                    precisionBoostMessage
+                    precisionSingleLineBoostMessage
                     HStack {
                     if widgetItems.contains(where: { $0 != .empty }) {
                         ForEach(
@@ -435,10 +451,10 @@ struct LiveActivityView: View {
                     .accessibilityHidden(true)
                 LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
                     .frame(maxWidth: .infinity)
-                    // The plot yields first to the header, message and insulin rail
-                    // when the Lock Screen host offers a shorter height.
-                    .frame(minHeight: 20, idealHeight: 58, maxHeight: 78)
-                    .layoutPriority(-1)
+                    // Fill the available height after the compact, single-line header.
+                    // The host controls the final widget height; do not cap the plot at 78 pt.
+                    .frame(minHeight: 0, idealHeight: 88, maxHeight: .infinity)
+                    .layoutPriority(1)
                     .overlay(alignment: .topLeading) {
                         HStack(spacing: 4) {
                             if context.state.detailedViewState.isOverrideActive {
@@ -468,7 +484,7 @@ struct LiveActivityView: View {
 
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .addLiveActivityModifiers(isWatchOS: false, verticalPadding: 7)
+            .addLiveActivityModifiers(isWatchOS: false, verticalPadding: 4)
         } else {
             let simpleViewStyle = context.state.simpleViewStyle
 

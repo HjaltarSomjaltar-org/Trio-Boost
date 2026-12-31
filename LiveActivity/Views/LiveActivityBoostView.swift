@@ -8,6 +8,7 @@ struct LiveActivityBoostView: View {
     var smallPresentation = false
     var phaseOnly = false
     var twoLinePrecision = false
+    var singleLinePrecision = false
 
     private var phaseColor: Color {
         switch boost.mealState {
@@ -33,7 +34,14 @@ struct LiveActivityBoostView: View {
         let message = phaseOnly ? phase
             : phase + Text(" · ") + Text(boost.dose).foregroundColor(doseColor)
 
-        if twoLinePrecision && !smallPresentation && !phaseOnly {
+        if singleLinePrecision {
+            message
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if twoLinePrecision && !smallPresentation && !phaseOnly {
             VStack(alignment: .leading, spacing: 1) {
                 phase
                 Text(boost.dose).foregroundColor(doseColor)

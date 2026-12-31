@@ -269,9 +269,9 @@ extension MainChartView {
     private var compactPaneHeight: CGFloat {
         min(precisionPlotHeight * 0.14, max(34, min(46, precisionPlotHeight * 0.105)))
     }
-    var basalHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.18 : compactPaneHeight }
-    var cobIobHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.14 : compactPaneHeight }
-    var activityHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.16 : 0 }
+    var basalHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.16 : compactPaneHeight }
+    var cobIobHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.15 : compactPaneHeight }
+    var activityHeight: CGFloat { showsActivity ? precisionPlotHeight * 0.18 : 0 }
     var mainHeight: CGFloat { max(1, precisionPlotHeight - basalHeight - cobIobHeight - 2 * activityHeight) }
 
     private var iobDomain: ClosedRange<Double> {
@@ -318,12 +318,12 @@ extension MainChartView {
                                     desiredCount: 6, showGrid: displayYgridLines)
             }
             if let frame = precisionPlotFrames["hr"], frame.height > 0, activityHeight > 0 {
-                PrecisionPinnedAxis(domain: activity.hrDomain, rect: frame, gutter: axisGutter,
-                                    plotWidth: viewportWidth, desiredCount: 2, showGrid: displayYgridLines)
+                PrecisionPinnedAxis(domain: activity.hrDomain(from: renderWindowStart, to: renderWindowEnd), rect: frame, gutter: axisGutter,
+                                    plotWidth: viewportWidth, desiredCount: 3, showGrid: displayYgridLines)
             }
             if let frame = precisionPlotFrames["steps"], frame.height > 0, activityHeight > 0 {
-                PrecisionPinnedAxis(domain: activity.stepDomain, rect: frame, gutter: axisGutter,
-                                    plotWidth: viewportWidth, desiredCount: 2, showGrid: displayYgridLines)
+                PrecisionPinnedAxis(domain: activity.stepDomain(from: renderWindowStart, to: renderWindowEnd), rect: frame, gutter: axisGutter,
+                                    plotWidth: viewportWidth, desiredCount: 3, showGrid: displayYgridLines)
             }
             if cobIobPlotFrame.height > 0 {
                 PrecisionPinnedAxis(domain: iobDomain,
@@ -1202,14 +1202,28 @@ struct PrecisionActivityHistory: Equatable {
     static let hrColor = Color(red: 1, green: 0.33, blue: 0.40)
     static let stepColor = Color(red: 0.22, green: 0.84, blue: 0.76)
 
-    var hrDomain: ClosedRange<Double> {
-        let low = min(60, heartRate.map(\.value).min() ?? 60, resting ?? 60)
-        let high = max(120, heartRate.map(\.value).max() ?? 120, resting ?? 120)
-        return floor(low / 20) * 20 ... (ceil(high / 20) * 20 + 10)
+    // Use the rendered time slice, not the complete 72-hour history.
+    // The pinned axis and canvas share these domains so panning stays aligned.
+    func hrDomain(from start: Date, to end: Date) -> ClosedRange<Double> {
+        var values = heartRate.filter { $0.end >= start && $0.end <= end }.map(\.value)
+        if let resting = boostResting, resting.isFinite, resting > 0 { values.append(resting) }
+        guard let low = values.min(), let high = values.max() else { return 50 ... 110 }
+        var lower = max(0, floor((low - 10) / 10) * 10)
+        var upper = ceil((high + 10) / 10) * 10
+        // Avoid exaggerating tiny fluctuations; always show at least 60 bpm.
+        if upper - lower < 60 {
+            let center = (lower + upper) / 2
+            lower = max(0, floor((center - 30) / 10) * 10)
+            upper = max(upper, lower + 60)
+        }
+        return lower ... upper
     }
 
-    var stepDomain: ClosedRange<Double> {
-        0 ... max(120, ceil((steps.map(\.value).max() ?? 0) / 40) * 40)
+    func stepDomain(from start: Date, to end: Date) -> ClosedRange<Double> {
+        let peak = steps.filter { $0.end > start && $0.start < end }.map(\.value).max() ?? 0
+        let tick = peak <= 50 ? 10.0 : peak <= 100 ? 20.0 : 40.0
+        // Zero remains the true origin; allow headroom and expand for higher cadence.
+        return 0 ... max(30, ceil((peak * 1.10) / tick) * tick)
     }
 
     @MainActor static func fetch(now: Date, previous: Self) async -> Self {
@@ -1367,7 +1381,7 @@ private struct PrecisionActivityPalette {
 extension MainChartCanvas {
     private var precisionHeartRateChart: some View {
         let rows = activity.heartRate.filter { $0.end >= windowStart && $0.end <= windowEnd }
-        let domain = activity.hrDomain
+        let domain = activity.hrDomain(from: windowStart, to: windowEnd)
         let color = PrecisionActivityHistory.hrColor
         let palette = PrecisionActivityPalette.heart
         let fill = palette.gradient(domain: domain, opacity: 0.60)
@@ -1382,7 +1396,7 @@ extension MainChartCanvas {
         }
         return Chart {
             drawCurrentTimeMarker()
-            if let resting = activity.resting, resting.isFinite, resting > 0 {
+            if let resting = activity.boostResting, resting.isFinite, resting > 0 {
                 RuleMark(y: .value("Resting HR", resting))
                     .foregroundStyle(color.opacity(0.65))
                     .lineStyle(StrokeStyle(lineWidth: 0.8, dash: [3, 3]))
@@ -1419,7 +1433,8 @@ extension MainChartCanvas {
     private var precisionStepChart: some View {
         let rows = activity.steps.filter { $0.end > windowStart && $0.start < windowEnd }
         let palette = PrecisionActivityPalette.steps
-        let fill = palette.gradient(domain: activity.stepDomain, opacity: 0.90)
+        let domain = activity.stepDomain(from: windowStart, to: windowEnd)
+        let fill = palette.gradient(domain: domain, opacity: 0.90)
         return Chart {
             drawCurrentTimeMarker()
             ForEach(rows) { row in
@@ -1434,7 +1449,7 @@ extension MainChartCanvas {
         .chartLegend(.hidden)
         .frame(width: canvasWidth, height: activityHeight)
         .chartXScale(domain: windowStart ... windowEnd)
-        .chartYScale(domain: activity.stepDomain)
+        .chartYScale(domain: domain)
         .chartXAxis { basalChartXAxis }
         .chartYAxis(.hidden)
         .chartOverlay { proxy in
