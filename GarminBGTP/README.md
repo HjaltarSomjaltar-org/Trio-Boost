@@ -19,3 +19,5 @@ v3.1.3 replaces the hatched rim with a single native bronze hairline and 12 dist
 The watch emblem is derived from the exact Trio app icon in iOS commit 0a7c67f683ff663dec4aa8bd3e04e4aa434a4c5a (source PNG SHA-256 cb4d8a0233fb460ed2a864767ec9f904f106804b2ab63b5ac135746fa53d928c), downsampled with Lanczos and mapped to a limited native gold/gray/cyan MIP palette. Fine brushed texture is necessarily limited at 30×30.
 
 v3.1.4 connects all four horizontal rails to the outer screw heads; the two detached center-rail end caps move onto the circular rim. Existing data layout, colors, and typography are unchanged.
+
+v3.1.5 removes the two extra screws introduced in v3.1.4 and connects the lower central separator directly to the existing nine- and three-o'clock rim screws. Exactly twelve regularly spaced rim screws remain; all other layout and data behavior is unchanged.

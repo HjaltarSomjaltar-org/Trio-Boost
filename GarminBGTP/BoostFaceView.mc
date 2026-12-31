@@ -117,8 +117,7 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.drawLine(x - 2, y + 2, x + 2, y - 2);
     }
 
-    // One thin outer line, twelve original screws, plus two flush rim
-    // anchors for the central lower rail (y=150 on the native 260px face).
+    // One thin outer line and exactly twelve original, evenly spaced screws.
     function precisionRim(dc) as Void {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
@@ -134,18 +133,22 @@ class BoostFaceView extends WatchUi.WatchFace {
         dc.setColor(GOLD, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         if (inverse) {
-            // At y=150, the radius-123 circle intersects x=9 and x=251.
-            // Replace the former detached end caps with actual rim screws.
-            dc.drawLine(9, y - 7, 29, y - 3);
+            // Connect to the existing nine- and three-o'clock screws.
+            // The angled shoulders stay outside the Boost message area.
+            var lx = rimScrewX(dc, 6); var ly = rimScrewY(dc, 6);
+            var rx = rimScrewX(dc, 0); var ry = rimScrewY(dc, 0);
+            dc.drawLine(lx, ly, 16, y - 7);
+            dc.drawLine(16, y - 7, 29, y - 3);
             dc.drawLine(29, y - 3, 36, y);
             dc.drawLine(36, y, 224, y);
             dc.drawLine(224, y, 231, y - 3);
-            dc.drawLine(231, y - 3, 251, y - 7);
+            dc.drawLine(231, y - 3, 244, y - 7);
+            dc.drawLine(244, y - 7, rx, ry);
             dc.setPenWidth(1);
             dc.setColor(0xFFFFAA, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(37, y - 1, 223, y - 1);
-            rimFastener(dc, 9, y - 7);
-            rimFastener(dc, 251, y - 7);
+            rimFastener(dc, lx, ly);
+            rimFastener(dc, rx, ry);
         } else {
             // Indices 7 and 11 are the upper-left and upper-right rim screws.
             var lx = rimScrewX(dc, 7); var ly = rimScrewY(dc, 7);
