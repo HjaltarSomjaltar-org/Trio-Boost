@@ -2,7 +2,8 @@ name: BGTP upstream sync and weekly build
 run-name: BGTP scheduled sync and build
 on:
   schedule:
-    - cron: '13 * * * *'
+    - cron: '27 3 * * 1-6'
+      timezone: Europe/Brussels
     - cron: '27 3 * * 0'
       timezone: Europe/Brussels
   workflow_dispatch:
