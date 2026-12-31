@@ -46,7 +46,7 @@ struct ManualGlucoseEntryView: View {
                                 unitsText: units.rawValue
                             )
                         }
-                    }.listRowBackground(Color.chart)
+                    }.listRowBackground(PrecisionSettingsRow())
 
                     Section {
                         HStack {

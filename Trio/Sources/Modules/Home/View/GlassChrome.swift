@@ -865,3 +865,62 @@ struct PrecisionSettingsBackdrop: View {
         .accessibilityHidden(true)
     }
 }
+
+
+/// Individual chamfered cards for native lists. The List still owns swipe,
+/// reorder, focus, selection, and accessibility; this is decoration only.
+struct PrecisionListRowPlate: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if colorScheme == .dark {
+            BlackGoldInstrumentPlate(quiet: false, radius: 8)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 2)
+        } else {
+            Color.chart
+        }
+    }
+}
+
+/// Toolbar and acknowledgement buttons retain native Button actions and disabled state.
+struct PrecisionActionButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(BlackGoldChrome.text)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background {
+                if colorScheme == .dark {
+                    BlackGoldInstrumentPlate(quiet: false, radius: 8)
+                } else {
+                    PrecisionBezel(cut: 8).fill(Color(.secondarySystemBackground))
+                }
+            }
+            .opacity(isEnabled ? (configuration.isPressed ? 0.72 : 1) : 0.45)
+    }
+}
+
+/// Semantic state remains the dominant text/outline color, on a BGTP plate.
+struct PrecisionStatusPlate: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let color: Color
+    var body: some View {
+        ZStack {
+            if colorScheme == .dark {
+                BlackGoldInstrumentPlate(quiet: false, radius: 8)
+            } else {
+                PrecisionBezel(cut: 8).fill(Color(.secondarySystemBackground))
+            }
+            PrecisionBezel(cut: 8).fill(color.opacity(0.10))
+            PrecisionBezel(cut: 8).inset(by: 3)
+                .strokeBorder(color.opacity(0.75), lineWidth: 0.8)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}

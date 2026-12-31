@@ -24,7 +24,9 @@ extension Adjustments.RootView {
                         actionButtonsForTempTargets(for: tempTarget, deleteRole: nil)
                     }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionListRowPlate())
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 8, leading: 24, bottom: 8, trailing: 24))
         } header: {
             Text("Scheduled Temp Targets")
         }
@@ -44,7 +46,9 @@ extension Adjustments.RootView {
                 }
             }
             .onMove(perform: state.reorderTempTargets)
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionListRowPlate())
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 8, leading: 24, bottom: 8, trailing: 24))
         } header: {
             Text("Temporary Target Presets")
         } footer: {
@@ -138,7 +142,12 @@ extension Adjustments.RootView {
                 .disabled(!state.isTempTargetEnabled)
                 .background(!state.isTempTargetEnabled ? Color(.systemGray4) : Color(.systemRed))
                 .tint(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(PrecisionBezel(cut: 8))
+                .overlay {
+                    PrecisionBezel(cut: 8)
+                        .strokeBorder(BlackGoldChrome.champagne.opacity(0.65), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
                 .padding(5)
         }
     }

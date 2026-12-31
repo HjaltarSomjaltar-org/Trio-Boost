@@ -44,12 +44,7 @@ extension Adjustments {
         private var mainContent: some View {
             ZStack(alignment: .center, content: {
                 VStack {
-                    Picker("Adjustment Tabs", selection: $state.selectedTab) {
-                        ForEach(Adjustments.Tab.allCases, id: \.self) { tab in
-                            Text(tab.name).tag(tab)
-                        }
-                    }
-                    .pickerStyle(SegmentedPickerStyle())
+                    PrecisionStatsSegments("Adjustment Tabs", selection: $state.selectedTab, options: Adjustments.Tab.allCases, title: { $0.name })
                     .padding(.horizontal)
 
                     List {
@@ -57,8 +52,8 @@ extension Adjustments {
                         case .overrides: overrides()
                         case .tempTargets: tempTargets() }
                     }
+                    .listStyle(.plain)
                     .scrollContentBackground(.hidden)
-                    .background(appState.trioBackgroundColor(for: colorScheme))
                 }
                 .listSectionSpacing(10)
                 .safeAreaInset(
@@ -74,7 +69,10 @@ extension Adjustments {
                     }
                 }
                 .scrollContentBackground(.hidden)
-                .background(appState.trioBackgroundColor(for: colorScheme))
+                .background {
+                    if colorScheme == .dark { PrecisionSettingsBackdrop() }
+                    else { appState.trioBackgroundColor(for: colorScheme) }
+                }
                 .onAppear(perform: configureView)
                 .navigationBarTitle("Adjustments")
                 .navigationBarTitleDisplayMode(.large)
@@ -90,6 +88,7 @@ extension Adjustments {
                                     Image(systemName: "plus")
                                 }
                             })
+                            .buttonStyle(PrecisionActionButtonStyle())
                         case .tempTargets:
                             Button(action: {
                                 showTempTargetCreationSheet = true
@@ -99,6 +98,7 @@ extension Adjustments {
                                     Image(systemName: "plus")
                                 }
                             })
+                            .buttonStyle(PrecisionActionButtonStyle())
                         }
                     }
                 }
@@ -188,7 +188,10 @@ extension Adjustments {
                         pendingPresetActivation = nil
                     }
                 )
-            }).background(appState.trioBackgroundColor(for: colorScheme))
+            }).background {
+                    if colorScheme == .dark { PrecisionSettingsBackdrop() }
+                    else { appState.trioBackgroundColor(for: colorScheme) }
+                }
         }
 
         var defaultText: some View {
@@ -231,7 +234,7 @@ extension Adjustments {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { editActiveOverride() }
                 }
-                .listRowBackground(Color.purple.opacity(0.8))
+                .listRowBackground(PrecisionStatusPlate(color: .purple))
             case .tempTargets:
                 Section {
                     HStack {
@@ -251,7 +254,7 @@ extension Adjustments {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { editActiveTempTarget() }
                 }
-                .listRowBackground(Color.loopGreen.opacity(0.8))
+                .listRowBackground(PrecisionStatusPlate(color: .loopGreen))
             }
         }
 

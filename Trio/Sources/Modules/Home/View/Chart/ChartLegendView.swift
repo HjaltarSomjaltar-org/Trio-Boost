@@ -61,7 +61,7 @@ struct ChartLegendView: View {
                                 color: Color.primary,
                                 iconString: "hand.point.up.left"
                             )
-                        }.listRowBackground(Color.gray.opacity(0.1))
+                        }.listRowBackground(PrecisionSettingsRow())
                     }
 
                     Section {
@@ -78,7 +78,7 @@ struct ChartLegendView: View {
                             } else {
                                 legendConeOfUncertaintyView
                             }
-                        }.listRowBackground(Color.gray.opacity(0.1))
+                        }.listRowBackground(PrecisionSettingsRow())
 
                         VStack(alignment: .leading) {
                             Text("Other Elements & Shapes").bold().padding(.bottom, 5).textCase(.uppercase)
@@ -212,7 +212,7 @@ struct ChartLegendView: View {
                             )
 
 
-                        }.listRowBackground(Color.gray.opacity(0.1))
+                        }.listRowBackground(PrecisionSettingsRow())
                     }
                 }
                 .scrollContentBackground(.hidden)

@@ -173,7 +173,7 @@ struct CarbEntryEditorView: View {
                         Image(systemName: "square.and.pencil")
                         TextFieldWithToolBarString(text: $editedNote, placeholder: String(localized: "Note..."), maxLength: 25)
                     }
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(PrecisionSettingsRow())
 
                 Section {
                     DatePicker(
@@ -181,7 +181,7 @@ struct CarbEntryEditorView: View {
                         selection: $editedDate,
                         displayedComponents: [.date, .hourAndMinute]
                     )
-                }.listRowBackground(Color.chart)
+                }.listRowBackground(PrecisionSettingsRow())
             }
             .safeAreaInset(
                 edge: .bottom,

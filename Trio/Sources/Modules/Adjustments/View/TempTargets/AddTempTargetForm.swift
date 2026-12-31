@@ -81,7 +81,7 @@ struct AddTempTargetForm: View {
                     TextField("(Optional)", text: $state.tempTargetName)
                         .multilineTextAlignment(.trailing)
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             Section {
                 let settingsProvider = PickerSettingsProvider.shared
@@ -120,7 +120,7 @@ struct AddTempTargetForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             if state.tempTargetTarget != TempTargetCalculations.normalTarget {
                 if state.isAdjustSensEnabled() {
@@ -170,13 +170,13 @@ struct AddTempTargetForm: View {
                             }
                         }
                     )
-                    .listRowBackground(Color.chart)
+                    .listRowBackground(PrecisionSettingsRow())
                 }
             }
 
             Section {
                 DatePicker("Start Time", selection: $state.date, in: Date.now...)
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
 
             Section {
                 VStack {
@@ -219,7 +219,7 @@ struct AddTempTargetForm: View {
                         }
                     }
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
         }
     }
 

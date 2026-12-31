@@ -4,22 +4,27 @@ import SwiftUI
 extension History.RootView {
     var treatmentsList: some View {
         List {
-            HStack {
-                filterTreatmentsButton
-                Spacer()
-                Text("Time").foregroundStyle(.secondary)
-            }
-            if !filteredPumpEvents.isEmpty {
-                ForEach(filteredPumpEvents) { item in
-                    treatmentView(item)
+            Section {
+                HStack {
+                    filterTreatmentsButton
+                    Spacer()
+                    Text("Time").foregroundStyle(.secondary)
                 }
-            } else {
-                ContentUnavailableView(
-                    String(localized: "No data."),
-                    systemImage: "syringe"
-                )
+                if !filteredPumpEvents.isEmpty {
+                    ForEach(filteredPumpEvents) { item in
+                        treatmentView(item)
+                    }
+                } else {
+                    ContentUnavailableView(
+                        String(localized: "No data."),
+                        systemImage: "syringe"
+                    )
+                }
             }
-        }.listRowBackground(Color.chart)
+            .listRowBackground(PrecisionListRowPlate())
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 7, leading: 24, bottom: 7, trailing: 24))
+        }
     }
 
     var filteredPumpEvents: [PumpEventStored] {
@@ -51,7 +56,7 @@ extension History.RootView {
     @ViewBuilder func treatmentView(_ item: PumpEventStored) -> some View {
         HStack {
             if let bolus = item.bolus, let amount = bolus.amount {
-                Image(systemName: "circle.fill").foregroundColor(Color.insulin)
+                Image(systemName: "syringe.fill").foregroundColor(Color.insulin)
                     .accessibilityHidden(true)
                 Text(bolus.isSMB ? "SMB" : item.type ?? "Bolus")
                 Text(
@@ -73,7 +78,7 @@ extension History.RootView {
                         )
                 }
             } else if let tempBasal = item.tempBasal, let rate = tempBasal.rate {
-                Image(systemName: "circle.fill").foregroundColor(Color.insulin.opacity(0.4))
+                Image(systemName: "waveform.path").foregroundColor(Color.insulin.opacity(0.8))
                 Text(
                     tempBasal
                         .isScheduledBasal ? String(

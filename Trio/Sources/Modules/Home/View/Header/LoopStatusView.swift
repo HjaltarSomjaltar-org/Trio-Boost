@@ -26,9 +26,16 @@ struct LoopStatusView: View {
                             .bold()
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .foregroundColor(statusBadgeTextColor)
-                            .background(statusBadgeColor)
-                            .clipShape(Capsule())
+                            .foregroundColor(colorScheme == .dark
+                                ? (statusBadgeColor == .secondary ? BlackGoldChrome.text : statusBadgeColor)
+                                : statusBadgeTextColor)
+                            .background {
+                                if colorScheme == .dark {
+                                    PrecisionStatusPlate(color: statusBadgeColor)
+                                } else {
+                                    PrecisionBezel(cut: 8).fill(statusBadgeColor)
+                                }
+                            }
 
                         Label(state.dosingMode.displayName, systemImage: state.dosingMode.icon)
                             .font(.subheadline)
@@ -144,7 +151,7 @@ struct LoopStatusView: View {
                 } label: {
                     Text("Got it!").bold().frame(maxWidth: .infinity, minHeight: 30, alignment: .center)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(PrecisionActionButtonStyle())
                 .padding(.top)
             }
             .foregroundStyle(BlackGoldChrome.text, BlackGoldChrome.mutedText)
@@ -182,7 +189,10 @@ struct LoopStatusView: View {
         .onPreferenceChange(ContentSizeKey.self) { newSize in
             sheetContentHeight = newSize.height
         }
-        .background(appState.trioBackgroundColor(for: colorScheme))
+        .background {
+            if colorScheme == .dark { PrecisionSettingsBackdrop() }
+            else { appState.trioBackgroundColor(for: colorScheme) }
+        }
         .scrollContentBackground(.hidden)
     }
 

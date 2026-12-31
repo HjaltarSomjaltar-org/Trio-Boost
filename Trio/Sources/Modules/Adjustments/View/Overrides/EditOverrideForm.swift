@@ -137,7 +137,7 @@ struct EditOverrideForm: View {
                             .multilineTextAlignment(.trailing)
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
             }
 
             // Percentage Picker
@@ -216,7 +216,7 @@ struct EditOverrideForm: View {
                     hasChanges = true
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section {
                 Toggle(isOn: $target_override) {
@@ -254,7 +254,7 @@ struct EditOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             Section {
                 // Picker for Disable SMB settings
@@ -339,7 +339,7 @@ struct EditOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
 
             if !smbIsOff {
                 Section {
@@ -414,7 +414,7 @@ struct EditOverrideForm: View {
                         }
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
             }
 
             Section {
@@ -479,7 +479,7 @@ struct EditOverrideForm: View {
                     }
                 }
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
     }
 

@@ -29,7 +29,9 @@ extension Adjustments.RootView {
                 }
             }
             .onMove(perform: state.reorderOverride)
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionListRowPlate())
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 8, leading: 24, bottom: 8, trailing: 24))
         } header: {
             Text("Override Presets")
         } footer: {
@@ -129,7 +131,12 @@ extension Adjustments.RootView {
                 .disabled(!state.isOverrideEnabled)
                 .background(!state.isOverrideEnabled ? Color(.systemGray4) : Color(.systemRed))
                 .tint(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(PrecisionBezel(cut: 8))
+                .overlay {
+                    PrecisionBezel(cut: 8)
+                        .strokeBorder(BlackGoldChrome.champagne.opacity(0.65), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
 
                 .padding(5)
         }

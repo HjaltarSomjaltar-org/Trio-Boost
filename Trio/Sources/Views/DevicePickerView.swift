@@ -34,7 +34,7 @@ struct DevicePickerView<Entry: DeviceCatalogEntry>: View {
                             .accessibilityIdentifier("devicePickerItem-\(entry.id)")
                         }
                     }
-                    .listRowBackground(Color.chart)
+                    .listRowBackground(PrecisionSettingsRow())
                 }
             }
             .scrollContentBackground(.hidden)

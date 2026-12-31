@@ -43,7 +43,7 @@ extension TherapyProfiles {
                         }
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
 
                 scheduledSwitchesSection
 
@@ -70,7 +70,7 @@ extension TherapyProfiles {
                         .accessibilityLabel(Text("Help"))
                     }
                 }
-                .listRowBackground(Color.chart)
+                .listRowBackground(PrecisionSettingsRow())
             }
             .scrollContentBackground(.hidden)
             .background(appState.trioBackgroundColor(for: colorScheme))
@@ -183,7 +183,7 @@ extension TherapyProfiles {
             } footer: {
                 Text(scheduledSwitchesFooter)
             }
-            .listRowBackground(Color.chart)
+            .listRowBackground(PrecisionSettingsRow())
         }
 
         private var scheduledSwitchesFooter: String {

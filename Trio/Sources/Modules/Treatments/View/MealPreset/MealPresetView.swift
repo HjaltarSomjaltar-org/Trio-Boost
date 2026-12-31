@@ -160,7 +160,7 @@ struct MealPresetView: View {
 
                 Spacer()
             }
-        }.listRowBackground(Color.chart)
+        }.listRowBackground(PrecisionSettingsRow())
     }
 
     private var addPresetToTreatmentsButton: some View {
@@ -240,7 +240,7 @@ struct MealPresetView: View {
                         }
                     }
                 }
-            }.listRowBackground(Color.chart)
+            }.listRowBackground(PrecisionSettingsRow())
         }
     }
 
