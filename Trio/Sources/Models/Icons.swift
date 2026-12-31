@@ -52,10 +52,6 @@ enum Icon_: String, CaseIterable, Identifiable {
 
     func setAlternateAppIcon(icon: Icon_) {
         guard !isChangingAppIcon else { return }
-        // Selecting a BGTP icon and selecting a BGTP finish are the same preference.
-        if let finish = icon.metalTheme, BGTPThemeStore.shared.selected != finish {
-            BGTPThemeStore.shared.selected = finish
-        }
         guard icon != appIcon, UIApplication.shared.supportsAlternateIcons else { return }
         isChangingAppIcon = true
         Task {

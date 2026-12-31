@@ -23,7 +23,16 @@ struct IconSelection: View {
                         Button {
                             model.setAlternateAppIcon(icon: icon)
                         } label: {
-                            IconImage(icon: icon)
+                            VStack(spacing: 2) {
+                                IconImage(icon: icon)
+                                Text(iconDisplayName(icon))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(BlackGoldChrome.text)
+                                    .multilineTextAlignment(.center)
+                                    .lineLimit(3)
+                                    .minimumScaleFactor(0.8)
+                            }
+                            .frame(maxWidth: .infinity)
                         }
                         .disabled(model.isChangingAppIcon)
                         .accessibilityLabel(Text(iconDisplayName(icon)))

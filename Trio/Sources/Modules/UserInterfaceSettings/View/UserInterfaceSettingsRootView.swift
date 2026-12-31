@@ -1,6 +1,5 @@
 import SwiftUI
 import Swinject
-import UIKit
 
 extension UserInterfaceSettings {
     struct RootView: BaseView {
@@ -20,33 +19,18 @@ extension UserInterfaceSettings {
         @AppStorage("colorSchemePreference") private var colorSchemePreference: ColorSchemeOption = .systemDefault
 
         @State private var metalTheme = BGTPThemeStore.shared
-        @EnvironmentObject private var icons: Icons
         @Environment(\.colorScheme) var colorScheme
         @Environment(AppState.self) var appState
 
         var body: some View {
             List {
                 Section("Metal finish") {
-                    Picker("BGTP theme", selection: Binding(
-                        get: { metalTheme.selected },
-                        set: { finish in
-                            metalTheme.selected = finish
-                            icons.setAlternateAppIcon(icon: .matching(finish))
-                        }
-                    )) {
+                    Picker("BGTP theme", selection: $metalTheme.selected) {
                         ForEach(BGTPMetalTheme.allCases) { finish in
                             Text(finish.displayName).tag(finish)
                         }
                     }
-                    .disabled(icons.isChangingAppIcon)
-                    if UIApplication.shared.supportsAlternateIcons,
-                       icons.appIcon != .matching(metalTheme.selected) {
-                        Button("Apply matching app icon") {
-                            icons.setAlternateAppIcon(icon: .matching(metalTheme.selected))
-                        }
-                        .disabled(icons.isChangingAppIcon)
-                    }
-                    Text("Changes decorative colors and app icon only. iOS may show an icon confirmation. Glucose, insulin, activity and warning colors are unchanged.")
+                    Text("Changes decorative colors and the startup logo only. Select the app icon independently in App Icons. Glucose, insulin, activity and warning colors are unchanged.")
                         .font(.footnote)
                         .foregroundStyle(BlackGoldChrome.mutedText)
                 }.settingsSearchTarget(label: String(localized: "Metal finish"))
