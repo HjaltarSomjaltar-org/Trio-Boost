@@ -151,9 +151,9 @@ struct MainChartView: View {
                 paneTitle("Basal (U/h)", color: .insulin)
                 Color.clear.frame(height: basalHeight)
                 if activityHeight > 0 {
-                    paneTitle("HR (bpm)", color: PrecisionActivityHistory.hrColor, symbol: "heart.fill", coloredLabel: true, detail: activity.resting.map { "Resting \($0.formatted(.number.precision(.fractionLength(0))))" } ?? (activity.heartRate.isEmpty ? "—" : nil))
+                    paneTitle("HR (bpm)", color: PrecisionActivityHistory.hrColor, symbol: "heart.fill", coloredLabel: true, value: activity.headerHeartRate, detail: activity.headerResting)
                     Color.clear.frame(height: activityHeight)
-                    paneTitle("Steps (steps/min)", color: PrecisionActivityHistory.stepColor, symbol: "figure.walk", coloredLabel: true, detail: activity.steps.isEmpty ? "—" : nil)
+                    paneTitle("Steps (steps/min)", color: PrecisionActivityHistory.stepColor, symbol: "figure.walk", coloredLabel: true, value: activity.headerSteps30, detail: activity.headerSteps60)
                     Color.clear.frame(height: activityHeight)
                 }
             }
@@ -278,7 +278,7 @@ extension MainChartView {
         precisionIobDomain(state: state)
     }
 
-    private func paneTitle(_ label: String, color: Color, symbol: String? = nil, coloredLabel: Bool = false, detail: String? = nil) -> some View {
+    private func paneTitle(_ label: String, color: Color, symbol: String? = nil, coloredLabel: Bool = false, value: String? = nil, detail: String? = nil) -> some View {
         HStack(spacing: 5) {
             if let symbol {
                 Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(color)
@@ -286,8 +286,17 @@ extension MainChartView {
                 Rectangle().fill(color).frame(width: 11, height: 2)
             }
             Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(coloredLabel ? color : BlackGoldChrome.text)
+            if let value {
+                Text(value).font(.system(size: 11, weight: .bold)).monospacedDigit()
+                    .foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.75)
+                    .layoutPriority(1)
+            }
             Rectangle().fill(Color.tabBar.opacity(0.32)).frame(height: 0.5)
-            if let detail { Text(detail).font(.system(size: 9, weight: .medium)).foregroundStyle(color) }
+            if let detail {
+                Text(detail).font(.system(size: 9, weight: .medium)).monospacedDigit()
+                    .foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.75)
+                    .layoutPriority(1)
+            }
         }
         .padding(.horizontal, 4)
         .frame(height: paneHeadingHeight)
@@ -1175,6 +1184,21 @@ struct PrecisionActivityHistory: Equatable {
     var heartRate: [Reading] = []
     var steps: [Reading] = []
     var resting: Double?
+    // Read-only values from the same Boost snapshot as Loop Info.
+    var boostHeartRate: Double?
+    var boostResting: Double?
+    var boostSteps30: Double?
+    var boostSteps60: Double?
+
+    private static func headerNumber(_ value: Double?) -> String {
+        guard let value, value.isFinite, value >= 0 else { return "—" }
+        return value.formatted(.number.precision(.fractionLength(0)))
+    }
+    var headerHeartRate: String { Self.headerNumber(boostHeartRate) }
+    var headerResting: String { "Resting " + Self.headerNumber(boostResting) }
+    var headerSteps30: String { "30m: " + Self.headerNumber(boostSteps30.map { $0.rounded(.towardZero) }) }
+    var headerSteps60: String { "60m: " + Self.headerNumber(boostSteps60.map { $0.rounded(.towardZero) }) }
+
     static let hrColor = Color(red: 1, green: 0.33, blue: 0.40)
     static let stepColor = Color(red: 0.22, green: 0.84, blue: 0.76)
 
@@ -1272,6 +1296,11 @@ struct PrecisionActivityHistory: Equatable {
         result.steps = unique(result.steps.filter { row in
             !garminSteps.contains { $0.start < row.end && $0.end > row.start }
         } + garminSteps, since: since, now: now)
+        let snapshot = BoostActivityStore.shared.snapshot.flatMap { $0.isFresh(at: Date()) ? $0 : nil }
+        result.boostHeartRate = snapshot.flatMap { $0.latestHeartRate.isFinite && $0.latestHeartRate > 0 ? $0.latestHeartRate : nil }
+        result.boostResting = snapshot.flatMap { $0.restingHeartRate.isFinite && $0.restingHeartRate > 0 ? $0.restingHeartRate : nil }
+        result.boostSteps30 = snapshot.flatMap { $0.stepsAvailable != false ? $0.steps30min : nil }
+        result.boostSteps60 = snapshot.flatMap { $0.stepsAvailable != false ? $0.steps60min : nil }
         return result
     }
 
@@ -1383,10 +1412,7 @@ extension MainChartCanvas {
         .chartXAxis { mainChartXAxis }
         .chartYAxis(.hidden)
         .chartOverlay { proxy in
-            ZStack {
-                precisionPlotFrame(proxy, pane: "hr")
-                precisionActivityBadge(proxy: proxy, reading: rows.max(by: { $0.value < $1.value }), palette: palette)
-            }
+            precisionPlotFrame(proxy, pane: "hr")
         }
     }
 
@@ -1412,33 +1438,8 @@ extension MainChartCanvas {
         .chartXAxis { basalChartXAxis }
         .chartYAxis(.hidden)
         .chartOverlay { proxy in
-            ZStack {
-                precisionPlotFrame(proxy, pane: "steps")
-                precisionActivityBadge(proxy: proxy, reading: rows.max(by: { $0.value < $1.value }), palette: palette)
-            }
+            precisionPlotFrame(proxy, pane: "steps")
         }
     }
 
-    private func precisionActivityBadge(proxy: ChartProxy, reading: PrecisionActivityHistory.Reading?, palette: PrecisionActivityPalette) -> some View {
-        GeometryReader { geo in
-            if let reading, let anchor = proxy.plotFrame,
-               let x = proxy.position(forX: reading.start.addingTimeInterval(reading.end.timeIntervalSince(reading.start) / 2)),
-               let y = proxy.position(forY: reading.value) {
-                let frame = geo[anchor]
-                if frame.height >= 25, x >= 0, x <= frame.width {
-                    Text(reading.value.formatted(.number.precision(.fractionLength(0))))
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(palette.color(at: reading.value, highlight: true))
-                        .padding(.horizontal, 4)
-                        .frame(height: 14)
-                        .background { BlackGoldInstrumentPlate(quiet: true, radius: 5) }
-                        .position(x: frame.minX + min(max(x, 17), frame.width - 17),
-                                  y: frame.minY + min(max(y + 9, 8), frame.height - 8))
-                }
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
 }

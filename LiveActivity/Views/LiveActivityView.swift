@@ -306,14 +306,19 @@ struct LiveActivityView: View {
                 .minimumScaleFactor(0.5)
                 .addLiveActivityModifiers(isWatchOS: false)
         } else if context.state.useDetailedViewIOS {
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 let widgetItems = context.state.detailedViewState.widgetItems.filter { $0 != .wideContinuation }
 
                 if precisionDefaultOrder {
-                    precisionHeader(font: .system(size: 38, weight: .bold, design: .default))
+                    precisionHeader(font: .system(size: 31, weight: .bold, design: .default))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(3)
                     precisionBoostMessage
+                        .layoutPriority(2)
                     Rectangle().fill(precisionGold.opacity(0.6)).frame(height: 0.8).accessibilityHidden(true)
                     precisionMetricRail
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(2)
                 } else {
                     precisionBrand
                     precisionBoostMessage
@@ -428,10 +433,12 @@ struct LiveActivityView: View {
                 Rectangle().fill(precisionGold.opacity(0.45))
                     .frame(height: 1)
                     .accessibilityHidden(true)
-                LiveActivityChartView(context: context, additionalState: context.state.detailedViewState, showPeakLabels: true)
-                    .frame(maxWidth: UIScreen.main.bounds.width * 0.9)
-                    .frame(height: precisionDefaultOrder ? 78 : (context.state.boost == nil ? 84 : 72))
-                    .padding(.bottom, 4)
+                LiveActivityChartView(context: context, additionalState: context.state.detailedViewState)
+                    .frame(maxWidth: .infinity)
+                    // The plot yields first to the header, message and insulin rail
+                    // when the Lock Screen host offers a shorter height.
+                    .frame(minHeight: 20, idealHeight: 58, maxHeight: 78)
+                    .layoutPriority(-1)
                     .overlay(alignment: .topLeading) {
                         HStack(spacing: 4) {
                             if context.state.detailedViewState.isOverrideActive {
@@ -460,7 +467,8 @@ struct LiveActivityView: View {
                     }
 
             }
-            .addLiveActivityModifiers(isWatchOS: false, verticalPadding: 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .addLiveActivityModifiers(isWatchOS: false, verticalPadding: 7)
         } else {
             let simpleViewStyle = context.state.simpleViewStyle
 
