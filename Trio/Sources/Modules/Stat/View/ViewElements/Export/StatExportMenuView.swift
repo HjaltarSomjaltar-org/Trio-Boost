@@ -18,7 +18,7 @@ struct StatExportMenuView: View {
 
     /// Categories currently expanded to show their charts.
     @State private var expandedCategories: Set<ReportCategory> = []
-    @State private var selectedCharts: Set<ReportChartType> = []
+    @State private var selectedCharts: Set<ReportChartType> = Set(ReportChartType.allCases)
     @State private var savedPresets: [ReportPreset] = []
     @State private var presetToDelete: ReportPreset?
     @State private var showSavePresetPrompt = false
@@ -222,7 +222,20 @@ struct StatExportMenuView: View {
     /// selected count.
     private var includeInReportSection: some View {
         Section(
-            header: Text("Include"),
+            header: HStack {
+                Text("Include")
+                Spacer()
+                Button(allExportableSelected ? String(localized: "Clear All") : String(localized: "Select All")) {
+                    if allExportableSelected {
+                        selectedCharts.removeAll()
+                    } else {
+                        selectedCharts = Set(ReportChartType.allCases)
+                    }
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(BlackGoldChrome.gold)
+                .textCase(nil)
+            },
             footer: Group {
                 if orderedSelectedCharts.contains(where: { !$0.usesDateRange }) {
                     Text("Therapy settings show the current schedules. The range doesn't apply to them.")
@@ -327,6 +340,10 @@ struct StatExportMenuView: View {
         case .therapySettings:
             return ReportChartType.therapySettings.map { ($0.displayName, $0) }
         }
+    }
+
+    private var allExportableSelected: Bool {
+        ReportChartType.allCases.filter { isAvailable($0) }.allSatisfy { selectedCharts.contains($0) }
     }
 
     /// Selected charts available for the current range, in page order.
