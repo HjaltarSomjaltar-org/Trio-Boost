@@ -1,4 +1,4 @@
-# BGTP Direct CGM — G6 / Fenix 7 — experimental 0.1.1
+# BGTP Direct CGM — G6 / Fenix 7 — experimental 0.1.2
 
 Separate Connect IQ device app, not an update to BGTP Watch Face, and not a primary CGM receiver, alarm or insulin dosing input. Do not pair with a sensor used for treatment. Validate against a separate bench sensor/transmitter and an independent reference before considering any real-world integration.
 
@@ -16,3 +16,7 @@ Protocol references: trioneer-dev/G6SensorKit at 7b807549625e53c19f2d760eaa95818
 
 ## Scan-only diagnostics (default from v0.1.1)
 START listens for BLE advertisements for at most 345 seconds, without registering a GATT profile, pairing, bonding, reading glucose or writing commands. Counts are advertisement reports, not unique devices. FEBC is the G6 advertisement service; an unnamed FEBC packet or matching ID suffix is only a discovery candidate, not an authenticated transmitter. View counters, signal strength, and scan state. Scan-only blocks automatic background collection and the bench connection path even if old settings enabled them. The diagnostic counters are temporary and do not persist or publish data. Keep scan-only enabled for diagnosis; connection testing remains restricted to separate bench hardware.
+
+
+### v0.1.2 diagnostic counters
+Rx and No name count reports, not verified devices. Raw/Empty count nonempty versus unavailable advertisement payloads (length only); UUID counts reports with any advertised service and Err counts UUID inspection failures. Best RSSI is the strongest report from any nearby peripheral, not a transmitter match. Seen is a bounded estimate of distinct devices (up to 24, + indicates overflow); rotating addresses and API behavior can affect it. Other err counts exceptions from name, raw data, RSSI and device comparison accessors. Scan elapsed time remains displayed after completion. No advertisement bytes, names or nearby device identities are persisted or uploaded; temporary ScanResult references are released when the scan ends. Validate with an ordinary non-medical BLE peripheral first. These counters do not establish transmitter identity, compatibility or safe clinical operation. No changes were made to the connection, collection, or dosing paths.

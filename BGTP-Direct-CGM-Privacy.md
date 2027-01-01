@@ -5,7 +5,7 @@ Application ID: 78acb3db-5fbd-4b2d-a3c0-47ab29e8c1f4
 
 ## Scope and purpose
 
-BGTP Direct CGM v0.1.1 (and the earlier v0.1.0) is a private Connect IQ test application for Garmin fēnix 7. It is intended for personal, non-clinical bench testing with a separate Dexcom G6 or compatible Anubis transmitter, not a sensor used for treatment. It is not affiliated with Garmin or Dexcom, is not clinically validated, and is not intended for medical decisions, alarms or insulin dosing.
+BGTP Direct CGM v0.1.2 (and earlier v0.1.0–0.1.1) is a private Connect IQ test application for Garmin fēnix 7. It is intended for personal, non-clinical bench testing with a separate Dexcom G6 or compatible Anubis transmitter, not a sensor used for treatment. It is not affiliated with Garmin or Dexcom, is not clinically validated, and is not intended for medical decisions, alarms or insulin dosing.
 
 ## Data used
 
@@ -25,7 +25,11 @@ Background reading is disabled by default and can be disabled again in applicati
 
 For privacy questions or requests, use the developer contact provided in the Connect IQ listing, if available, or contact the maintainer via the [project repository](https://github.com/HjaltarSomjaltar-org/Trio-Boost). Do not post transmitter identifiers, glucose readings or other personal or medical information in public issues.
 
-This notice applies only to BGTP Direct CGM v0.1.0, not Trio, the separate BGTP watch face, or other applications.
+This notice applies only to BGTP Direct CGM v0.1.0–0.1.2, not Trio, the separate BGTP watch face, or other applications.
 
 ## Scan-only diagnostics (v0.1.1)
 The default scan-only diagnostic mode counts advertisements, unnamed advertisements, Dexcom name and FEBC service matches, and matching configured ID suffix candidates. It displays the last matching signal strength. Counts are temporary in memory; the app does not save nearby device identifiers or upload scan results. This mode does not initiate a connection or publish glucose data and prevents scheduled background collection by the application.
+
+
+## Aggregate diagnostics (v0.1.2)
+The scan-only mode now also counts whether advertisement data is present (length only), any advertised UUIDs, inspection errors, strongest observed signal, and an approximate bounded count of nearby devices. Up to 24 scan-result references are retained transiently in memory for comparison and released when scanning stops. No raw bytes, device names, or nearby identifiers are displayed, logged, saved or uploaded by this diagnostic mode. No connection or glucose data is initiated or published by these changes.

@@ -14,12 +14,27 @@ class ScanIsolation(unittest.TestCase):
         code = re.sub(r'//[^\n]*', '', raw)
         for banned in ('pairDevice', 'registerProfile', 'requestWrite', 'requestRead',
                        'setConnectionStrategy', 'DirectStore', 'Complications', 'Application.Storage',
-                       'getRawData'):
+                       'System.println', 'Communications', 'unpairDevice'):
             self.assertNotIn(banned, code)
         self.assertIn('getDeviceName()', code)
         self.assertIn('getServiceUuids()', code)
         self.assertIn('0000FEBC-0000-1000-8000-00805F9B34FB', code)
         self.assertIn('getRssi()', code)
+
+    def test_aggregate_diagnostics_only(self):
+        code = source('ScanDiagnostics.mc')
+        self.assertIn('var raw=r.getRawData()', code)
+        self.assertIn('raw.size()>0', code)
+        self.assertNotRegex(code, r'raw\s*\[')
+        self.assertIn('uuidErrors+=1', code)
+        self.assertIn('rawErrors+=1', code)
+        self.assertIn('r.isSameDevice(seen[i])', code)
+        self.assertIn('seen.size()<MAX_SEEN', code)
+        self.assertIn('seen=[]; // Release', code)
+        self.assertIn('strength>bestRssi', code)
+        view = source('DirectView.mc')
+        for label in ('Raw ', 'Empty ', 'UUID ', 'Best RSSI ', 'Other err '):
+            self.assertIn(label, view)
 
     def test_safe_defaults_and_background_gates(self):
         properties = ET.parse(ROOT / 'resources/properties.xml').getroot()

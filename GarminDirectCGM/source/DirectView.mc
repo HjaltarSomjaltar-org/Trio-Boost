@@ -7,7 +7,7 @@ using Toybox.WatchUi;
 
 class DirectView extends WatchUi.View {
     var collector=null; var timer=null; var started=0;
-    var active=false; var diagnostic=null;
+    var active=false; var diagnostic=null; var diagnosticElapsed=0;
     const GOLD=0xffaa55; const CREAM=0xffffaa; const MINT=0x00ffaa;
     function initialize(){View.initialize();}
     function onShow() as Void {
@@ -19,14 +19,14 @@ class DirectView extends WatchUi.View {
     }
     function tick(){
         if(active && diagnostic==null && DirectProtocol.scanOnly()){collector.cancel();}
-        if(active && diagnostic!=null && diagnostic.active && Time.now().value()-started>345){diagnostic.timeout();}
+        if(active && diagnostic!=null && diagnostic.active && Time.now().value()-started>=345){diagnostic.timeout();}
         else if(active && diagnostic==null && Time.now().value()-started>345){collector.cancel();}
         WatchUi.requestUpdate();
     }
     function select() {
         if(active){collector.cancel();return;}
         if(DirectProtocol.scanOnly()){
-            active=true;started=Time.now().value();
+            active=true;started=Time.now().value();diagnosticElapsed=0;
             diagnostic=new ScanDiagnostics(method(:diagnosticDone));collector=diagnostic;
             diagnostic.start();WatchUi.requestUpdate();return;
         }
@@ -37,7 +37,7 @@ class DirectView extends WatchUi.View {
         collector=new G6Collector(method(:done),true);collector.start();
         WatchUi.requestUpdate();
     }
-    function diagnosticDone(row) {active=false;WatchUi.requestUpdate();}
+    function diagnosticDone(row) {diagnosticElapsed=Time.now().value()-started;active=false;WatchUi.requestUpdate();}
     function done(row) {
         active=false;
         if(row!=null && DirectStore.fresh(DirectStore.latest())){
@@ -63,26 +63,29 @@ class DirectView extends WatchUi.View {
         dc.setColor(col,Graphics.COLOR_TRANSPARENT);
         dc.drawText(x,y,font,txt,Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
+    function count(value) {return value.format("%d");}
     function drawDiagnostic(dc) {
         var d=diagnostic;
-        var secs=active?Time.now().value()-started:0;
+        var secs=active?Time.now().value()-started:diagnosticElapsed;
+        if(secs>345){secs=345;}
         var state=d==null?"Ready":d.status;
-        label(dc,130,68,"SCAN ONLY",Graphics.FONT_TINY,MINT);
-        label(dc,130,86,state,Graphics.FONT_TINY,CREAM);
-        label(dc,130,104,"Rx: "+(d==null?"0":d.reports.format("%d"))+"  No name: "+(d==null?"0":d.unnamed.format("%d")),Graphics.FONT_XTINY,CREAM);
-        label(dc,130,122,"Dexcom: "+(d==null?"0":d.dexNames.format("%d"))+"  FEBC: "+(d==null?"0":d.serviceHits.format("%d")),Graphics.FONT_XTINY,CREAM);
-        label(dc,130,140,"FEBC no name: "+(d==null?"0":d.unnamedServiceHits.format("%d")),Graphics.FONT_XTINY,CREAM);
-        label(dc,130,158,"ID suffix hits: "+(d==null?"0":d.targetHits.format("%d")),Graphics.FONT_XTINY,d!=null && d.targetHits>0?MINT:CREAM);
-        label(dc,130,176,"RSSI: "+(d==null || d.rssi==null?"--":d.rssi.format("%d")+" dBm"),Graphics.FONT_XTINY,CREAM);
-        label(dc,130,194,active?secs.format("%d")+" / 345 s":"No pairing or reads",Graphics.FONT_XTINY,0xaaaaaa);
-        label(dc,130,213,active?"START: stop":"START: scan",Graphics.FONT_TINY,GOLD);
-        label(dc,130,230,"No connection",Graphics.FONT_XTINY,0xaaaaaa);
+        label(dc,130,64,"SCAN ONLY | "+state,Graphics.FONT_XTINY,MINT);
+        label(dc,130,81,"Rx "+(d==null?"0":count(d.reports))+" | No name "+(d==null?"0":count(d.unnamed)),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,98,"Raw "+(d==null?"0":count(d.rawPresent))+" | Empty "+(d==null?"0":count(d.rawEmpty)),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,115,"UUID "+(d==null?"0":count(d.uuidPresent))+" | Err "+(d==null?"0":count(d.uuidErrors)),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,132,"Dexcom "+(d==null?"0":count(d.dexNames))+" | FEBC "+(d==null?"0":count(d.serviceHits)),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,149,"FEBC no name "+(d==null?"0":count(d.unnamedServiceHits))+" | ID "+(d==null?"0":count(d.targetHits)),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,166,"Best RSSI "+(d==null || d.bestRssi==null?"--":count(d.bestRssi)+" dBm"),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,183,"Seen "+(d==null?"0":count(d.uniqueCount)+(d.uniqueOverflow?"+":""))+" | Other err "+(d==null?"0":count(d.otherErrors())),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,200,count(secs)+" / 345 s",Graphics.FONT_XTINY,0xaaaaaa);
+        label(dc,130,217,active?"START: stop":"START: scan",Graphics.FONT_TINY,GOLD);
+        label(dc,130,234,"No connection",Graphics.FONT_XTINY,0xaaaaaa);
     }
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(CREAM,0x000000);dc.clear();
         dc.setColor(GOLD,Graphics.COLOR_TRANSPARENT);dc.drawCircle(130,130,123);
         label(dc,130,29,"BGTP DIRECT",Graphics.FONT_TINY,GOLD);
-        label(dc,130,46,"G6 | TEST ONLY",Graphics.FONT_XTINY,CREAM);
+        label(dc,130,46,"v0.1.2 | TEST ONLY",Graphics.FONT_XTINY,CREAM);
         if(DirectProtocol.scanOnly() || diagnostic!=null){drawDiagnostic(dc);return;}
         var row=DirectStore.latest();
         var fresh=DirectStore.fresh(row);
