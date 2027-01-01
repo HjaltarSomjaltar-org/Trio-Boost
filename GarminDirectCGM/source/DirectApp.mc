@@ -22,7 +22,7 @@ class DirectApp extends Application.AppBase {
     function onBackgroundData(data) as Void { WatchUi.requestUpdate(); }
     function configureBackground() {
         var verified=Application.Storage.getValue("benchVerified");
-        if(DirectProtocol.configured() && DirectStore.matches(verified) &&
+        if(!DirectProtocol.scanOnly() && DirectProtocol.configured() && DirectStore.matches(verified) &&
             Application.Properties.getValue("backgroundEnabled")==true) {
             Background.registerForTemporalEvent(new Time.Duration(300));
         } else {
@@ -37,7 +37,7 @@ class DirectService extends System.ServiceDelegate {
     function initialize(){ServiceDelegate.initialize();}
     function onTemporalEvent() as Void {
         // Never initiate first-time bonding in background.
-        if(!DirectProtocol.configured() || Application.Properties.getValue("backgroundEnabled")!=true ||
+        if(DirectProtocol.scanOnly() || !DirectProtocol.configured() || Application.Properties.getValue("backgroundEnabled")!=true ||
             !DirectStore.matches(Application.Storage.getValue("benchVerified"))){
             Background.exit(null);return;
         }

@@ -7,7 +7,7 @@ using Toybox.WatchUi;
 
 class DirectView extends WatchUi.View {
     var collector=null; var timer=null; var started=0;
-    var active=false;
+    var active=false; var diagnostic=null;
     const GOLD=0xffaa55; const CREAM=0xffffaa; const MINT=0x00ffaa;
     function initialize(){View.initialize();}
     function onShow() as Void {
@@ -18,17 +18,26 @@ class DirectView extends WatchUi.View {
         if(active && collector!=null){collector.cancel();}
     }
     function tick(){
-        if(active && Time.now().value()-started>345){collector.cancel();}
+        if(active && diagnostic==null && DirectProtocol.scanOnly()){collector.cancel();}
+        if(active && diagnostic!=null && diagnostic.active && Time.now().value()-started>345){diagnostic.timeout();}
+        else if(active && diagnostic==null && Time.now().value()-started>345){collector.cancel();}
         WatchUi.requestUpdate();
     }
     function select() {
         if(active){collector.cancel();return;}
+        if(DirectProtocol.scanOnly()){
+            active=true;started=Time.now().value();
+            diagnostic=new ScanDiagnostics(method(:diagnosticDone));collector=diagnostic;
+            diagnostic.start();WatchUi.requestUpdate();return;
+        }
+        diagnostic=null;
         if(!DirectProtocol.configured()){DirectStore.setStatus("Set ID and spare slot");WatchUi.requestUpdate();return;}
         // Explicit START is the only first-time experimental pairing action.
         active=true;started=Time.now().value();
         collector=new G6Collector(method(:done),true);collector.start();
         WatchUi.requestUpdate();
     }
+    function diagnosticDone(row) {active=false;WatchUi.requestUpdate();}
     function done(row) {
         active=false;
         if(row!=null && DirectStore.fresh(DirectStore.latest())){
@@ -54,11 +63,27 @@ class DirectView extends WatchUi.View {
         dc.setColor(col,Graphics.COLOR_TRANSPARENT);
         dc.drawText(x,y,font,txt,Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
+    function drawDiagnostic(dc) {
+        var d=diagnostic;
+        var secs=active?Time.now().value()-started:0;
+        var state=d==null?"Ready":d.status;
+        label(dc,130,68,"SCAN ONLY",Graphics.FONT_TINY,MINT);
+        label(dc,130,86,state,Graphics.FONT_TINY,CREAM);
+        label(dc,130,104,"Rx: "+(d==null?"0":d.reports.format("%d"))+"  No name: "+(d==null?"0":d.unnamed.format("%d")),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,122,"Dexcom: "+(d==null?"0":d.dexNames.format("%d"))+"  FEBC: "+(d==null?"0":d.serviceHits.format("%d")),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,140,"FEBC no name: "+(d==null?"0":d.unnamedServiceHits.format("%d")),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,158,"ID suffix hits: "+(d==null?"0":d.targetHits.format("%d")),Graphics.FONT_XTINY,d!=null && d.targetHits>0?MINT:CREAM);
+        label(dc,130,176,"RSSI: "+(d==null || d.rssi==null?"--":d.rssi.format("%d")+" dBm"),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,194,active?secs.format("%d")+" / 345 s":"No pairing or reads",Graphics.FONT_XTINY,0xaaaaaa);
+        label(dc,130,213,active?"START: stop":"START: scan",Graphics.FONT_TINY,GOLD);
+        label(dc,130,230,"No connection",Graphics.FONT_XTINY,0xaaaaaa);
+    }
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(CREAM,0x000000);dc.clear();
         dc.setColor(GOLD,Graphics.COLOR_TRANSPARENT);dc.drawCircle(130,130,123);
-        label(dc,130,24,"BGTP DIRECT CGM",Graphics.FONT_TINY,GOLD);
-        label(dc,130,41,"G6 | TEST ONLY",Graphics.FONT_XTINY,CREAM);
+        label(dc,130,29,"BGTP DIRECT",Graphics.FONT_TINY,GOLD);
+        label(dc,130,46,"G6 | TEST ONLY",Graphics.FONT_XTINY,CREAM);
+        if(DirectProtocol.scanOnly() || diagnostic!=null){drawDiagnostic(dc);return;}
         var row=DirectStore.latest();
         var fresh=DirectStore.fresh(row);
         var mmol=Application.Properties.getValue("mmol")==true;
@@ -83,7 +108,7 @@ class DirectView extends WatchUi.View {
                 dc.fillCircle(x,y,2);px=x;py=y;pt=d[0];
             }
         }
-        label(dc,130,191,active?"Scan in progress":DirectStore.status(),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,191,DirectStore.status(),Graphics.FONT_XTINY,CREAM);
         label(dc,130,208,active?"START: stop":"START: test G6",Graphics.FONT_TINY,GOLD);
         label(dc,130,225,"Not for treatment",Graphics.FONT_XTINY,0xaaaaaa);
     }

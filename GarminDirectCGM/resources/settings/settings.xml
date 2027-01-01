@@ -1,5 +1,6 @@
 <settings>
 <setting propertyKey="@Properties.transmitterId" title="@Strings.Transmitter"><settingConfig type="alphaNumeric"/></setting>
+<setting propertyKey="@Properties.scanOnly" title="@Strings.ScanOnly"><settingConfig type="boolean"/></setting>
 <setting propertyKey="@Properties.slot" title="@Strings.Slot"><settingConfig type="list"><listEntry value="0">@Strings.Disabled</listEntry><listEntry value="3">@Strings.Extra</listEntry><listEntry value="1">@Strings.Receiver</listEntry></settingConfig></setting>
 <setting propertyKey="@Properties.backgroundEnabled" title="@Strings.Background"><settingConfig type="boolean"/></setting>
 <setting propertyKey="@Properties.mmol" title="@Strings.Unit"><settingConfig type="boolean"/></setting>

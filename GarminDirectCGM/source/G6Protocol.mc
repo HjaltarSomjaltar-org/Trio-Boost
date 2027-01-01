@@ -12,6 +12,8 @@ module DirectProtocol {
         var v = Application.Properties.getValue("transmitterId");
         return v == null ? "" : v.toUpper();
     }
+    // Missing setting after an upgrade also means scan-only.
+    function scanOnly() { return Application.Properties.getValue("scanOnly")!=false; }
     function slot() { return Application.Properties.getValue("slot"); }
     function configured() {
         var v = id();

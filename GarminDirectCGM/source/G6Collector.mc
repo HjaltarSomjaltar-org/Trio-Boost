@@ -25,11 +25,11 @@ class G6Collector extends Ble.BleDelegate {
     }
     function start() {
         active=true; stage=1;
-        if(!DirectProtocol.configured()) { finish("Configure ID and spare slot",null);return; }
-        DirectStore.setStatus("Scanning for configured G6");
+        if(DirectProtocol.scanOnly() || !DirectProtocol.configured()) { finish("Configure ID and spare slot",null);return; }
+        DirectStore.setStatus("Registering BLE");
         try {
             Ble.setDelegate(self);
-            if(DirectBleProfiles.registered){stage=2; Ble.setScanState(Ble.SCAN_STATE_SCANNING);return;}
+            if(DirectBleProfiles.registered){stage=2; DirectStore.setStatus("Scanning for G6"); Ble.setScanState(Ble.SCAN_STATE_SCANNING);return;}
             Ble.registerProfile({:uuid=>serviceId,:characteristics=>[
                 {:uuid=>authId,:descriptors=>[cccdId]},
                 {:uuid=>controlId,:descriptors=>[cccdId]}]});
@@ -48,11 +48,12 @@ class G6Collector extends Ble.BleDelegate {
     function onProfileRegister(uuid,status) as Void {
         if(!active || stage!=1){return;}
         if(status!=Ble.STATUS_SUCCESS){finish("BLE profile error",null);return;}
-        DirectBleProfiles.registered=true; stage=2;
+        DirectBleProfiles.registered=true; stage=2; DirectStore.setStatus("Scanning for G6");
         try{Ble.setScanState(Ble.SCAN_STATE_SCANNING);}catch(e){finish("Scan unavailable",null);}
     }
     function onScanResults(results) as Void {
         if(!active || stage!=2){return;}
+        if(DirectProtocol.scanOnly()){finish("Scan-only enabled",null);return;}
         var r=results.next();
         while(r!=null) {
             var n=r.getDeviceName();
@@ -77,7 +78,8 @@ class G6Collector extends Ble.BleDelegate {
     }
     function onConnectedStateChanged(d,state) as Void {
         if(!active){return;}
-        if(state==Ble.CONNECTION_STATE_DISCONNECTED && stage>3){finish("Disconnected before reading",null);return;}
+        if(DirectProtocol.scanOnly()){finish("Scan-only enabled",null);return;}
+        if(state==Ble.CONNECTION_STATE_DISCONNECTED && stage>=3){finish("Disconnected before reading",null);return;}
         if(state!=Ble.CONNECTION_STATE_CONNECTED || stage!=3){return;}
         device=d;
         try {
@@ -102,17 +104,18 @@ class G6Collector extends Ble.BleDelegate {
     function subscribeControl() {
         var desc=control.getDescriptor(cccdId);
         if(desc==null){finish("Control indication unavailable",null);return;}
-        stage=8; desc.requestWrite([2,0]b);
+        stage=8; DirectStore.setStatus("Subscribing control"); desc.requestWrite([2,0]b);
     }
     function onDescriptorWrite(desc,status) as Void {
         if(!active){return;}
+        if(DirectProtocol.scanOnly()){finish("Scan-only enabled",null);return;}
         if(status!=Ble.STATUS_SUCCESS){finish("Indication or bond failed",null);return;}
         try {
             var u=desc.getCharacteristic().getUuid();
             if(stage==4 && u.equals(authId)){
                 token=Cryptography.randomBytes(8);
                 var request=[0x01]b; request.addAll(token); request.add(DirectProtocol.slot());
-                stage=5; writeAuth(request);
+                stage=5; DirectStore.setStatus("Waiting for challenge"); writeAuth(request);
             } else if(stage==8 && u.equals(controlId)){
                 stage=9; DirectStore.setStatus("Reading transmitter time");
                 writeRead(0x24);
@@ -121,6 +124,7 @@ class G6Collector extends Ble.BleDelegate {
     }
     function onCharacteristicWrite(ch,status) as Void {
         if(!active){return;}
+        if(DirectProtocol.scanOnly()){finish("Scan-only enabled",null);return;}
         if(status!=Ble.STATUS_SUCCESS){finish("BLE request declined",null);return;}
         try{
             if(ch.getUuid().equals(authId) && stage==71) {
@@ -133,6 +137,7 @@ class G6Collector extends Ble.BleDelegate {
     }
     function onCharacteristicChanged(ch,d) as Void {
         if(!active || d==null || d.size()==0){return;}
+        if(DirectProtocol.scanOnly()){finish("Scan-only enabled",null);return;}
         try {
             var u=ch.getUuid();
             if(u.equals(authId) && stage==5 && d[0]==0x03){
@@ -140,7 +145,7 @@ class G6Collector extends Ble.BleDelegate {
                     finish("ID authentication mismatch",null);return;
                 }
                 var answer=[0x04]b; answer.addAll(DirectProtocol.hash(d.slice(9,17)));
-                stage=6; writeAuth(answer);
+                stage=6; DirectStore.setStatus("Verifying identity"); writeAuth(answer);
             } else if(u.equals(authId) && stage==6 && d[0]==0x05){
                 if(d.size()<3 || d[1]!=1){finish("Authentication rejected",null);return;}
                 if(d[2]==1){subscribeControl();}

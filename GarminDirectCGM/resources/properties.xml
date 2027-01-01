@@ -1,5 +1,6 @@
 <properties>
 <property id="transmitterId" type="string"></property>
+<property id="scanOnly" type="boolean">true</property>
 <property id="slot" type="number">0</property>
 <property id="backgroundEnabled" type="boolean">false</property>
 <property id="mmol" type="boolean">false</property>

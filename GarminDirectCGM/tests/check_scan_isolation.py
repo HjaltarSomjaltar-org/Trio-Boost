@@ -1,0 +1,41 @@
+"""Structural safety regression tests, not BLE or clinical validation."""
+from pathlib import Path
+import re
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+def source(name):
+    return (ROOT / 'source' / name).read_text()
+
+class ScanIsolation(unittest.TestCase):
+    def test_scanner_no_connection_or_data_write(self):
+        raw = source('ScanDiagnostics.mc')
+        code = re.sub(r'//[^\n]*', '', raw)
+        for banned in ('pairDevice', 'registerProfile', 'requestWrite', 'requestRead',
+                       'setConnectionStrategy', 'DirectStore', 'Complications', 'Application.Storage',
+                       'getRawData'):
+            self.assertNotIn(banned, code)
+        self.assertIn('getDeviceName()', code)
+        self.assertIn('getServiceUuids()', code)
+        self.assertIn('0000FEBC-0000-1000-8000-00805F9B34FB', code)
+        self.assertIn('getRssi()', code)
+
+    def test_safe_defaults_and_background_gates(self):
+        properties = ET.parse(ROOT / 'resources/properties.xml').getroot()
+        self.assertEqual(properties.find("property[@id='scanOnly']").text, 'true')
+        self.assertEqual(properties.find("property[@id='backgroundEnabled']").text, 'false')
+        self.assertEqual(properties.find("property[@id='slot']").text, '0')
+        self.assertIn('getValue("scanOnly")!=false', source('G6Protocol.mc'))
+        app = source('DirectApp.mc')
+        self.assertIn('if(!DirectProtocol.scanOnly() &&', app)
+        self.assertIn('if(DirectProtocol.scanOnly() ||', app)
+        collector = source('G6Collector.mc')
+        self.assertIn('if(DirectProtocol.scanOnly() || !DirectProtocol.configured())', collector)
+        self.assertIn('if(DirectProtocol.scanOnly()){finish("Scan-only enabled",null);return;}', collector)
+        view = source('DirectView.mc')
+        self.assertIn('new ScanDiagnostics(method(:diagnosticDone))', view)
+        self.assertIn('diagnostic.timeout()', view)
+
+if __name__ == '__main__':
+    unittest.main()

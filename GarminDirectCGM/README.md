@@ -1,4 +1,4 @@
-# BGTP Direct CGM — G6 / Fenix 7 — experimental 0.1.0
+# BGTP Direct CGM — G6 / Fenix 7 — experimental 0.1.1
 
 Separate Connect IQ device app, not an update to BGTP Watch Face, and not a primary CGM receiver, alarm or insulin dosing input. Do not pair with a sensor used for treatment. Validate against a separate bench sensor/transmitter and an independent reference before considering any real-world integration.
 
@@ -13,3 +13,6 @@ Separate Connect IQ device app, not an update to BGTP Watch Face, and not a prim
 Build success is not hardware success. Test with spare G6/Anubis transmitter outside therapy, compare sensor timestamps/values and connection continuity, verify bonding, duplicate rejection, CRC/state rejection, stale expiration, restart, permission behavior, background timing, battery and parallel slot isolation. Fenix 7 may not support the necessary legacy bonding path. No backfill from sensor, no alarm, no transmitter lifetime estimate yet. Local history only retains observed valid samples. Compile with CI; no public store release until tested.
 
 Protocol references: trioneer-dev/G6SensorKit at 7b807549625e53c19f2d760eaa9581829369b7f0; MIT license included. Garmin Connect IQ BLE and Cryptography APIs, Complications API, and Background service docs.
+
+## Scan-only diagnostics (default from v0.1.1)
+START listens for BLE advertisements for at most 345 seconds, without registering a GATT profile, pairing, bonding, reading glucose or writing commands. Counts are advertisement reports, not unique devices. FEBC is the G6 advertisement service; an unnamed FEBC packet or matching ID suffix is only a discovery candidate, not an authenticated transmitter. View counters, signal strength, and scan state. Scan-only blocks automatic background collection and the bench connection path even if old settings enabled them. The diagnostic counters are temporary and do not persist or publish data. Keep scan-only enabled for diagnosis; connection testing remains restricted to separate bench hardware.

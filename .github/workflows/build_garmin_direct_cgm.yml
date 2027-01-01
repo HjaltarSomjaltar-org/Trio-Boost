@@ -21,6 +21,8 @@ jobs:
       - uses: DuckSoft/setup-connectiq-actions@64f7145dcd1087c262d89f5f714fa03af27b3cba
         with:
           sdk-version: '9.2.0'
+      - name: Validate scan-only isolation (structural checks)
+        run: python3 GarminDirectCGM/tests/check_scan_isolation.py -v
       - name: Build experimental app (separate UUID)
         id: compile
         env:
