@@ -1,0 +1,15 @@
+# BGTP Direct CGM — G6 / Fenix 7 — experimental 0.1.0
+
+Separate Connect IQ device app, not an update to BGTP Watch Face, and not a primary CGM receiver, alarm or insulin dosing input. Do not pair with a sensor used for treatment. Validate against a separate bench sensor/transmitter and an independent reference before considering any real-world integration.
+
+## Implemented
+- Settings: six-character G6 transmitter ID, disabled by default; explicit spare Anubis or unused receiver-only test slot; display units; background disabled by default.
+- Foreground START scan, identity challenge verification, manual-only bonding, read-only time and glucose requests, response CRC/active session/state/timestamp checks, 6-hour local history and 3-hour graph, stale/invalid indication.
+- Automatic short background attempt at the Garmin 5-minute minimum, only when user enables it and a foreground read on the exact ID and slot has succeeded. No new bond requested from background. On Fenix 7, legacy BLE bonding and the 30-second background limit may prevent reliable capture. This is a prototype, not a validated collector.
+- Single private complication ID 0, same developer key as BGTP: atomic string v1|g6|Unix seconds|raw mg/dL (39 = LO, 401 = HI)|trend in tenths of mg/dL/min or na. Invalid sentinel v1|invalid. A future subscriber must reject old, invalid, unknown-source, or malformed payloads and keep direct glucose isolated from dosing. No face code changed.
+- No session start/stop, reset, calibration, advertising settings, insulin, Internet or phone data commands. No automatic phone-slot selection or slot fallback.
+
+## Validation required
+Build success is not hardware success. Test with spare G6/Anubis transmitter outside therapy, compare sensor timestamps/values and connection continuity, verify bonding, duplicate rejection, CRC/state rejection, stale expiration, restart, permission behavior, background timing, battery and parallel slot isolation. Fenix 7 may not support the necessary legacy bonding path. No backfill from sensor, no alarm, no transmitter lifetime estimate yet. Local history only retains observed valid samples. Compile with CI; no public store release until tested.
+
+Protocol references: trioneer-dev/G6SensorKit at 7b807549625e53c19f2d760eaa9581829369b7f0; MIT license included. Garmin Connect IQ BLE and Cryptography APIs, Complications API, and Background service docs.

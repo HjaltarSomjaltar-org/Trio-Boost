@@ -1,0 +1,14 @@
+<strings>
+<string id="AppName">BGTP Direct CGM</string>
+<string id="Transmitter">G6 transmitter ID (6 characters)</string>
+<string id="Slot">Dedicated test slot</string>
+<string id="Disabled">Disabled</string>
+<string id="Extra">Anubis extra slot</string>
+<string id="Receiver">Unused receiver slot (bench only)</string>
+<string id="Background">Background collection (after verified test)</string>
+<string id="Unit">Glucose unit</string>
+<string id="Mg">mg/dL</string>
+<string id="Mmol">mmol/L</string>
+<string id="DirectSample">BGTP Direct CGM sample</string>
+<string id="ShortLabel">G6</string>
+</strings>
