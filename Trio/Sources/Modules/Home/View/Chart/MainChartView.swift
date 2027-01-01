@@ -45,6 +45,7 @@ struct MainChartView: View {
     /// Date under the finger while inspecting, else nil. Owned by Home, which draws the
     /// readout in the meal slot; the chart only writes it.
     @Binding var selection: Date?
+    @Binding var activity: PrecisionActivityHistory
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var currentTimeMarker = Date.now
@@ -110,7 +111,6 @@ struct MainChartView: View {
     @State private var cobIobPlotFrame: CGRect = .zero
     @State private var precisionBasalMax: Double = 0.1
     @State private var precisionPlotFrames: [String: CGRect] = [:]
-    @State private var activity = PrecisionActivityHistory()
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -153,9 +153,16 @@ struct MainChartView: View {
                 paneTitle("Basal (U/h)", color: .insulin)
                 Color.clear.frame(height: basalHeight)
                 if activityHeight > 0 {
-                    paneTitle("HR (bpm)", color: PrecisionActivityHistory.hrColor, symbol: "heart.fill", coloredLabel: true, value: activity.headerHeartRate(at: Date()), detail: activity.headerResting)
+                    let inspectionDate = selectedGlucose?.date
+                    let selectedHR = inspectionDate.flatMap { activity.selectedHeartRate(at: $0) }
+                    let selectedSteps = inspectionDate.flatMap { activity.selectedStepRate(at: $0) }
+                    paneTitle("HR (bpm)", color: PrecisionActivityHistory.hrColor, symbol: "heart.fill", coloredLabel: true,
+                              value: inspectionDate == nil ? activity.headerHeartRate(at: Date()) : PrecisionActivityHistory.selectionNumber(selectedHR?.value),
+                              detail: inspectionDate == nil ? activity.headerResting : selectedHR?.end.formatted(.timeOfDay))
                     Color.clear.frame(height: activityHeight)
-                    paneTitle("Steps (steps/min)", color: PrecisionActivityHistory.stepColor, symbol: "figure.walk", coloredLabel: true, value: activity.headerSteps30, detail: activity.headerSteps60)
+                    paneTitle("Steps (steps/min)", color: PrecisionActivityHistory.stepColor, symbol: "figure.walk", coloredLabel: true,
+                              value: inspectionDate == nil ? activity.headerSteps30 : PrecisionActivityHistory.selectionNumber(selectedSteps?.value, cadence: true),
+                              detail: inspectionDate == nil ? activity.headerSteps60 : String(localized: "Interval average"))
                     Color.clear.frame(height: activityHeight)
                 }
             }
@@ -475,7 +482,7 @@ extension MainChartView {
                 )
                 let glucoseY = glucoseYPosition(for: selectedGlucose)
 
-                // Vertical indicator through all three panes.
+                // Vertical indicator through all visible panes.
                 Rectangle()
                     .fill(Color.tabBar)
                     .frame(width: 2, height: stackHeight)
@@ -500,7 +507,41 @@ extension MainChartView {
                         .frame(width: 6, height: 6)
                         .position(x: dotX, y: y)
                 }
+
+                if activityHeight > 0 {
+                    if let sample = activity.selectedHeartRate(at: selectionDate),
+                       let frame = precisionPlotFrames["hr"] {
+                        activitySelectionMarker(
+                            value: sample.value, x: xPosition(for: sample.end), frame: frame,
+                            domain: activity.hrDomain(from: renderWindowStart, to: renderWindowEnd),
+                            color: PrecisionActivityPalette.heart.color(at: sample.value, highlight: true)
+                        )
+                    }
+                    if let sample = activity.selectedStepRate(at: selectionDate),
+                       let frame = precisionPlotFrames["steps"] {
+                        activitySelectionMarker(
+                            value: sample.value, x: x, frame: frame,
+                            domain: activity.stepDomain(from: renderWindowStart, to: renderWindowEnd),
+                            color: PrecisionActivityPalette.steps.color(at: sample.value, highlight: true)
+                        )
+                    }
+                }
             }
+        }
+    }
+
+    @ViewBuilder private func activitySelectionMarker(
+        value: Double, x: CGFloat, frame: CGRect, domain: ClosedRange<Double>, color: Color
+    ) -> some View {
+        if frame.height > 0, x >= 0, x <= viewportWidth, domain.contains(value) {
+            let fraction = (value - domain.lowerBound) / max(domain.upperBound - domain.lowerBound, 0.001)
+            let y = frame.maxY - frame.height * CGFloat(fraction)
+            Circle().fill(color)
+                .frame(width: 12, height: 12)
+                .position(x: x, y: y)
+            Circle().fill(Color.primary)
+                .frame(width: 4, height: 4)
+                .position(x: x, y: y)
         }
     }
 }
@@ -1199,6 +1240,34 @@ struct PrecisionActivityHistory: Equatable {
     var boostResting: Double?
     var boostSteps30: Double?
     var boostSteps60: Double?
+
+    // Inspect only recorded samples near the selected CGM timestamp; do not
+    // bridge gaps or reuse the current Boost activity snapshot.
+    func selectedHeartRate(at date: Date) -> Reading? {
+        guard date <= Date.now else { return nil }
+        return heartRate.filter {
+            $0.value.isFinite && $0.value > 0 && $0.end <= Date.now
+                && abs($0.end.timeIntervalSince(date)) <= 150
+        }.min {
+            let left = abs($0.end.timeIntervalSince(date))
+            let right = abs($1.end.timeIntervalSince(date))
+            return left == right ? $0.end < $1.end : left < right
+        }
+    }
+
+    // A plotted bar is the recorded interval's average cadence, not a
+    // rolling step count. Half-open intervals avoid double-counting edges.
+    func selectedStepRate(at date: Date) -> Reading? {
+        guard date <= Date.now else { return nil }
+        return steps.filter {
+            $0.value.isFinite && $0.value >= 0 && $0.start <= date && date < $0.end
+        }.max { $0.start < $1.start }
+    }
+
+    static func selectionNumber(_ value: Double?, cadence: Bool = false) -> String {
+        guard let value, value.isFinite, value >= 0 else { return "—" }
+        return value.formatted(.number.precision(.fractionLength(0 ... (cadence ? 1 : 0))))
+    }
 
     private static func headerNumber(_ value: Double?) -> String {
         guard let value, value.isFinite, value >= 0 else { return "—" }

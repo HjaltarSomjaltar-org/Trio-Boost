@@ -53,6 +53,7 @@ extension Home {
         /// Date under the finger while the chart is scrubbed, else nil. Owned here because the
         /// readout lives in the meal slot, outside the chart.
         @State var chartSelection: Date? = nil
+        @State var chartActivityHistory = PrecisionActivityHistory()
         /// Last scrub position that resolved to a reading / a determination. The readout renders
         /// from these, so holes decay instead of flickering the slot (see `updateChartReadout`).
         /// They outlive the readout itself — it needs values to fade out with.
@@ -123,7 +124,8 @@ extension Home {
                         displayYgridLines: state.displayYgridLines,
                         thresholdLines: state.thresholdLines,
                         state: state,
-                        selection: $chartSelection
+                        selection: $chartSelection,
+                        activity: $chartActivityHistory
                     )
                 }
                 // enforce the zone budget; panes flex within it
@@ -183,7 +185,8 @@ extension Home {
                         displayYgridLines: state.displayYgridLines,
                         thresholdLines: state.thresholdLines,
                         state: state,
-                        selection: $chartSelection
+                        selection: $chartSelection,
+                        activity: $chartActivityHistory
                     )
                     .frame(width: plotWidth, height: plotHeight)
                     .mask(alignment: .leading) {

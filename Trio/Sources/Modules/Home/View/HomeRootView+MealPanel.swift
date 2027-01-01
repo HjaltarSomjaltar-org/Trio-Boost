@@ -37,7 +37,9 @@ extension Home.RootView {
                     lowGlucose: state.lowGlucose,
                     currentGlucoseTarget: state.currentGlucoseTarget,
                     glucoseColorScheme: .dynamicColor,
-                    isSmoothingEnabled: state.settingsManager.settings.smoothGlucose
+                    isSmoothingEnabled: state.settingsManager.settings.smoothGlucose,
+                    selectedHeartRate: chartActivityHistory.selectedHeartRate(at: selectedGlucose.date ?? readoutDate)?.value,
+                    selectedStepsPerMinute: chartActivityHistory.selectedStepRate(at: selectedGlucose.date ?? readoutDate)?.value
                 )
                 .padding(.horizontal)
                 .opacity(isChartReadoutVisible ? 1 : 0)
