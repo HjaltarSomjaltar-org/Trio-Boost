@@ -16,7 +16,7 @@ assert app is not None
 assert app.attrib["id"] == "c87388c1f2c74b3baec0ed1d11af74de"
 # Private BGTP beta has its own identity, accepted by the paired BGTP Trio app.
 app.attrib["id"] = "1345ae6f54834607a16ea6176f40a0a9"
-app.attrib["version"] = "3.1.7"
+app.attrib["version"] = "3.1.8"
 # Only the requested device. Keep the new BGTP UUID stable.
 products = app.find("iq:products", ns)
 assert products is not None
@@ -80,7 +80,7 @@ print("Prepared fenix7 face; assigned BGTP private beta UUID; preserved HR/steps
 properties = root / "resources/properties.xml"
 s = properties.read_text()
 assert "</properties>" in s
-properties.write_text(s.replace("</properties>", '    <property id="bgtpTheme" type="number">0</property>\n</properties>'))
+properties.write_text(s.replace("</properties>", '    <property id="bgtpTheme" type="number">0</property>\n    <property id="bgtpLowPower" type="boolean">true</property>\n</properties>'))
 settings = root / "resources/settings/settings.xml"
 settings.write_text("""<settings>
     <setting propertyKey="@Properties.bgtpTheme" title="@Strings.BgtpTheme">
@@ -91,10 +91,14 @@ settings.write_text("""<settings>
             <listEntry value="3">@Strings.BgtpChampagne</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.bgtpLowPower" title="@Strings.BgtpLowPower">
+        <settingConfig type="boolean"/>
+    </setting>
 </settings>
 """)
 s = strings.read_text()
-strings.write_text(s.replace("</strings>", """    <string id="BgtpTheme">Metal finish</string>
+strings.write_text(s.replace("</strings>", """    <string id="BgtpLowPower">Low Power Watch Face</string>
+    <string id="BgtpTheme">Metal finish</string>
     <string id="BgtpGold">Black Gold Titanium Precision</string>
     <string id="BgtpPlatinum">Platinum / Graphite</string>
     <string id="BgtpIce">Titanium / Ice</string>

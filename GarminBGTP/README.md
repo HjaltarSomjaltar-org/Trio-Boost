@@ -24,3 +24,6 @@ v3.1.5 removes the two extra screws introduced in v3.1.4 and connects the lower 
 
 
 v3.1.6 increases the two Boost rows' measured height from 12 to 16 native pixels, and therapy values from 24 to 28; the lower rail moves three pixels, without changing its existing screw anchors. Full strings remain bounds-checked, with the original no-truncation fallback. Dynamic colors, data transport and dosing are unchanged.
+
+
+v3.1.8 adds a default-on, user-selectable Low Power Watch Face. It uses Garmin's sleep/wake callbacks; standby displays actual glucose, trend, delta, freshness, time/date, loop freshness and battery in the selected metal theme. Switching off preserves the full face at rest. Rendering skips unchanged MIP frames, caches a bounded set of vector fonts and precomputes the static screw geometry. No background service or phone transport cadence changes, no new timers or partial-update loop. Battery savings require on-device measurement.
