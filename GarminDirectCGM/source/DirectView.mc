@@ -81,12 +81,46 @@ class DirectView extends WatchUi.View {
         label(dc,130,217,active?"START: stop":"START: scan",Graphics.FONT_TINY,GOLD);
         label(dc,130,234,"No connection",Graphics.FONT_XTINY,0xaaaaaa);
     }
+    function stageLabel(number) {
+        if(number==1){return "Profile";}
+        if(number==2){return "Scan";}
+        if(number==3){return "Connect";}
+        if(number==4){return "Auth subscribe";}
+        if(number==5){return "Challenge";}
+        if(number==6){return "Verify identity";}
+        if(number==71 || number==72){return "Bench bond";}
+        if(number==8){return "Control subscribe";}
+        if(number==9){return "Sensor time";}
+        if(number==10){return "Sample";}
+        return "Idle";
+    }
+    function secondsText(ms) {return (ms/1000.0).format("%.2f")+"s";}
+    function drawBenchTrace(dc) {
+        var c=collector;
+        label(dc,130,65,active?"BENCH | RUNNING":"BENCH | ENDED",Graphics.FONT_XTINY,MINT);
+        label(dc,130,84,stageLabel(c.traceStage)+" "+secondsText(c.traceStageElapsed()),Graphics.FONT_TINY,CREAM);
+        label(dc,130,101,"Total "+secondsText(c.traceElapsed())+" | Linked "+(c.traceConnected?"Y":"N"),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,118,"Event: "+(c.traceEvent==""?"--":c.traceEvent),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,135,"BLE "+(c.traceBleStatus==null?"--":c.traceBleEvent+" "+count(c.traceBleStatus)),Graphics.FONT_XTINY,CREAM);
+        var rows=c.traceRows;
+        for(var i=0;i<3;i++){
+            var idx=rows.size()-3+i;
+            if(idx>=0){
+                var item=rows[idx];
+                label(dc,130,152+i*16,stageLabel(item[0])+" "+secondsText(item[1]),Graphics.FONT_XTINY,CREAM);
+            }
+        }
+        label(dc,130,202,active?"START: stop":c.traceReason,Graphics.FONT_XTINY,GOLD);
+        label(dc,130,218,active?"Separate sensor only":"START: bench test",Graphics.FONT_XTINY,CREAM);
+        label(dc,130,234,"Not for treatment",Graphics.FONT_XTINY,0xaaaaaa);
+    }
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(CREAM,0x000000);dc.clear();
         dc.setColor(GOLD,Graphics.COLOR_TRANSPARENT);dc.drawCircle(130,130,123);
         label(dc,130,29,"BGTP DIRECT",Graphics.FONT_TINY,GOLD);
-        label(dc,130,46,"v0.1.2 | TEST ONLY",Graphics.FONT_XTINY,CREAM);
+        label(dc,130,46,"v0.1.3 | BENCH ONLY",Graphics.FONT_XTINY,CREAM);
         if(DirectProtocol.scanOnly() || diagnostic!=null){drawDiagnostic(dc);return;}
+        if(collector!=null && collector instanceof G6Collector && (active || collector.traceReason!="Direct G6")){drawBenchTrace(dc);return;}
         var row=DirectStore.latest();
         var fresh=DirectStore.fresh(row);
         var mmol=Application.Properties.getValue("mmol")==true;

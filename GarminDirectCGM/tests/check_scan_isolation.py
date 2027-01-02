@@ -36,6 +36,24 @@ class ScanIsolation(unittest.TestCase):
         for label in ('Raw ', 'Empty ', 'UUID ', 'Best RSSI ', 'Other err '):
             self.assertIn(label, view)
 
+    def test_foreground_trace_is_observational(self):
+        collector = source('G6Collector.mc')
+        start = collector.index('    function elapsedMs(')
+        end = collector.index('    function initialize(', start)
+        trace = collector[start:end]
+        for forbidden in ('Ble.', 'requestWrite', 'requestRead', 'Application.Storage',
+                          'DirectStore.', 'DirectProtocol.', 'Complications'):
+            self.assertNotIn(forbidden, trace)
+        self.assertIn('if(allowBond)', trace)
+        self.assertIn('stage=nextStage', trace)
+        self.assertIn('traceEnd=System.getTimer();traceReason=reason', collector)
+        self.assertIn('traceConnected=true', collector)
+        self.assertIn('noteEvent("Descriptor",status)', collector)
+        self.assertIn('noteEvent("Write",status)', collector)
+        view = source('DirectView.mc')
+        self.assertIn('drawBenchTrace(dc)', view)
+        self.assertIn('Not for treatment', view)
+
     def test_safe_defaults_and_background_gates(self):
         properties = ET.parse(ROOT / 'resources/properties.xml').getroot()
         self.assertEqual(properties.find("property[@id='scanOnly']").text, 'true')
