@@ -7,10 +7,12 @@ using Toybox.WatchUi;
 
 // Generic offline cryptographic capability probe. No device I/O.
 class LabApp extends Application.AppBase {
+    var bench;
     function initialize(){AppBase.initialize();}
+    function onStop(state as Lang.Dictionary or Null) as Void{if(bench!=null){bench.shutdown();}}
     function getInitialView(){
-        var view = new BenchView();
-        return [view, new BenchInput(view)];
+        bench = new BenchView();
+        return [bench, new BenchInput(bench)];
     }
 }
 class LabView extends WatchUi.View {
@@ -110,7 +112,7 @@ class LabView extends WatchUi.View {
         dc.setColor(0xffddaa,Graphics.COLOR_BLACK);dc.clear();
         dc.setColor(0xffaa55,Graphics.COLOR_TRANSPARENT);dc.drawCircle(130,130,123);
         line(dc,29,"BGTP G7 LAB",Graphics.FONT_TINY,0xffaa55);
-        line(dc,48,"v0.2.4 | OFFLINE",Graphics.FONT_XTINY,0xffddaa);
+        line(dc,48,"v0.2.5 | OFFLINE",Graphics.FONT_XTINY,0xffddaa);
         line(dc,73,"P256 "+keyStatus+" | ECDH "+sharedStatus,Graphics.FONT_XTINY,0xffddaa);
         line(dc,94,"SHA256: "+shaStatus,Graphics.FONT_TINY,0xffddaa);
         line(dc,115,"HMAC: "+hmacStatus,Graphics.FONT_TINY,0xffddaa);

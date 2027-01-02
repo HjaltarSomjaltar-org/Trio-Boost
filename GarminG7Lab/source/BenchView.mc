@@ -13,6 +13,8 @@ class BenchView extends WatchUi.View {
     var callbacks=0; var rx=0; var named=0; var fixtureName=0; var uuidRecords=0; var exact=0;
     var rawMatch=0; var errors=0; var profileAck=0; var scanAck=0; var stopAck=0;
     var fixtureBytes; var valueBytes; var selected=false; var nameCheck=0;
+    var hidden=false; var closing=false; var hideCount=0; var showCount=0;
+    var linked=false; var serviceSeen=false; var charSeen=false; var connEvents=0;
     function bytesEqual(a,b){
         if(a==null || b==null || a.size()!=b.size()){return false;}
         for(var i=0;i<a.size();i++){if(a[i]!=b[i]){return false;}}
@@ -52,6 +54,7 @@ class BenchView extends WatchUi.View {
         if(target!=null){label="Cleanup failed";WatchUi.requestUpdate();return;}
         started=System.getTimer();scanMs=0;connectMs=0;readMs=0;samples=0;rssi=0;statusCode=-1;candidate=null;
         callbacks=0;rx=0;named=0;fixtureName=0;uuidRecords=0;exact=0;rawMatch=0;errors=0;profileAck=0;scanAck=0;stopAck=0;selected=false;nameCheck=0;
+        hideCount=0;showCount=0;linked=false;serviceSeen=false;charSeen=false;connEvents=0;
         // Positive and negative controls before radio start.
         if(!fixtureNameMatches("BG7Q42")){label="Name check FAIL";WatchUi.requestUpdate();return;}
         if(fixtureNameMatches("BGTP") || fixtureNameMatches("BG7Q43") || fixtureNameMatches(null)){label="Name check FAIL";WatchUi.requestUpdate();return;}
@@ -125,7 +128,9 @@ class BenchView extends WatchUi.View {
         // Explicit second START; only the selected ephemeral test peripheral.
         try{
             state=4;label="Connecting";pairedAt=System.getTimer();started=pairedAt;
-            target=Ble.pairDevice(candidate);candidate=null;selected=false;
+            var handle=Ble.pairDevice(candidate);
+            if(state!=4){if(handle!=null){Ble.unpairDevice(handle);}return;}
+            target=handle;candidate=null;selected=false;
             if(target==null){finish("Pair error");}
         }catch(e){finish("Pair error");}
     }
@@ -133,24 +138,26 @@ class BenchView extends WatchUi.View {
         if(state==0){return;}
         if(elapsed(started)>45000){
             var reason="Read timeout";
-            if(state==1){reason="Profile timeout";}else if(state==2){reason="Scan timeout";}else if(state==3){reason="Stop timeout";}else if(state==4){reason="Connect/GATT timeout";}else if(state==6){reason="Confirm timeout";}
+            if(state==1){reason="Profile timeout";}else if(state==2){reason="Scan timeout";}else if(state==3){reason="Stop timeout";}else if(state==4){reason=linked?"GATT timeout":"Link timeout";}else if(state==6){reason="Confirm timeout";}
             finish(reason);return;
         }
+        if(hidden || closing){return;}
         try{
             if(state==4 && target!=null && target.isConnected()){
-                connectMs=elapsed(pairedAt);
+                if(!linked){linked=true;connectMs=elapsed(pairedAt);}
                 var service=target.getService(serviceId);
                 label="Verify test service";
                 if(service!=null){
+                    serviceSeen=true;
                     var ch=service.getCharacteristic(valueId);
-                    if(ch!=null && bytesEqual(ch.getUuid().toByteArray(),valueBytes)){state=5;label="Reading fixture";readAt=System.getTimer();ch.requestRead();}
+                    if(ch!=null && bytesEqual(ch.getUuid().toByteArray(),valueBytes)){charSeen=true;state=5;label="Reading fixture";readAt=System.getTimer();ch.requestRead();}
                 }
             }else if(state==5 && (target==null || !target.isConnected())){finish("Disconnected");}
         }catch(e){finish("Read setup error");}
         WatchUi.requestUpdate();
     }
     function readDone(ch,status,value){
-        if(state!=5 || target==null || !bytesEqual(ch.getUuid().toByteArray(),valueBytes)){return;}
+        if(hidden || closing || state!=5 || target==null || !bytesEqual(ch.getUuid().toByteArray(),valueBytes)){return;}
         statusCode=status;
         if(status!=Ble.STATUS_SUCCESS || value==null){finish("Read error");return;}
         var expected=[0x42,0x47,0x54,0x50]b;
@@ -165,23 +172,34 @@ class BenchView extends WatchUi.View {
         try{timer.stop();}catch(e){}
         if(old==2 || old==3){try{Ble.setScanState(Ble.SCAN_STATE_OFF);}catch(e){label="Scan stop error";}}
         if(target!=null){try{Ble.unpairDevice(target);target=null;}catch(e){label="Cleanup failed";}}
-        WatchUi.requestUpdate();
+        if(!hidden && !closing){WatchUi.requestUpdate();}
     }
-    function onHide() as Void{if(state!=0 || target!=null){finish("Stopped");}}
+    function connectionEvent(){if(state==4 || state==5){connEvents++;}}
+    function onHide() as Void{
+        hidden=true;
+        if(state==4){hideCount++;return;}
+        if(state!=0 || target!=null){finish("Stopped");}
+    }
+    function onShow() as Void{
+        hidden=false;
+        if(state==4){showCount++;tick();}
+    }
+    function shutdown(){closing=true;finish("Stopped");}
+    function cancel(){if(state!=0 || target!=null){finish("Stopped");}}
     function line(dc,y,s){dc.drawText(130,y,Graphics.FONT_XTINY,s,Graphics.TEXT_JUSTIFY_CENTER|Graphics.TEXT_JUSTIFY_VCENTER);}
     function onUpdate(dc as Graphics.Dc) as Void{
         dc.setColor(0xffddaa,Graphics.COLOR_BLACK);dc.clear();
         dc.setColor(0xffaa55,Graphics.COLOR_TRANSPARENT);dc.drawCircle(130,130,123);
-        line(dc,29,"BGTP BLE LAB 0.2.4");
+        line(dc,29,"BGTP BLE LAB 0.2.5");
         line(dc,48,label);
         line(dc,68,"Prof "+profileAck.format("%d")+" | Scan "+scanAck.format("%d")+" | Off "+stopAck.format("%d"));
         line(dc,87,"Rx "+rx.format("%d")+" | CB "+callbacks.format("%d"));
         line(dc,106,"Named "+named.format("%d")+" | Fixture "+fixtureName.format("%d"));
         line(dc,125,"UUID "+uuidRecords.format("%d")+" | Exact "+exact.format("%d"));
-        line(dc,144,"Raw "+rawMatch.format("%d")+" | Err "+errors.format("%d"));
+        line(dc,144,"Hide "+hideCount.format("%d")+" | Show "+showCount.format("%d")+" | CB "+connEvents.format("%d"));
         line(dc,163,"Link "+connectMs.format("%d")+" | Read "+readMs.format("%d")+" ms");
         line(dc,182,"Reads "+samples.format("%d")+"/3 | Status "+statusCode.format("%d"));
-        line(dc,202,state==6?"START: confirm":(state==0?"START: test":"START: stop"));line(dc,222,"Name test "+nameCheck.format("%d"));
+        line(dc,202,state==6?"START: confirm":(state==0?"START: test":"START: stop"));line(dc,222,"Svc "+(serviceSeen?"Y":"N")+" | Char "+(charSeen?"Y":"N")+" | Err "+errors.format("%d"));
 
     }
 }
@@ -191,11 +209,13 @@ class BenchEvents extends Ble.BleDelegate{
     function onProfileRegister(uuid as Ble.Uuid,status as Ble.Status) as Void{view.profile(uuid,status);}
     function onScanResults(results as Ble.Iterator) as Void{view.scans(results);}
     function onScanStateChange(mode as Ble.ScanState,status as Ble.Status) as Void{view.scanChanged(mode,status);}
+    function onConnectedStateChanged(device as Ble.Device,state as Ble.ConnectionState) as Void{view.connectionEvent();}
     function onCharacteristicRead(ch as Ble.Characteristic,status as Ble.Status,value as Lang.ByteArray or Null) as Void{view.readDone(ch,status,value);}
 }
 class BenchInput extends WatchUi.BehaviorDelegate{
     var view;
     function initialize(v){BehaviorDelegate.initialize();view=v;}
     function onSelect() as Boolean{view.start();return true;}
+    function onBack() as Boolean{view.cancel();return false;}
     function onMenu() as Boolean{if(view.state==0 && view.target==null){var v=new LabView();WatchUi.pushView(v,new LabInput(v),WatchUi.SLIDE_UP);}return true;}
 }

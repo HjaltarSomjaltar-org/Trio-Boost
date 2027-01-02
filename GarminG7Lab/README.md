@@ -1,4 +1,4 @@
-# BGTP G7 Capability Lab — Fenix 7 — v0.2.4 (synthetic BLE fixture)
+# BGTP G7 Capability Lab — Fenix 7 — v0.2.5 (synthetic BLE fixture)
 Synthetic BLE fixture and offline benchmark in the existing BGTP Direct CGM app identity. This update temporarily replaces the G6 experimental app on the watch; it cannot collect G6 or G7 readings. The G6 branch and source remain unchanged. Returning to G6 through the store would require a separately built higher-version package signed with the same developer key. No CGM access, no glucose data, no network, no background or storage permissions. Bluetooth is used only by the synthetic fixture bench; the offline benchmark has no radio access. No sensor is needed. In the offline benchmark (Menu), press START to generate two ephemeral P-256 key pairs and check that native ECDH produces equal, nonzero 32-byte results in both directions. Measures key generation and total elapsed time, displays only aggregate outcomes. Requires physical watch validation; compile success does not establish hardware support.
 
 ## Scope
@@ -20,3 +20,7 @@ Photo showed timeout with no fixture match in v0.2.2; the old scan timer was mat
 
 ## v0.2.4
 A/B user photos: with fixture enabled 251 name matches, disabled 0; exact UUID remained 0. For a standalone synthetic fixture only, rename LightBlue device to **BG7Q42**, preserving service/characteristic/value. The app uses numeric exact-name comparison with positive and negative startup controls or exact parsed service UUID bytes; it pauses after scan stop to require explicit second START. If no confirmation within 45 seconds, it stops without pairing. The only read is under the configured custom service and characteristic. No broad name matching, medical profiles, writes, or requests to bond. Corrected display of asynchronous stop acknowledgement after timeout. Hardware validation pending.
+
+
+## v0.2.5
+LightBlue log confirms the name-only advertising request and separate custom GATT service registration. The Garmin connection consent prompt may hide the view; the previous onHide cancelled every active stage. Preserve only the explicitly confirmed, bounded connection stage across a temporary hide, with no reads while hidden; check the same deadline on return. Back or app stop cleans up the fixture; no automatic retries. Display hide/show and connection callback counts, first link time, service and characteristic discovery, and separate link/GATT timeouts. No changes to the fixture UUIDs, value or name. Hardware validation pending; the prompt lifecycle remains a hypothesis.
