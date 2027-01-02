@@ -450,7 +450,8 @@ struct PrecisionActivityBrushedGold: View {
 }
 
 private struct PrecisionActivityFasteners: View {
-    private let light = Color(red: 0.92, green: 0.77, blue: 0.43)
+    @Environment(\.bgtpMetalTheme) private var finish
+    private var light: Color { finish.metal(0.92, 0.77, 0.43) }
 
     var body: some View {
         GeometryReader { geo in
@@ -472,6 +473,7 @@ private struct PrecisionActivityFasteners: View {
 
 struct LiveActivityModifiers: ViewModifier {
     let isWatchOS: Bool
+    @Environment(\.bgtpMetalTheme) private var finish
     var verticalPadding: CGFloat? = nil
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -493,7 +495,7 @@ struct LiveActivityModifiers: ViewModifier {
             // Semantic UIColors do NOT (as of iOS 17.1.1). Like UIColor.systemBackgroundColor (it does not adapt to changes of
             // the interface style)
             // The colorScheme environment variable does work here, but BackgroundStyle gives us this functionality for free
-            .foregroundStyle(Color.bgtpNeutralText)
+            .foregroundStyle(finish.neutral())
             .background(BackgroundStyle.background.opacity(isWatchOS ? 1 : (colorScheme == .dark ? 0 : 0.4)))
             .background {
                 if !isWatchOS && colorScheme == .dark && !reduceTransparency && contrast != .increased {
@@ -508,13 +510,13 @@ struct LiveActivityModifiers: ViewModifier {
                     ZStack {
                         shape.strokeBorder(
                             LinearGradient(stops: [
-                                .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0),
-                                .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.18),
-                                .init(color: Color(red: 0.99, green: 0.92, blue: 0.71), location: 0.29),
-                                .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 0.40),
-                                .init(color: Color(red: 0.92, green: 0.73, blue: 0.30), location: 0.62),
-                                .init(color: Color(red: 0.83, green: 0.67, blue: 0.34), location: 0.75),
-                                .init(color: Color(red: 0.53, green: 0.35, blue: 0.12), location: 1)
+                                .init(color: finish.metal(0.53, 0.35, 0.12), location: 0),
+                                .init(color: finish.metal(0.83, 0.67, 0.34), location: 0.18),
+                                .init(color: finish.metal(0.99, 0.92, 0.71), location: 0.29),
+                                .init(color: finish.metal(0.53, 0.35, 0.12), location: 0.40),
+                                .init(color: finish.metal(0.92, 0.73, 0.30), location: 0.62),
+                                .init(color: finish.metal(0.83, 0.67, 0.34), location: 0.75),
+                                .init(color: finish.metal(0.53, 0.35, 0.12), location: 1)
                             ], startPoint: .topLeading, endPoint: .bottomTrailing),
                             lineWidth: 4.2
                         )
@@ -523,17 +525,17 @@ struct LiveActivityModifiers: ViewModifier {
                                 .mask { shape.strokeBorder(Color.white, lineWidth: 4.2) }
                         }
                         shape.inset(by: 2.6).strokeBorder(
-                            Color(red: 0.97, green: 0.88, blue: 0.59).opacity(0.72), lineWidth: 0.65
+                            finish.metal(0.97, 0.88, 0.59).opacity(0.72), lineWidth: 0.65
                         )
                         shape.inset(by: 3.5).strokeBorder(Color.black.opacity(0.8), lineWidth: 0.5)
                         shape.strokeBorder(
                             LinearGradient(stops: [
-                                .init(color: Color(red: 0.62, green: 0.45, blue: 0.19), location: 0),
-                                .init(color: Color(red: 0.99, green: 0.92, blue: 0.71), location: 0.22),
-                                .init(color: Color(red: 0.59, green: 0.42, blue: 0.17), location: 0.31),
-                                .init(color: Color(red: 0.91, green: 0.73, blue: 0.35), location: 0.66),
-                                .init(color: Color(red: 0.98, green: 0.9, blue: 0.66), location: 0.83),
-                                .init(color: Color(red: 0.52, green: 0.34, blue: 0.12), location: 1)
+                                .init(color: finish.metal(0.62, 0.45, 0.19), location: 0),
+                                .init(color: finish.metal(0.99, 0.92, 0.71), location: 0.22),
+                                .init(color: finish.metal(0.59, 0.42, 0.17), location: 0.31),
+                                .init(color: finish.metal(0.91, 0.73, 0.35), location: 0.66),
+                                .init(color: finish.metal(0.98, 0.9, 0.66), location: 0.83),
+                                .init(color: finish.metal(0.52, 0.34, 0.12), location: 1)
                             ], startPoint: .topLeading, endPoint: .bottomTrailing),
                             lineWidth: contrast == .increased ? 1.7 : 0.9
                         )

@@ -123,8 +123,6 @@
 	<dict>
 		<key>UIColorName</key>
 		<string>BGTPLaunchBlack</string>
-		<key>UIImageName</key>
-		<string>bgtpLaunchLogo</string>
 	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>

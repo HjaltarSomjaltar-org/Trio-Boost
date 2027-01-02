@@ -229,16 +229,66 @@ struct BGTPActivityReportContent: View {
         value.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—"
     }
 
-    private var heartSegments: [[BGTPActivityStatistics.Day]] {
-        report.days.reduce(into: [[BGTPActivityStatistics.Day]]()) { groups, item in
-            guard item.hr != nil else { return }
-            if let last = groups.last?.last, Calendar.current.dateComponents([.day], from: last.date, to: item.date).day == 1 {
-                groups[groups.count - 1].append(item)
-            } else { groups.append([item]) }
+    // Each observed calendar day has one complete, equally sized plot slot.
+    // The rolling report window still controls the actual aggregation, not the axis.
+    private var dayDomain: ClosedRange<Double> {
+        -0.5 ... (Double(max(report.days.count, 1)) - 0.5)
+    }
+
+    private var dayTicks: [Double] {
+        let count = report.days.count
+        guard count > 0 else { return [] }
+        if count <= 4 { return (0..<count).map { Double($0) } }
+        let intervals = compact ? 3 : 4
+        return (0...intervals).map { index in
+            (Double(index) * Double(count - 1) / Double(intervals)).rounded()
+        }
+    }
+
+    private var restingColor: Color { hrColor.opacity(0.65) }
+
+    private func segments(for value: KeyPath<BGTPActivityStatistics.Day, Double?>) -> [[Int]] {
+        report.days.indices.reduce(into: [[Int]]()) { groups, index in
+            guard report.days[index][keyPath: value] != nil else { return }
+            if groups.last?.last == index - 1 {
+                groups[groups.count - 1].append(index)
+            } else {
+                groups.append([index])
+            }
+        }
+    }
+
+    private var dailyAxis: some AxisContent {
+        AxisMarks(values: dayTicks) { value in
+            AxisGridLine()
+            if let position = value.as(Double.self),
+               report.days.indices.contains(Int(position)) {
+                let index = Int(position)
+                AxisValueLabel(anchor: report.days.count <= 4 ? .top : (index == 0 ? .topLeading : (index == report.days.count - 1 ? .topTrailing : .top))) {
+                    Text(report.days[index].date, format: .dateTime.day().month(.abbreviated))
+                        .font(.caption2)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+
+    private func heartLegendItem(_ title: LocalizedStringKey, color: Color, dashed: Bool) -> some View {
+        HStack(spacing: 5) {
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: 3))
+                path.addLine(to: CGPoint(x: 20, y: 3))
+            }
+            .stroke(color, style: StrokeStyle(lineWidth: 2, dash: dashed ? [4, 3] : []))
+            .frame(width: 20, height: 6)
+            Text(title)
+                .font(.caption2)
         }
     }
 
     var body: some View {
+        let meanSegments = segments(for: \.hr)
+        let restingSegments = segments(for: \.resting)
         VStack(alignment: .leading, spacing: compact ? 9 : 14) {
             HStack(alignment: .top, spacing: 8) {
                 metric("Mean daily HR", value: number(report.meanHR) + " bpm", detail: "Resting: " + number(report.restingHR) + " · Max: " + number(report.maxHR), color: hrColor)
@@ -247,42 +297,72 @@ struct BGTPActivityReportContent: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Heart Rate (bpm)").font(.headline).foregroundStyle(hrColor)
                 Chart {
-                    ForEach(heartSegments.indices, id: \.self) { index in
-                        ForEach(heartSegments[index]) { day in
-                            if let value = day.hr {
-                                LineMark(x: .value("Day", day.date), y: .value("Daily mean", value), series: .value("Segment", index))
+                    ForEach(meanSegments.indices, id: \.self) { segment in
+                        ForEach(meanSegments[segment], id: \.self) { index in
+                            if let value = report.days[index].hr {
+                                LineMark(x: .value("Day", Double(index)), y: .value("Daily mean", value),
+                                         series: .value("Series", "mean-\(segment)"))
                                     .foregroundStyle(hrColor)
                             }
                         }
                     }
-                    ForEach(report.days) { day in
+                    ForEach(restingSegments.indices, id: \.self) { segment in
+                        ForEach(restingSegments[segment], id: \.self) { index in
+                            if let value = report.days[index].resting {
+                                LineMark(x: .value("Day", Double(index)), y: .value("Resting HR", value),
+                                         series: .value("Series", "resting-\(segment)"))
+                                    .foregroundStyle(restingColor)
+                                    .lineStyle(StrokeStyle(lineWidth: 1.8, dash: [4, 3]))
+                            }
+                        }
+                    }
+                    ForEach(report.days.indices, id: \.self) { index in
+                        let day = report.days[index]
                         if let value = day.hr {
-                            PointMark(x: .value("Day", day.date), y: .value("Daily mean", value))
+                            PointMark(x: .value("Day", Double(index)), y: .value("Daily mean", value))
                                 .foregroundStyle(hrColor).symbolSize(22)
                         }
                         if let value = day.resting {
-                            PointMark(x: .value("Day", day.date), y: .value("Resting", value))
-                                .foregroundStyle(hrColor.opacity(0.55)).symbolSize(12)
+                            PointMark(x: .value("Day", Double(index)), y: .value("Resting HR", value))
+                                .foregroundStyle(restingColor).symbolSize(16)
                         }
                     }
                 }
-                .chartXScale(domain: report.start ... report.end)
+                .chartXScale(domain: dayDomain)
+                .chartXAxis { dailyAxis }
                 .chartYAxis { AxisMarks(position: .leading) }
                 .frame(height: compact ? 125 : 155)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) {
+                        heartLegendItem("Daily mean", color: hrColor, dashed: false)
+                        heartLegendItem("Resting HR", color: restingColor, dashed: true)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        heartLegendItem("Daily mean", color: hrColor, dashed: false)
+                        heartLegendItem("Resting HR", color: restingColor, dashed: true)
+                    }
+                }
                 Text("\(report.hrDays) / \(report.days.count) days with HR samples").font(.caption2)
             }
             .padding(9).bgtpPDFPanel()
             VStack(alignment: .leading, spacing: 6) {
                 Text("Steps per day").font(.headline).foregroundStyle(stepColor)
                 Chart {
-                    ForEach(report.days) { day in
-                        if let steps = day.steps {
-                            BarMark(x: .value("Day", day.date, unit: .day), y: .value("Steps", steps))
-                                .foregroundStyle(LinearGradient(colors: [stepColor, stepColor.opacity(0.45)], startPoint: .top, endPoint: .bottom))
+                    ForEach(report.days.indices, id: \.self) { index in
+                        if let steps = report.days[index].steps {
+                            // Bound each bar to its day slot, including partial first/last days.
+                            RectangleMark(
+                                xStart: .value("Day start", Double(index) - 0.34),
+                                xEnd: .value("Day end", Double(index) + 0.34),
+                                yStart: .value("Steps baseline", 0.0),
+                                yEnd: .value("Steps", steps)
+                            )
+                            .foregroundStyle(LinearGradient(colors: [stepColor, stepColor.opacity(0.45)], startPoint: .top, endPoint: .bottom))
                         }
                     }
                 }
-                .chartXScale(domain: report.start ... report.end)
+                .chartXScale(domain: dayDomain)
+                .chartXAxis { dailyAxis }
                 .chartYAxis { AxisMarks(position: .leading) }
                 .frame(height: compact ? 125 : 155)
                 Text("\(report.stepDays) / \(report.days.count) days with step samples · Apple Health preferred; Garmin fallback is observed intervals only.")

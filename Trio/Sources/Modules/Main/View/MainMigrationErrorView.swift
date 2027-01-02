@@ -21,7 +21,7 @@ extension Main {
                     VStack {
                         Spacer().frame(maxHeight: 20)
 
-                        Image("bgtpLaunchLogo")
+                        BGTPLaunchLogo.image
                             .resizable()
                             .scaledToFit()
                             .frame(width: 80, height: 80)

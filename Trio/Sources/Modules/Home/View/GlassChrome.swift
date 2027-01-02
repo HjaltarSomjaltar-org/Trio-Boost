@@ -1,21 +1,22 @@
 import SwiftUI
 import UIKit
+import Observation
+
+/// Shared observable presentation preference; independent of treatment settings.
+@Observable final class BGTPThemeStore {
+    static let shared = BGTPThemeStore()
+    var selected: BGTPMetalTheme = .saved {
+        didSet { UserDefaults.standard.set(selected.rawValue, forKey: BGTPMetalTheme.preferenceKey) }
+    }
+}
 
 /// Black Gold decorative colors. Never use these for a glucose, dose or device-state readout.
 enum BlackGoldChrome {
     // Neutral typography only; medical/status colors are deliberately separate.
-    static let text = Color(uiColor: UIColor { traits in
-        guard traits.userInterfaceStyle == .dark, traits.accessibilityContrast != .high else {
-            return UIColor.label.resolvedColor(with: traits)
-        }
-        return UIColor(red: 243.0 / 255, green: 226.0 / 255, blue: 184.0 / 255, alpha: 1)
-    })
-    static let mutedText = Color(uiColor: UIColor { traits in
-        guard traits.userInterfaceStyle == .dark, traits.accessibilityContrast != .high else {
-            return UIColor.secondaryLabel.resolvedColor(with: traits)
-        }
-        return UIColor(red: 196.0 / 255, green: 184.0 / 255, blue: 157.0 / 255, alpha: 1)
-    })
+    static var theme: BGTPMetalTheme { BGTPThemeStore.shared.selected }
+    static var text: Color { theme.neutral() }
+    static var mutedText: Color { theme.neutral(muted: true) }
+    static func finish(_ r: Double, _ g: Double, _ b: Double) -> Color { theme.metal(r, g, b) }
     // Activity identity colors, not glucose or clinical status classifications.
     static let heartRate = Color(uiColor: UIColor { traits in
         if traits.userInterfaceStyle == .dark {
@@ -30,19 +31,19 @@ enum BlackGoldChrome {
         return UIColor(red: 0, green: 112.0 / 255, blue: 95.0 / 255, alpha: 1)
     })
     static let charcoal = Color(white: 0.045)
-    static let highlight = Color(red: 0.99, green: 0.92, blue: 0.71)
-    static let champagne = Color(red: 0.83, green: 0.67, blue: 0.34)
-    static let bronze = Color(red: 0.53, green: 0.35, blue: 0.12)
+    static var highlight: Color { finish(0.99, 0.92, 0.71) }
+    static var champagne: Color { finish(0.83, 0.67, 0.34) }
+    static var bronze: Color { finish(0.53, 0.35, 0.12) }
     static let smokedTop = Color(white: 0.035)
     static let smokedBottom = Color.black
-    static let gold = Color(red: 0.92, green: 0.73, blue: 0.30)
-    static let ember = Color(red: 0.62, green: 0.41, blue: 0.13)
+    static var gold: Color { finish(0.92, 0.73, 0.30) }
+    static var ember: Color { finish(0.62, 0.41, 0.13) }
 
     static func metal(in scheme: ColorScheme) -> LinearGradient {
         LinearGradient(
             colors: scheme == .dark
                 ? [highlight, gold, champagne, gold, bronze]
-                : [Color(red: 0.51, green: 0.36, blue: 0.16), Color.tabBar],
+                : [BlackGoldChrome.finish(0.51, 0.36, 0.16), Color.tabBar],
             startPoint: .topLeading, endPoint: .bottomTrailing
         )
     }
@@ -146,11 +147,11 @@ struct PrecisionStandardProfilePlate: View {
         ZStack {
             shape.fill(LinearGradient(
                 colors: [
-                    Color(red: 0.43, green: 0.30, blue: 0.14),
-                    Color(red: 0.77, green: 0.63, blue: 0.36),
-                    Color(red: 0.57, green: 0.44, blue: 0.22),
-                    Color(red: 0.84, green: 0.69, blue: 0.40),
-                    Color(red: 0.45, green: 0.31, blue: 0.15)
+                    BlackGoldChrome.finish(0.43, 0.30, 0.14),
+                    BlackGoldChrome.finish(0.77, 0.63, 0.36),
+                    BlackGoldChrome.finish(0.57, 0.44, 0.22),
+                    BlackGoldChrome.finish(0.84, 0.69, 0.40),
+                    BlackGoldChrome.finish(0.45, 0.31, 0.15)
                 ], startPoint: .topLeading, endPoint: .bottomTrailing
             ))
             PrecisionBrushedMetal(gold: true)
@@ -179,14 +180,14 @@ struct PrecisionStandardProfilePlate: View {
                     .foregroundStyle(Color.black)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Color(red: 0.91, green: 0.79, blue: 0.54), in: Capsule())
+                    .background(BlackGoldChrome.finish(0.91, 0.79, 0.54), in: Capsule())
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(Color(red: 0.22, green: 0.14, blue: 0.055))
+                    .foregroundStyle(BlackGoldChrome.finish(0.22, 0.14, 0.055))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 19)
@@ -210,7 +211,7 @@ private struct PrecisionProfileEngraving: View {
             context.rotate(by: .degrees(-32))
             let glyph = Text(verbatim: "100%")
                 .font(.system(size: 5.5, weight: .medium, design: .monospaced))
-            let shadow = context.resolve(glyph.foregroundColor(Color(red: 0.24, green: 0.16, blue: 0.07).opacity(0.53)))
+            let shadow = context.resolve(glyph.foregroundColor(BlackGoldChrome.finish(0.24, 0.16, 0.07).opacity(0.53)))
             let highlight = context.resolve(glyph.foregroundColor(BlackGoldChrome.highlight.opacity(0.27)))
             for row in -Int(ceil(halfHeight / 9))...Int(ceil(halfHeight / 9)) {
                 let y = CGFloat(row) * 9
@@ -923,4 +924,19 @@ struct PrecisionStatusPlate: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+}
+
+/// Identical pre-rendered artwork in each finish; no runtime filter or color
+/// conversion is needed during launch. The iOS launch screen is neutral black.
+struct BGTPLaunchLogo: View {
+    static var image: Image {
+        switch BlackGoldChrome.theme {
+        case .blackGold: return Image("bgtpLaunchLogo")
+        case .platinumGraphite: return Image("bgtpLaunchLogoPlatinum")
+        case .titaniumIce: return Image("bgtpLaunchLogoIce")
+        case .silverChampagne: return Image("bgtpLaunchLogoChampagne")
+        }
+    }
+
+    var body: some View { Self.image.resizable() }
 }

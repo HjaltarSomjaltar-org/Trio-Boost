@@ -78,7 +78,7 @@ struct StatPDFPage<Content: View>: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
-                Image("bgtpLaunchLogo")
+                BGTPLaunchLogo.image
                     .resizable()
                     .scaledToFit()
                     .frame(width: 32, height: 32)

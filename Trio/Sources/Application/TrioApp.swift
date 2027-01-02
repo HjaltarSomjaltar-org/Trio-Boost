@@ -377,6 +377,8 @@ extension Notification.Name {
                 }
             }
             .foregroundStyle(BlackGoldChrome.text)
+            .tint(BlackGoldChrome.theme == .blackGold ? nil : BlackGoldChrome.theme.accent)
+            .accentColor(BlackGoldChrome.theme == .blackGold ? nil : BlackGoldChrome.theme.accent)
             // Global upper bound on Dynamic Type: keep accessibility scaling but stop before the
             // extreme sizes that shatter dense layouts. Fragile screens cap tighter (see Home, Statistics).
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)

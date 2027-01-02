@@ -7,6 +7,7 @@ struct LiveActivity: Widget {
         let configuration = ActivityConfiguration(for: LiveActivityAttributes.self) { context in
             LiveActivityView(context: context)
                 .addIsWatchOS()
+                .environment(\.bgtpMetalTheme, context.state.decorativeTheme ?? .blackGold)
         } dynamicIsland: { context in
             let hasStaticColorScheme = context.state.glucoseColorScheme == "staticColor"
             let glucoseColor = context.state.glucoseColor
@@ -26,6 +27,7 @@ struct LiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     LiveActivityExpandedBottomView(context: context)
+                        .environment(\.bgtpMetalTheme, context.state.decorativeTheme ?? .blackGold)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     LiveActivityExpandedCenterView(context: context)

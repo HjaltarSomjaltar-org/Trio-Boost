@@ -61,7 +61,9 @@ extension Color {
     static let bgDarkBlue = Color("Background_DarkBlue")
     static let bgDarkerDarkBlue = Color("Background_DarkerDarkBlue")
     static let chart = Color("Chart")
-    static let tabBar = Color("TabBar")
+    static var tabBar: Color {
+        BlackGoldChrome.theme == .blackGold ? Color("TabBar") : BlackGoldChrome.theme.accent
+    }
     //   static let insulin = Color("Insulin")
     static let uam = Color("UAM")
     static let zt = Color("ZT")

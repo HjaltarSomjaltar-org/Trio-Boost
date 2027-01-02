@@ -49,7 +49,7 @@ struct LogoBurstSplash<Content: View>: View {
                         }
 
                         // logo
-                        Image("bgtpLaunchLogo")
+                        BGTPLaunchLogo.image
                             .resizable()
                             .scaledToFit()
                             .frame(width: 100, height: 100)

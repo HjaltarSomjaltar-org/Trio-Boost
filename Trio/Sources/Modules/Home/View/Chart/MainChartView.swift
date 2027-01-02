@@ -45,6 +45,7 @@ struct MainChartView: View {
     /// Date under the finger while inspecting, else nil. Owned by Home, which draws the
     /// readout in the meal slot; the chart only writes it.
     @Binding var selection: Date?
+    @Binding var activity: PrecisionActivityHistory
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var currentTimeMarker = Date.now
@@ -110,7 +111,6 @@ struct MainChartView: View {
     @State private var cobIobPlotFrame: CGRect = .zero
     @State private var precisionBasalMax: Double = 0.1
     @State private var precisionPlotFrames: [String: CGRect] = [:]
-    @State private var activity = PrecisionActivityHistory()
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -153,9 +153,16 @@ struct MainChartView: View {
                 paneTitle("Basal (U/h)", color: .insulin)
                 Color.clear.frame(height: basalHeight)
                 if activityHeight > 0 {
-                    paneTitle("HR (bpm)", color: PrecisionActivityHistory.hrColor, symbol: "heart.fill", coloredLabel: true, value: activity.headerHeartRate, detail: activity.headerResting)
+                    let inspectionDate = selectedGlucose?.date
+                    let selectedHR = inspectionDate.flatMap { activity.selectedHeartRate(at: $0) }
+                    let selectedSteps = inspectionDate.flatMap { activity.selectedStepRate(at: $0) }
+                    paneTitle("HR (bpm)", color: PrecisionActivityHistory.hrColor, symbol: "heart.fill", coloredLabel: true,
+                              value: inspectionDate == nil ? activity.headerHeartRate(at: Date()) : PrecisionActivityHistory.selectionNumber(selectedHR?.value),
+                              detail: inspectionDate == nil ? activity.headerResting : selectedHR?.end.formatted(.timeOfDay))
                     Color.clear.frame(height: activityHeight)
-                    paneTitle("Steps (steps/min)", color: PrecisionActivityHistory.stepColor, symbol: "figure.walk", coloredLabel: true, value: activity.headerSteps30, detail: activity.headerSteps60)
+                    paneTitle("Steps (steps/min)", color: PrecisionActivityHistory.stepColor, symbol: "figure.walk", coloredLabel: true,
+                              value: inspectionDate == nil ? activity.headerSteps30 : PrecisionActivityHistory.selectionNumber(selectedSteps?.value, cadence: true),
+                              detail: inspectionDate == nil ? activity.headerSteps60 : String(localized: "Interval average"))
                     Color.clear.frame(height: activityHeight)
                 }
             }
@@ -206,8 +213,8 @@ struct MainChartView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { restoreHomeFraming() }
         }
-        .task(id: "\(Int(state.timerDate.timeIntervalSince1970 / 300))-\(showsActivity)") {
-            if activityHeight > 0 {
+        .task(id: "\(Int(state.timerDate.timeIntervalSince1970 / 300))-\(showsActivity)-\(scenePhase)") {
+            if activityHeight > 0, scenePhase == .active {
                 activity = activity.restoringHistory(now: Date())
                 let snapshot = await PrecisionActivityHistory.fetch(now: Date(), previous: activity)
                 if !Task.isCancelled { activity = snapshot }
@@ -475,7 +482,7 @@ extension MainChartView {
                 )
                 let glucoseY = glucoseYPosition(for: selectedGlucose)
 
-                // Vertical indicator through all three panes.
+                // Vertical indicator through all visible panes.
                 Rectangle()
                     .fill(Color.tabBar)
                     .frame(width: 2, height: stackHeight)
@@ -500,7 +507,41 @@ extension MainChartView {
                         .frame(width: 6, height: 6)
                         .position(x: dotX, y: y)
                 }
+
+                if activityHeight > 0 {
+                    if let sample = activity.selectedHeartRate(at: selectionDate),
+                       let frame = precisionPlotFrames["hr"] {
+                        activitySelectionMarker(
+                            value: sample.value, x: xPosition(for: sample.end), frame: frame,
+                            domain: activity.hrDomain(from: renderWindowStart, to: renderWindowEnd),
+                            color: PrecisionActivityPalette.heart.color(at: sample.value, highlight: true)
+                        )
+                    }
+                    if let sample = activity.selectedStepRate(at: selectionDate),
+                       let frame = precisionPlotFrames["steps"] {
+                        activitySelectionMarker(
+                            value: sample.value, x: x, frame: frame,
+                            domain: activity.stepDomain(from: renderWindowStart, to: renderWindowEnd),
+                            color: PrecisionActivityPalette.steps.color(at: sample.value, highlight: true)
+                        )
+                    }
+                }
             }
+        }
+    }
+
+    @ViewBuilder private func activitySelectionMarker(
+        value: Double, x: CGFloat, frame: CGRect, domain: ClosedRange<Double>, color: Color
+    ) -> some View {
+        if frame.height > 0, x >= 0, x <= viewportWidth, domain.contains(value) {
+            let fraction = (value - domain.lowerBound) / max(domain.upperBound - domain.lowerBound, 0.001)
+            let y = frame.maxY - frame.height * CGFloat(fraction)
+            Circle().fill(color)
+                .frame(width: 12, height: 12)
+                .position(x: x, y: y)
+            Circle().fill(Color.primary)
+                .frame(width: 4, height: 4)
+                .position(x: x, y: y)
         }
     }
 }
@@ -1195,17 +1236,62 @@ struct PrecisionActivityHistory: Equatable {
     var heartRate: [Reading] = []
     var steps: [Reading] = []
     var resting: Double?
-    // Read-only values from the same Boost snapshot as Loop Info.
-    var boostHeartRate: Double?
+    // Resting HR and step totals remain read-only values from Loop Info.
     var boostResting: Double?
     var boostSteps30: Double?
     var boostSteps60: Double?
+
+    // Inspect only recorded samples near the selected CGM timestamp; do not
+    // bridge gaps or reuse the current Boost activity snapshot.
+    func selectedHeartRate(at date: Date) -> Reading? {
+        guard date <= Date.now else { return nil }
+        return heartRate.filter {
+            $0.value.isFinite && $0.value > 0 && $0.end <= Date.now
+                && abs($0.end.timeIntervalSince(date)) <= 150
+        }.min {
+            let left = abs($0.end.timeIntervalSince(date))
+            let right = abs($1.end.timeIntervalSince(date))
+            return left == right ? $0.end < $1.end : left < right
+        }
+    }
+
+    // A plotted bar is the recorded interval's average cadence, not a
+    // rolling step count. Half-open intervals avoid double-counting edges.
+    func selectedStepRate(at date: Date) -> Reading? {
+        guard date <= Date.now else { return nil }
+        return steps.filter {
+            $0.value.isFinite && $0.value >= 0 && $0.start <= date && date < $0.end
+        }.max { $0.start < $1.start }
+    }
+
+    static func selectionNumber(_ value: Double?, cadence: Bool = false) -> String {
+        guard let value, value.isFinite, value >= 0 else { return "—" }
+        return value.formatted(.number.precision(.fractionLength(0 ... (cadence ? 1 : 0))))
+    }
 
     private static func headerNumber(_ value: Double?) -> String {
         guard let value, value.isFinite, value >= 0 else { return "—" }
         return value.formatted(.number.precision(.fractionLength(0)))
     }
-    var headerHeartRate: String { Self.headerNumber(boostHeartRate) }
+    // The plotted HR samples are measured values from HealthKit and direct Garmin.
+    // Use their actual timestamps rather than the algorithm snapshot's refresh time.
+    // Never present an old measurement as current or use it as an algorithm input.
+    func headerHeartRate(at now: Date) -> String {
+        guard let latest = heartRate.filter({
+            $0.end <= now && $0.value.isFinite && $0.value > 0
+        }).max(by: { $0.end < $1.end }) else { return "—" }
+        let minutes = Int(now.timeIntervalSince(latest.end) / 60)
+        let age: String
+        if minutes == 0 {
+            age = "<1m"
+        } else if minutes < 60 {
+            age = "\(minutes)m"
+        } else {
+            age = "\(minutes / 60)h \(minutes % 60)m"
+        }
+        let prefix = minutes >= 15 ? "Last " : ""
+        return prefix + Self.headerNumber(latest.value) + " · " + age
+    }
     var headerResting: String { "Resting " + Self.headerNumber(boostResting) }
     var headerSteps30: String { "30m: " + Self.headerNumber(boostSteps30.map { $0.rounded(.towardZero) }) }
     var headerSteps60: String { "60m: " + Self.headerNumber(boostSteps60.map { $0.rounded(.towardZero) }) }
@@ -1237,8 +1323,8 @@ struct PrecisionActivityHistory: Equatable {
         return 0 ... max(30, ceil((peak * 1.10) / tick) * tick)
     }
 
-    // Only measured chart samples are persisted; live Boost headers always use
-    // the existing freshness checks. This file is not an algorithm input.
+    // Only measured chart samples are persisted; the HR header uses those
+    // readings and their age. Other headers retain the Boost freshness checks.
     private struct Cached: Codable {
         let heartRate: [Reading]
         let steps: [Reading]
@@ -1355,7 +1441,6 @@ struct PrecisionActivityHistory: Equatable {
         result.steps = mergeSteps(result.steps, preferred: garminSteps, since: since, now: now)
         if !Task.isCancelled { result.persistHistory() }
         let snapshot = BoostActivityStore.shared.snapshot.flatMap { $0.isFresh(at: Date()) ? $0 : nil }
-        result.boostHeartRate = snapshot.flatMap { $0.latestHeartRate.isFinite && $0.latestHeartRate > 0 ? $0.latestHeartRate : nil }
         result.boostResting = snapshot.flatMap { $0.restingHeartRate.isFinite && $0.restingHeartRate > 0 ? $0.restingHeartRate : nil }
         result.boostSteps30 = snapshot.flatMap { $0.stepsAvailable != false ? $0.steps30min : nil }
         result.boostSteps60 = snapshot.flatMap { $0.stepsAvailable != false ? $0.steps60min : nil }

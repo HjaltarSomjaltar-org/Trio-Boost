@@ -18,11 +18,23 @@ extension UserInterfaceSettings {
 
         @AppStorage("colorSchemePreference") private var colorSchemePreference: ColorSchemeOption = .systemDefault
 
+        @State private var metalTheme = BGTPThemeStore.shared
         @Environment(\.colorScheme) var colorScheme
         @Environment(AppState.self) var appState
 
         var body: some View {
             List {
+                Section("Metal finish") {
+                    Picker("BGTP theme", selection: $metalTheme.selected) {
+                        ForEach(BGTPMetalTheme.allCases) { finish in
+                            Text(finish.displayName).tag(finish)
+                        }
+                    }
+                    Text("Changes decorative colors and the startup logo only. Select the app icon independently in App Icons. Glucose, insulin, activity and warning colors are unchanged.")
+                        .font(.footnote)
+                        .foregroundStyle(BlackGoldChrome.mutedText)
+                }.settingsSearchTarget(label: String(localized: "Metal finish"))
+
                 Section(
                     header: Text("General Appearance"),
                     content: {

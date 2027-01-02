@@ -77,6 +77,8 @@ struct ChartSelectionRow: View {
     let currentGlucoseTarget: Decimal
     let glucoseColorScheme: GlucoseColorScheme
     let isSmoothingEnabled: Bool
+    var selectedHeartRate: Double? = nil
+    var selectedStepsPerMinute: Double? = nil
 
     private var pointMarkColor: Color {
         selectionMarkColor(
@@ -101,9 +103,12 @@ struct ChartSelectionRow: View {
         // Nothing may truncate — SwiftUI ellipsised the glucose value — so the whole row
         // steps down a type size until it fits.
         ViewThatFits(in: .horizontal) {
-            row(font: .callout)
-            row(font: .subheadline)
-            row(font: .footnote)
+            row(font: .callout, spacing: 8)
+            row(font: .subheadline, spacing: 6)
+            row(font: .footnote, spacing: 4)
+            row(font: .caption, spacing: 3)
+            row(font: .caption2, spacing: 2, compact: true)
+                .minimumScaleFactor(0.7)
         }
         // Scrubbing changes these several times a second; animating them smears the digits.
         .animation(nil, value: selectedGlucose.date)
@@ -116,8 +121,8 @@ struct ChartSelectionRow: View {
     /// it shrinks to time and glucose instead of stretching the slot around them. The items
     /// are the plain strings — wide enough apart that a value growing a digit can't run into
     /// its neighbour's glyph, and no reserved width behind them.
-    @ViewBuilder private func row(font: Font) -> some View {
-        HStack(spacing: 12) {
+    @ViewBuilder private func row(font: Font, spacing: CGFloat, compact: Bool = false) -> some View {
+        HStack(spacing: spacing) {
             item(icon: "clock", tint: .secondary, value: Text(timeString))
 
             glucoseGroup
@@ -133,7 +138,20 @@ struct ChartSelectionRow: View {
                 value: iobString.map { (Text($0) + iobUnit).foregroundStyle(iobColor) } ?? Self.missingValue
             )
 
-
+            item(icon: "heart.fill", tint: PrecisionActivityHistory.hrColor,
+                 value: selectedHeartRate.map {
+                     Text(PrecisionActivityHistory.selectionNumber($0) + (compact ? "" : " bpm"))
+                         .foregroundStyle(PrecisionActivityHistory.hrColor)
+                 } ?? Self.missingValue)
+                .accessibilityLabel("Heart rate")
+                .accessibilityValue(selectedHeartRate.map { PrecisionActivityHistory.selectionNumber($0) + " bpm" } ?? "—")
+            item(icon: "figure.walk", tint: PrecisionActivityHistory.stepColor,
+                 value: selectedStepsPerMinute.map {
+                     Text(PrecisionActivityHistory.selectionNumber($0, cadence: true) + (compact ? "" : "/min"))
+                         .foregroundStyle(PrecisionActivityHistory.stepColor)
+                 } ?? Self.missingValue)
+                .accessibilityLabel("Steps per minute")
+                .accessibilityValue(PrecisionActivityHistory.selectionNumber(selectedStepsPerMinute, cadence: true))
         }
         .font(font).fontWeight(.bold).fontDesign(.rounded)
         // equal-width digits, so a value can't wobble as its digits change mid-scrub
