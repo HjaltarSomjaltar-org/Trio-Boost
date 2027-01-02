@@ -1,4 +1,4 @@
-# BGTP G7 Capability Lab — Fenix 7 — v0.2.1
+# BGTP G7 Capability Lab — Fenix 7 — v0.2.2 (synthetic BLE fixture)
 Offline benchmark in the existing BGTP Direct CGM app identity. This update temporarily replaces the G6 experimental app on the watch; it cannot collect G6 or G7 readings. The G6 branch and source remain unchanged. Returning to G6 through the store would require a separately built higher-version package signed with the same developer key. No CGM or Bluetooth access, no pairing, no glucose data, no network, no background or storage permissions. No sensor is needed. Press START to generate two ephemeral P-256 key pairs and check that native ECDH produces equal, nonzero 32-byte results in both directions. Measures key generation and total elapsed time, displays only aggregate outcomes. Requires physical watch validation; compile success does not establish hardware support.
 
 ## Scope
@@ -11,3 +11,6 @@ API references:
 
 ## v0.2.1
 Adds SHA-256 (abc) and HMAC-SHA256 (RFC 4231 case 1) known-answer tests, an arbitrary 257-byte local buffer split into 20-byte chunks and reassembled, and minimum **sampled** free app memory with total capacity. Buffer test is not a BLE transport test; there is no radio access. User photo confirmed v0.2.0 on Fenix 7: P-256 and ECDH PASS, 60 ms key generation and 125 ms total. This does not establish CGM compatibility. All new tests require a new hardware run.
+
+## v0.2.2
+Default screen tests an explicitly configured virtual iPhone peripheral; no CGM profiles, writes, bonding requests, medical data, storage or network. A 45-second bound; START stops, unpairs only the fixture. Menu opens historical offline tests. In LightBlue create a blank virtual device BGTP TEST; service d14af680-8435-46ce-a2d9-530cbd330001; characteristic d14af680-8435-46ce-a2d9-530cbd330002; Read permission/property only, value hex 42475450 (ASCII BGTP). Start advertising this custom service. Three sequential reads must exactly match the fixture. No claims about sensor protocol or notifications; no clinical use. Hardware testing required.

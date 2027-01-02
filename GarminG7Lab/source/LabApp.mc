@@ -9,8 +9,8 @@ using Toybox.WatchUi;
 class LabApp extends Application.AppBase {
     function initialize(){AppBase.initialize();}
     function getInitialView(){
-        var view = new LabView();
-        return [view, new LabInput(view)];
+        var view = new BenchView();
+        return [view, new BenchInput(view)];
     }
 }
 class LabView extends WatchUi.View {
@@ -97,7 +97,7 @@ class LabView extends WatchUi.View {
         sampleMemory();
         try{bufferStatus=testBuffer()?"PASS":"FAIL";}catch(e){bufferStatus="ERROR";}
         sampleMemory();
-        var passed=keyStatus=="PASS" && sharedStatus=="PASS" && shaStatus=="PASS" && hmacStatus=="PASS" && bufferStatus=="PASS";
+        var passed=(keyStatus.equals("PASS") && sharedStatus.equals("PASS") && shaStatus.equals("PASS") && hmacStatus.equals("PASS") && bufferStatus.equals("PASS"));
         result=passed?"All offline PASS":"Check results";
         totalMs=duration(started);
         WatchUi.requestUpdate();
@@ -110,14 +110,14 @@ class LabView extends WatchUi.View {
         dc.setColor(0xffddaa,Graphics.COLOR_BLACK);dc.clear();
         dc.setColor(0xffaa55,Graphics.COLOR_TRANSPARENT);dc.drawCircle(130,130,123);
         line(dc,29,"BGTP G7 LAB",Graphics.FONT_TINY,0xffaa55);
-        line(dc,48,"v0.2.1 | OFFLINE",Graphics.FONT_XTINY,0xffddaa);
+        line(dc,48,"v0.2.2 | OFFLINE",Graphics.FONT_XTINY,0xffddaa);
         line(dc,73,"P256 "+keyStatus+" | ECDH "+sharedStatus,Graphics.FONT_XTINY,0xffddaa);
         line(dc,94,"SHA256: "+shaStatus,Graphics.FONT_TINY,0xffddaa);
         line(dc,115,"HMAC: "+hmacStatus,Graphics.FONT_TINY,0xffddaa);
         line(dc,136,"Buffer: "+bufferStatus,Graphics.FONT_TINY,0xffddaa);
         line(dc,156,"Free min: "+(minFree/1024).format("%d")+"/"+(totalMemory/1024).format("%d")+" kB",Graphics.FONT_XTINY,0xffddaa);
         line(dc,176,"Total: "+totalMs.format("%d")+" ms",Graphics.FONT_XTINY,0xffddaa);
-        line(dc,195,result,Graphics.FONT_XTINY,result=="All offline PASS"?0x00ffaa:0xffddaa);
+        line(dc,195,result,Graphics.FONT_XTINY,result.equals("All offline PASS")?0x00ffaa:0xffddaa);
         line(dc,214,"START: run test",Graphics.FONT_XTINY,0xffaa55);
         line(dc,231,"No radio",Graphics.FONT_XTINY,0xaaaaaa);
     }

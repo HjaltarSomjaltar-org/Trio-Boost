@@ -14,9 +14,9 @@ class OfflineOnly(unittest.TestCase):
         self.assertIn('KEY_PAIR_ELLIPTIC_CURVE_SECP256R1',code)
         self.assertIn('KEY_AGREEMENT_ECDH',code)
         self.assertEqual(code.count('generateSecret()'),2)
-    def test_no_permissions(self):
+    def test_only_ble_permission(self):
         manifest=ET.parse(ROOT/'manifest.xml')
-        self.assertEqual(len(manifest.findall('.//{*}uses-permission')),0)
+        self.assertEqual([x.attrib['id'] for x in manifest.findall('.//{*}uses-permission')],['BluetoothLowEnergy'])
     def test_existing_app_identity_and_increased_version(self):
         new=ET.parse(ROOT/'manifest.xml').getroot().find('{*}application')
         old=ET.parse(ROOT.parent/'GarminDirectCGM/manifest.xml').getroot().find('{*}application')
@@ -34,4 +34,14 @@ class OfflineOnly(unittest.TestCase):
         self.assertIn('count==13 && sameBytes(input,output)',code)
         app=ET.parse(ROOT/'manifest.xml').getroot().find('{*}application')
         self.assertIn('v'+app.attrib['version']+' | OFFLINE',code)
+    def test_fixture_only(self):
+        bench=(ROOT/'source/BenchView.mc').read_text()
+        for forbidden in ('requestWrite','requestBond','getPairedDevices','Application.Storage','Communications','FEBC','Dexcom','CGM'):
+            self.assertNotIn(forbidden,bench)
+        self.assertIn('d14af680-8435-46ce-a2d9-530cbd330001',bench)
+        self.assertIn('d14af680-8435-46ce-a2d9-530cbd330002',bench)
+        self.assertIn('if(id.equals(serviceId))',bench)
+        self.assertIn('Ble.pairDevice(candidate)',bench)
+        self.assertIn('Ble.unpairDevice(target)',bench)
+        self.assertIn('>45000',bench)
 if __name__=='__main__': unittest.main()
