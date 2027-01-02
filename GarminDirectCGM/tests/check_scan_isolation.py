@@ -39,7 +39,7 @@ class ScanIsolation(unittest.TestCase):
     def test_foreground_trace_is_observational(self):
         collector = source('G6Collector.mc')
         start = collector.index('    function elapsedMs(')
-        end = collector.index('    function initialize(', start)
+        end = collector.index('    function intermediateStatus(', start)
         trace = collector[start:end]
         for forbidden in ('Ble.', 'requestWrite', 'requestRead', 'Application.Storage',
                           'DirectStore.', 'DirectProtocol.', 'Complications'):
@@ -53,6 +53,14 @@ class ScanIsolation(unittest.TestCase):
         view = source('DirectView.mc')
         self.assertIn('drawBenchTrace(dc)', view)
         self.assertIn('Not for treatment', view)
+
+    def test_foreground_status_is_not_persisted_during_exchange(self):
+        collector = source('G6Collector.mc')
+        self.assertIn('if(!allowBond){DirectStore.setStatus(message);}', collector)
+        self.assertEqual(collector.count('DirectStore.setStatus('), 1)
+        self.assertIn('peerVerified=true', collector)
+        self.assertIn('authReply=d.size()<3?', collector)
+        self.assertIn('Peer ', source('DirectView.mc'))
 
     def test_safe_defaults_and_background_gates(self):
         properties = ET.parse(ROOT / 'resources/properties.xml').getroot()

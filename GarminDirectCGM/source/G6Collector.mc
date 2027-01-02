@@ -20,6 +20,7 @@ class G6Collector extends Ble.BleDelegate {
     var traceStage=0; var traceStart=0; var traceAt=0; var traceEnd=null;
     var traceRows=[]; var traceReason=""; var traceConnected=false;
     var traceBleStatus=null; var traceBleEvent=""; var traceEvent="";
+    var peerVerified=false; var authReply="None";
     function elapsedMs(from,until) {
         var delta=until.toLong()-from.toLong();
         if(delta<0){delta+=4294967296l;}
@@ -40,6 +41,12 @@ class G6Collector extends Ble.BleDelegate {
         traceEvent=eventName;
         if(bleStatus!=null){traceBleEvent=eventName;traceBleStatus=bleStatus;}
     }
+    // Foreground bench view already displays markStage(); avoid synchronous
+    // persistent object-store writes in the critical BLE callback path.
+    // Preserve the background status behavior.
+    function intermediateStatus(message) {
+        if(!allowBond){DirectStore.setStatus(message);}
+    }
     function initialize(callback,bond) {
         BleDelegate.initialize();
         resultCallback=callback; allowBond=bond;
@@ -50,13 +57,13 @@ class G6Collector extends Ble.BleDelegate {
     }
     function start() {
         active=true;
-        if(allowBond){traceStart=System.getTimer();traceAt=traceStart;traceStage=0;traceEnd=null;traceRows=[];traceConnected=false;traceReason="";traceBleStatus=null;traceBleEvent="";traceEvent="";}
+        if(allowBond){traceStart=System.getTimer();traceAt=traceStart;traceStage=0;traceEnd=null;traceRows=[];traceConnected=false;traceReason="";traceBleStatus=null;traceBleEvent="";traceEvent="";peerVerified=false;authReply="None";}
         markStage(1);
         if(DirectProtocol.scanOnly() || !DirectProtocol.configured()) { finish("Configure ID and spare slot",null);return; }
-        DirectStore.setStatus("Registering BLE");
+        intermediateStatus("Registering BLE");
         try {
             Ble.setDelegate(self);
-            if(DirectBleProfiles.registered){markStage(2); DirectStore.setStatus("Scanning for G6"); Ble.setScanState(Ble.SCAN_STATE_SCANNING);return;}
+            if(DirectBleProfiles.registered){markStage(2); intermediateStatus("Scanning for G6"); Ble.setScanState(Ble.SCAN_STATE_SCANNING);return;}
             Ble.registerProfile({:uuid=>serviceId,:characteristics=>[
                 {:uuid=>authId,:descriptors=>[cccdId]},
                 {:uuid=>controlId,:descriptors=>[cccdId]}]});
@@ -77,7 +84,7 @@ class G6Collector extends Ble.BleDelegate {
         if(!active || stage!=1){return;}
         noteEvent("Profile",status);
         if(status!=Ble.STATUS_SUCCESS){finish("BLE profile error",null);return;}
-        DirectBleProfiles.registered=true; markStage(2); DirectStore.setStatus("Scanning for G6");
+        DirectBleProfiles.registered=true; markStage(2); intermediateStatus("Scanning for G6");
         try{Ble.setScanState(Ble.SCAN_STATE_SCANNING);}catch(e){finish("Scan unavailable",null);}
     }
     function onScanResults(results) as Void {
@@ -91,7 +98,7 @@ class G6Collector extends Ble.BleDelegate {
             // subsequently verified by the challenge hash.
             if(n!=null && n.length()>=8 && n.substring(0,6).toUpper().equals("DEXCOM") &&
                 n.substring(n.length()-2,n.length()).toUpper().equals(id.substring(4,6))) {
-                markStage(3); DirectStore.setStatus("Connecting");
+                markStage(3); intermediateStatus("Connecting");
                 try{
                     Ble.setScanState(Ble.SCAN_STATE_OFF);
                     device=Ble.pairDevice(r);
@@ -121,7 +128,7 @@ class G6Collector extends Ble.BleDelegate {
             if(auth==null || control==null){finish("G6 characteristics missing",null);return;}
             var desc=auth.getDescriptor(cccdId);
             if(desc==null){finish("Auth indication unavailable",null);return;}
-            markStage(4); DirectStore.setStatus("Authenticating");
+            markStage(4); intermediateStatus("Authenticating");
             desc.requestWrite([2,0]b);
         }catch(e){finish("G6 service error",null);}
     }
@@ -136,7 +143,7 @@ class G6Collector extends Ble.BleDelegate {
     function subscribeControl() {
         var desc=control.getDescriptor(cccdId);
         if(desc==null){finish("Control indication unavailable",null);return;}
-        markStage(8); DirectStore.setStatus("Subscribing control"); desc.requestWrite([2,0]b);
+        markStage(8); intermediateStatus("Subscribing control"); desc.requestWrite([2,0]b);
     }
     function onDescriptorWrite(desc,status) as Void {
         if(!active){return;}
@@ -148,9 +155,9 @@ class G6Collector extends Ble.BleDelegate {
             if(stage==4 && u.equals(authId)){
                 token=Cryptography.randomBytes(8);
                 var request=[0x01]b; request.addAll(token); request.add(DirectProtocol.slot());
-                markStage(5); DirectStore.setStatus("Waiting for challenge"); writeAuth(request);
+                markStage(5); intermediateStatus("Waiting for challenge"); writeAuth(request);
             } else if(stage==8 && u.equals(controlId)){
-                markStage(9); DirectStore.setStatus("Reading transmitter time");
+                markStage(9); intermediateStatus("Reading transmitter time");
                 writeRead(0x24);
             }
         }catch(e){finish("BLE indication error",null);}
@@ -179,19 +186,21 @@ class G6Collector extends Ble.BleDelegate {
                 if(d.size()!=17 || !DirectProtocol.same(d.slice(1,9),DirectProtocol.hash(token))){
                     finish("ID authentication mismatch",null);return;
                 }
+                if(allowBond){peerVerified=true;}
                 var answer=[0x04]b; answer.addAll(DirectProtocol.hash(d.slice(9,17)));
-                markStage(6); DirectStore.setStatus("Verifying identity"); writeAuth(answer);
+                markStage(6); intermediateStatus("Verifying identity"); writeAuth(answer);
             } else if(u.equals(authId) && stage==6 && d[0]==0x05){
+                if(allowBond){authReply=d.size()<3?"Invalid":(d[1]==1?"Accepted":"Rejected");}
                 if(d.size()<3 || d[1]!=1){finish("Authentication rejected",null);return;}
                 if(d[2]==1){subscribeControl();}
                 else if(allowBond){
-                    markStage(71); DirectStore.setStatus("Pairing spare test slot");
+                    markStage(71); intermediateStatus("Pairing spare test slot");
                     writeAuth([0x06,60]b);
                 } else {finish("Manual bench pairing required",null);}
             } else if(u.equals(controlId) && stage==9 && d[0]==0x25){
                 anchor=DirectProtocol.clock(d);
                 if(anchor==null){finish("Invalid or inactive sensor session",null);return;}
-                markStage(10); DirectStore.setStatus("Reading G6 glucose");
+                markStage(10); intermediateStatus("Reading G6 glucose");
                 writeRead(0x4e);
             } else if(u.equals(controlId) && stage==10 && d[0]==0x4f){
                 var row=DirectProtocol.glucose(d,anchor);

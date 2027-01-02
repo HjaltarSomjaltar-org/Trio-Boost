@@ -100,7 +100,7 @@ class DirectView extends WatchUi.View {
         label(dc,130,65,active?"BENCH | RUNNING":"BENCH | ENDED",Graphics.FONT_XTINY,MINT);
         label(dc,130,84,stageLabel(c.traceStage)+" "+secondsText(c.traceStageElapsed()),Graphics.FONT_TINY,CREAM);
         label(dc,130,101,"Total "+secondsText(c.traceElapsed())+" | Linked "+(c.traceConnected?"Y":"N"),Graphics.FONT_XTINY,CREAM);
-        label(dc,130,118,"Event: "+(c.traceEvent==""?"--":c.traceEvent),Graphics.FONT_XTINY,CREAM);
+        label(dc,130,118,"Peer "+(c.peerVerified?"OK":"--")+" | Auth "+c.authReply,Graphics.FONT_XTINY,CREAM);
         label(dc,130,135,"BLE "+(c.traceBleStatus==null?"--":c.traceBleEvent+" "+count(c.traceBleStatus)),Graphics.FONT_XTINY,CREAM);
         var rows=c.traceRows;
         for(var i=0;i<3;i++){
@@ -118,7 +118,7 @@ class DirectView extends WatchUi.View {
         dc.setColor(CREAM,0x000000);dc.clear();
         dc.setColor(GOLD,Graphics.COLOR_TRANSPARENT);dc.drawCircle(130,130,123);
         label(dc,130,29,"BGTP DIRECT",Graphics.FONT_TINY,GOLD);
-        label(dc,130,46,"v0.1.3 | BENCH ONLY",Graphics.FONT_XTINY,CREAM);
+        label(dc,130,46,"v0.1.4 | BENCH ONLY",Graphics.FONT_XTINY,CREAM);
         if(DirectProtocol.scanOnly() || diagnostic!=null){drawDiagnostic(dc);return;}
         if(collector!=null && collector instanceof G6Collector && (active || collector.traceReason!="Direct G6")){drawBenchTrace(dc);return;}
         var row=DirectStore.latest();

@@ -1,4 +1,4 @@
-# BGTP Direct CGM — G6 / Fenix 7 — experimental 0.1.3
+# BGTP Direct CGM — G6 / Fenix 7 — experimental 0.1.4
 
 Separate Connect IQ device app, not an update to BGTP Watch Face, and not a primary CGM receiver, alarm or insulin dosing input. Do not pair with a sensor used for treatment. Validate against a separate bench sensor/transmitter and an independent reference before considering any real-world integration.
 
@@ -24,3 +24,7 @@ Rx and No name count reports, not verified devices. Raw/Empty count nonempty ver
 
 ### v0.1.3 foreground bench trace
 The separate-sensor bench screen shows the last stage, stage duration, total time, whether a connected callback occurred, most recent BLE callback and numeric operation status, and the previous three completed stages. Trace values are transient, with no identifiers, glucose, authentication payloads or new transmissions logged. The scan-only mode, existing BLE operations, their ordering, slot settings, read validation and background behavior are unchanged. The final stage and reason remain visible after failure. This does not establish reliable or clinically validated operation; do not pair with a sensor used for treatment.
+
+
+### v0.1.4 foreground bench timing
+Intermediate foreground status strings no longer trigger persistent object-store writes before BLE requests; the in-memory stage trace already supplies foreground status. Final accepted/rejected storage behavior and background status writes are unchanged. The trace now shows whether the peer token hash matched ("Peer OK") and whether the explicit authentication reply was received ("None", "Accepted", "Rejected", or "Invalid"). Neither peer matching nor a BLE write acknowledgement establishes successful authentication. The authentication algorithm, command sequence, slot handling, checks, timeouts, scan-only mode and background scheduling are unchanged. This removes a possible timing contributor, not a proven fix for the disconnect. Test only with the independent bench sensor.
