@@ -1,6 +1,9 @@
 """Structural isolation checks; not device or clinical validation."""
 from pathlib import Path
 import unittest
+import hashlib
+import hmac
+import re
 import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
 class OfflineOnly(unittest.TestCase):
@@ -20,4 +23,15 @@ class OfflineOnly(unittest.TestCase):
         self.assertEqual(new.attrib['id'],old.attrib['id'])
         version=lambda app: tuple(map(int,app.attrib['version'].split('.')))
         self.assertGreater(version(new),version(old))
+    def test_public_known_answer_fixtures(self):
+        code=(ROOT/'source/LabApp.mc').read_text()
+        vectors=re.findall(r'var expected=\[([^\]]+)\]b;',code)
+        got=[bytes(int(x,16) for x in v.split(',')) for v in vectors]
+        self.assertEqual(got,[hashlib.sha256(b'abc').digest(),hmac.new(bytes([11])*20,b'Hi There',hashlib.sha256).digest()])
+    def test_buffer_scope_and_version(self):
+        code=(ROOT/'source/LabApp.mc').read_text()
+        self.assertIn('input.slice(offset,end)',code)
+        self.assertIn('count==13 && sameBytes(input,output)',code)
+        app=ET.parse(ROOT/'manifest.xml').getroot().find('{*}application')
+        self.assertIn('v'+app.attrib['version']+' | OFFLINE',code)
 if __name__=='__main__': unittest.main()
