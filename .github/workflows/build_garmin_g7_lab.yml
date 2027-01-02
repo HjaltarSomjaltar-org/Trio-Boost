@@ -23,7 +23,7 @@ jobs:
           sdk-version: '9.2.0'
       - name: Validate offline isolation
         run: python3 GarminG7Lab/tests/check_offline.py -v
-      - name: Build experimental app (separate UUID)
+      - name: Build update for existing application ID
         id: compile
         env:
           GARMIN_KEY_BASE64: ${{ secrets.BGTP_GARMIN_KEY_BASE64 }}
@@ -32,28 +32,20 @@ jobs:
           umask 077
           key="$RUNNER_TEMP/direct-cgm.der"
           trap 'rm -f "$key" "$RUNNER_TEMP/direct-cgm.pem"' EXIT
-          if [[ -n "$GARMIN_KEY_BASE64" ]]; then
-            printf '%s' "$GARMIN_KEY_BASE64" | base64 --decode > "$key"
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          else
-            openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/direct-cgm.pem" 2>/dev/null
-            openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/direct-cgm.pem" -out "$key" -nocrypt
-            echo "release=false" >> "$GITHUB_OUTPUT"
+          if [[ -z "$GARMIN_KEY_BASE64" ]]; then
+            echo "Original developer signing key required for an app update" >&2
+            exit 1
           fi
+          printf '%s' "$GARMIN_KEY_BASE64" | base64 --decode > "$key"
+          echo "release=true" >> "$GITHUB_OUTPUT"
           mkdir -p "$GITHUB_WORKSPACE/g7-lab-output"
           cd GarminG7Lab
-          monkeyc -f monkey.jungle -d fenix7 -o "$GITHUB_WORKSPACE/g7-lab-output/BGTP-G7-Capability-Lab.prg" -y "$key" -l 0 -w
-          monkeyc -e -f monkey.jungle -o "$GITHUB_WORKSPACE/g7-lab-output/BGTP-G7-Capability-Lab.iq" -y "$key" -l 0 -w
-          test -s "$GITHUB_WORKSPACE/g7-lab-output/BGTP-G7-Capability-Lab.iq"
+          monkeyc -f monkey.jungle -d fenix7 -o "$GITHUB_WORKSPACE/g7-lab-output/BGTP-Direct-CGM-G7-Lab-Update.prg" -y "$key" -l 0 -w
+          monkeyc -e -f monkey.jungle -o "$GITHUB_WORKSPACE/g7-lab-output/BGTP-Direct-CGM-G7-Lab-Update.iq" -y "$key" -l 0 -w
+          test -s "$GITHUB_WORKSPACE/g7-lab-output/BGTP-Direct-CGM-G7-Lab-Update.iq"
       - uses: actions/upload-artifact@v4
         if: steps.compile.outputs.release == 'true'
         with:
-          name: BGTP-G7-Capability-Lab-EXPERIMENTAL
-          path: g7-lab-output/*
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: steps.compile.outputs.release == 'false'
-        with:
-          name: BGTP-G7-Capability-Lab-CI-only
+          name: BGTP-Direct-CGM-G7-Lab-Update-EXPERIMENTAL
           path: g7-lab-output/*
           if-no-files-found: error

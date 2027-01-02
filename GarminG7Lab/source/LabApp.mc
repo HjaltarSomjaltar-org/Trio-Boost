@@ -58,7 +58,7 @@ class LabView extends WatchUi.View {
         dc.setColor(0xffddaa,Graphics.COLOR_BLACK);dc.clear();
         dc.setColor(0xffaa55,Graphics.COLOR_TRANSPARENT);dc.drawCircle(130,130,123);
         line(dc,35,"BGTP G7 LAB",Graphics.FONT_TINY,0xffaa55);
-        line(dc,54,"v0.1.0 | OFFLINE",Graphics.FONT_XTINY,0xffddaa);
+        line(dc,54,"v0.2.0 | OFFLINE",Graphics.FONT_XTINY,0xffddaa);
         line(dc,82,"P-256 keys: "+keyStatus,Graphics.FONT_TINY,0xffddaa);
         line(dc,104,"ECDH agreement: "+sharedStatus,Graphics.FONT_XTINY,0xffddaa);
         line(dc,130,"Keys: "+keyMs.format("%d")+" ms",Graphics.FONT_XTINY,0xffddaa);

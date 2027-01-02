@@ -14,4 +14,10 @@ class OfflineOnly(unittest.TestCase):
     def test_no_permissions(self):
         manifest=ET.parse(ROOT/'manifest.xml')
         self.assertEqual(len(manifest.findall('.//{*}uses-permission')),0)
+    def test_existing_app_identity_and_increased_version(self):
+        new=ET.parse(ROOT/'manifest.xml').getroot().find('{*}application')
+        old=ET.parse(ROOT.parent/'GarminDirectCGM/manifest.xml').getroot().find('{*}application')
+        self.assertEqual(new.attrib['id'],old.attrib['id'])
+        version=lambda app: tuple(map(int,app.attrib['version'].split('.')))
+        self.assertGreater(version(new),version(old))
 if __name__=='__main__': unittest.main()
