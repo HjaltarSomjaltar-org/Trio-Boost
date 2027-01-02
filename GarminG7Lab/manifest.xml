@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application id="9d39f77bfdf94e1ab64a593b7ebb0eb1" type="watch-app" name="@Strings.AppName" entry="LabApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="4.2.0" version="0.1.0">
+        <iq:products><iq:product id="fenix7"/></iq:products>
+        <iq:permissions/>
+        <iq:languages><iq:language>eng</iq:language></iq:languages>
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>
