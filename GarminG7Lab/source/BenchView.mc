@@ -13,7 +13,7 @@ class BenchView extends WatchUi.View {
     var callbacks=0; var rx=0; var named=0; var fixtureName=0; var uuidRecords=0; var exact=0;
     var rawMatch=0; var errors=0; var profileAck=0; var scanAck=0; var stopAck=0;
     var fixtureBytes; var valueBytes; var selected=false; var nameCheck=0;
-    var hidden=false; var closing=false; var hideCount=0; var showCount=0;
+    var viewHidden=false; var closing=false; var hideCount=0; var showCount=0;
     var linked=false; var serviceSeen=false; var charSeen=false; var connEvents=0;
     function bytesEqual(a,b){
         if(a==null || b==null || a.size()!=b.size()){return false;}
@@ -141,7 +141,7 @@ class BenchView extends WatchUi.View {
             if(state==1){reason="Profile timeout";}else if(state==2){reason="Scan timeout";}else if(state==3){reason="Stop timeout";}else if(state==4){reason=linked?"GATT timeout":"Link timeout";}else if(state==6){reason="Confirm timeout";}
             finish(reason);return;
         }
-        if(hidden || closing){return;}
+        if(viewHidden || closing){return;}
         try{
             if(state==4 && target!=null && target.isConnected()){
                 if(!linked){linked=true;connectMs=elapsed(pairedAt);}
@@ -157,7 +157,7 @@ class BenchView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
     function readDone(ch,status,value){
-        if(hidden || closing || state!=5 || target==null || !bytesEqual(ch.getUuid().toByteArray(),valueBytes)){return;}
+        if(viewHidden || closing || state!=5 || target==null || !bytesEqual(ch.getUuid().toByteArray(),valueBytes)){return;}
         statusCode=status;
         if(status!=Ble.STATUS_SUCCESS || value==null){finish("Read error");return;}
         var expected=[0x42,0x47,0x54,0x50]b;
@@ -172,16 +172,16 @@ class BenchView extends WatchUi.View {
         try{timer.stop();}catch(e){}
         if(old==2 || old==3){try{Ble.setScanState(Ble.SCAN_STATE_OFF);}catch(e){label="Scan stop error";}}
         if(target!=null){try{Ble.unpairDevice(target);target=null;}catch(e){label="Cleanup failed";}}
-        if(!hidden && !closing){WatchUi.requestUpdate();}
+        if(!viewHidden && !closing){WatchUi.requestUpdate();}
     }
     function connectionEvent(){if(state==4 || state==5){connEvents++;}}
     function onHide() as Void{
-        hidden=true;
+        viewHidden=true;
         if(state==4){hideCount++;return;}
         if(state!=0 || target!=null){finish("Stopped");}
     }
     function onShow() as Void{
-        hidden=false;
+        viewHidden=false;
         if(state==4){showCount++;tick();}
     }
     function shutdown(){closing=true;finish("Stopped");}
